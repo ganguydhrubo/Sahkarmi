@@ -198,7 +198,7 @@ export const NEXT_FREE_MODEL_HINT = "Sahkarmi will try the next free model";
 /** Marker in the error when the provider says its free allowance is used up for every model. */
 export const FREE_LIMIT_REACHED_HINT = "free limit is used up on this internet connection";
 /** GitHub Copilot ends a turn as finished when the model refused it, with this as the whole answer. */
-const ERROR_AS_ANSWER = /^\s*Error: Execution failed: /;
+const ERROR_AS_ANSWER = /^\s*Error: Execution failed: [^\n]*\s*$/;
 
 /** The AI ended the turn with a refusal and no words of its own. */
 /** Marker in the error when the log named no chat and several were at work. */
@@ -1596,7 +1596,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         if (!toolCallId) return;
         if (update.sessionUpdate === "tool_call") turn.textBreakPending = true;
         const output = toolOutput(update);
-        const shownAs = shownStep(turn, toolCallId, update.rawInput);
+        const shownAs = shownStep(turn, toolCallId, update);
         // The work itself was seen: only the question about it is closed here.
         const answered =
           output?.trim() === NEVER_EXECUTED &&
@@ -2205,10 +2205,14 @@ function stepFile(input: unknown, key: "TargetFile" | "file_path"): string | nul
  * The number a step is shown under. Google's program asks about a file under one number and
  * writes it under another: the write takes the row of the oldest open question about that file.
  */
-function shownStep(turn: ActiveTurn, toolCallId: string, input: unknown): string {
+function shownStep(turn: ActiveTurn, toolCallId: string, update: Record<string, unknown>): string {
   const known = turn.askedAs?.get(toolCallId);
   if (known) return known;
-  const file = turn.tools.has(toolCallId) ? null : stepFile(input, "file_path");
+  // Only a step that writes: reading the file later says nothing about the write.
+  const writes =
+    getString(update, "kind") === "edit" || /\bedit_file\b/.test(getString(update, "title") ?? "");
+  const file =
+    writes && !turn.tools.has(toolCallId) ? stepFile(update.rawInput, "file_path") : null;
   if (!file) return toolCallId;
   const taken = new Set(turn.askedAs?.values());
   for (const [asked, item] of turn.tools) {

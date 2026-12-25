@@ -99,6 +99,14 @@ describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () 
     await waitFor(() => ["failed", "completed"].includes(last()?.status ?? ""));
     expect(last()?.status).toBe("failed");
     expect(last()?.error).toContain("400 Invalid schema");
+    // An answer that only begins by quoting such an error is an answer.
+    await service.sendMessage({ botId: "asha-accounts", text: "error as answer, explained" });
+    await waitFor(
+      () =>
+        service?.listQueue("asha-accounts").deliveries.length === 2 &&
+        ["failed", "completed"].includes(last()?.status ?? ""),
+    );
+    expect(last()?.status).toBe("completed");
   });
 
   it("a step asked for under one number and done under another is one step, not a failed one", async () => {
@@ -113,8 +121,14 @@ describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () 
     );
     const chat = await service.readConversation("asha-accounts");
     const steps = chat.messages.flatMap((message) => (message.tool ? [message.tool] : []));
-    // Two writes to one file, and one that was allowed but truly never done.
-    expect(steps.map((step) => step.status)).toEqual(["completed", "completed", "failed"]);
+    // Two writes to one file, and one that was allowed but truly never done: reading the same
+    // file afterwards is a step of its own and does not stand for the write.
+    expect(steps.map((step) => step.status)).toEqual([
+      "completed",
+      "completed",
+      "failed",
+      "completed",
+    ]);
     expect(steps[2]?.output).toContain("never executed");
   });
 
@@ -2027,7 +2041,7 @@ async function handle(message) {
     if (text.includes("please refuse")) return write({ id, result: { stopReason: "refusal" } });
     // Like GitHub Copilot: the model refused the request, and its error comes as the answer.
     if (text.includes("error as answer")) {
-      update(sessionId, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "Error: Execution failed: 400 Invalid schema for function 'x'" } });
+      update(sessionId, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "Error: Execution failed: 400 Invalid schema for function 'x'" + (text.includes("explained") ? "\\nThis line of your log means that the tool list is broken." : "") } });
       return write({ id, result: { stopReason: "end_turn" } });
     }
     // Like Google's Antigravity: it asks under one id, works under another, then fails the first.
@@ -2041,6 +2055,7 @@ async function handle(message) {
       never("ask2");
       call("do2", "Running edit_file", "completed", { file_path: "c:/work/a.txt" });
       call("ask3", "Run create_file?", "pending", { TargetFile: "C:\\\\Work\\\\b.txt" });
+      update(sessionId, { sessionUpdate: "tool_call", toolCallId: "look3", title: "Running view_file", kind: "read", status: "completed", rawInput: { file_path: "C:\\\\Work\\\\b.txt" } });
       never("ask3");
       update(sessionId, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "done" } });
       return write({ id, result: { stopReason: "end_turn" } });
