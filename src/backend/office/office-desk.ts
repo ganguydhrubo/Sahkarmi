@@ -196,6 +196,7 @@ export function officeDesk(parts: OfficeDeskParts): DeskGroup {
       'make_file {"file": "report.docx", "blocks": [{"type": "title", "text": "..."}, {"type": "heading", "level": 1, "text": "..."}, {"type": "text", "text": "..."}, {"type": "list", "items": ["..."], "numbered": false}, {"type": "table", "rows": [["Head", "Head"], ["cell", "cell"]]}]}: makes a real Word file.',
       'make_file {"file": "slides.pptx", "slides": [{"title": "...", "points": ["...", "..."]}]}: makes a real PowerPoint file.',
       'make_file writes a new file. For one that exists add "replace": true; everything in the old file is then gone, its formats and pictures too, so read it first and give all of its content. Never write text or a table under an Office file name yourself: such a file does not open.',
+      "What make_file cannot do: charts, pictures, templates, or changing part of a file that exists. Say so plainly when the task needs one of these.",
     ],
     actions: {
       make_file: async (call, input) => {

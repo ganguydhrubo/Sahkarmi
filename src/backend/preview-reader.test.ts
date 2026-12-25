@@ -110,7 +110,7 @@ describe("Preview pane reader", () => {
       "xl/styles.xml":
         '<styleSheet><cellXfs><xf numFmtId="0"/><xf numFmtId="14"/></cellXfs></styleSheet>',
       "xl/worksheets/sheet1.xml":
-        '<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="C1" t="s"><v>1</v></c></row><row r="2"><c r="A2" s="1"><v>45658</v></c><c r="C2"><v>655</v></c></row></sheetData></worksheet>',
+        '<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="C1" t="s"><v>1</v></c></row><row r="2"><c r="A2" s="1"><v>45658</v></c><c r="C2"><v>655</v></c></row><row r="3"><c r="A3"><f>SUM(C2:C2)</f></c><c r="C3"><f>C2*2</f><v>1310</v></c></row></sheetData></worksheet>',
       "xl/worksheets/sheet2.xml":
         '<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>2</v></c><c r="B1" t="b"><v>1</v></c></row></sheetData></worksheet>',
     });
@@ -121,6 +121,8 @@ describe("Preview pane reader", () => {
     expect(result.sheets[0]?.rows).toEqual([
       ["Month", "", "Tea"],
       ["2025-01-01", "", "655"],
+      // No stored result: the formula itself, not an empty cell.
+      ["=SUM(C2:C2)", "", "1310"],
     ]);
     expect(result.sheets[1]?.rows).toEqual([["Hello & bye", "TRUE"]]);
   });

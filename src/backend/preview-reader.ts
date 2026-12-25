@@ -181,6 +181,10 @@ function cellText(attributes: string, inner: string, shared: string[], dateStyle
   const type = attributes.match(/\bt="([^"]+)"/)?.[1];
   const style = Number(attributes.match(/\bs="(\d+)"/)?.[1] ?? -1);
   const value = inner.match(/<v>([\s\S]*?)<\/v>/)?.[1] ?? "";
+  // A formula whose result the file does not hold (another program works it out on opening):
+  // shown as the formula, never as an empty cell.
+  const formula = value === "" ? inner.match(/<f\b[^>]*>([\s\S]*?)<\/f>/)?.[1] : undefined;
+  if (formula) return `=${decodeXml(formula)}`;
   if (type === "s") return shared[Number(value)] ?? "";
   if (type === "inlineStr")
     return decodeXml(stripTags(inner.match(/<is>([\s\S]*?)<\/is>/)?.[1] ?? ""));
