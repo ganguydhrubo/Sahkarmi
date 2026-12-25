@@ -3581,11 +3581,13 @@ export function filePickerNotice(ref: string): string {
 }
 
 export const MAX_UPLOAD_FILES = 10;
-const MAX_UPLOAD_BYTES = 200_000_000;
 /** How long a click may take to open the page's file picker. */
 const FILE_CHOOSER_WAIT_MS = 4_000;
 
-/** Full paths of existing files, at most 10 and 200 MB each. */
+/**
+ * Full paths of existing files, at most 10. No size limit: the browser reads the file from the
+ * disk itself, so what is too big is for the page to say.
+ */
 export function checkUploadFiles(paths: readonly string[]): string[] {
   if (paths.length === 0) throw new Error("paths needs at least one file.");
   if (paths.length > MAX_UPLOAD_FILES) {
@@ -3601,7 +3603,6 @@ export function checkUploadFiles(paths: readonly string[]): string[] {
       throw new Error(`File not found: ${path}`);
     }
     if (!info.isFile()) throw new Error(`Not a file: ${path}`);
-    if (info.size > MAX_UPLOAD_BYTES) throw new Error(`File is larger than 200 MB: ${path}`);
     return resolve(path);
   });
 }

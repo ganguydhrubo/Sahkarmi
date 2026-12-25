@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, truncateSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
@@ -60,6 +60,14 @@ describe("checkUploadFiles", () => {
     expect(() => checkUploadFiles([dir])).toThrow(/Not a file/);
     expect(() => checkUploadFiles(Array(11).fill(photo))).toThrow(/at most 10/);
     expect(() => checkUploadFiles([])).toThrow(/at least one/);
+  });
+
+  it("sets no size limit of its own: the page reads the file and decides (a long video)", () => {
+    const video = join(dir, "long-video.mp4");
+    writeFileSync(video, "");
+    // 400 MB by its length only; nothing is written out.
+    truncateSync(video, 400_000_000);
+    expect(checkUploadFiles([video])).toEqual([video]);
   });
 });
 
