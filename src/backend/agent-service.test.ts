@@ -4182,7 +4182,7 @@ describe("AgentService team, authority and accounts", () => {
     await say("Send in the weekly report", 1);
     // The coworker reads the old note both ways: beside the task and when it searches itself.
     const [first] = await prompts();
-    expect(first).toContain("hard 200 MB");
+    expect(first).toContain("200 MB per file");
     expect(first).toContain("no size limit in this browser");
     expect(await toolAnswer()).toContain("no size limit in this browser");
     await say("Thank you", 2);
