@@ -63,6 +63,17 @@ electronLanguages:
   - tr
   - zh-CN
   - zh-TW
+# A shared coworker or routine (C8): a double click opens it in Sahkarmi, which only shows it.
+fileAssociations:
+  - ext: sahkarmi
+    name: Sahkarmi file
+    description: Sahkarmi file
+    role: Editor
+# The app's own link (sahkarmi://open?src=…), as in electron-builder.yml.
+protocols:
+  - name: Sahkarmi
+    schemes:
+      - sahkarmi
 # The Chromium licence ships once, under resources/licenses (scripts/after-pack.cjs).
 afterPack: ./scripts/after-pack.cjs
 
@@ -76,6 +87,8 @@ extraResources:
     to: bin
   - from: resources/licenses
     to: licenses
+  - from: THIRD_PARTY_NOTICES.txt
+    to: licenses/THIRD_PARTY_NOTICES.txt
   # My Chrome: the Sahkarmi extension, loaded by the owner with Chrome's "Load unpacked".
   - from: resources/chrome-extension
     to: chrome-extension
