@@ -5205,7 +5205,7 @@ function planEvents(
 }
 
 /** The `sahkarmi` tool namespace's schema fingerprint (descriptions left out). */
-const TEAM_TOOL_SHAPE = "29b98a1b2d939083";
+const TEAM_TOOL_SHAPE = "019053a39ac845c0";
 
 /** A bot store and mailbox in this test's own folder. */
 function openStores(): { store: BotStore; mailbox: MailboxStore } {
