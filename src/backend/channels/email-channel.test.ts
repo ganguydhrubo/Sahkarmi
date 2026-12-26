@@ -132,7 +132,8 @@ function fakeAgent() {
 
 let root = "";
 afterEach(async () => {
-  if (root) await rm(root, { recursive: true, force: true });
+  // The channel may still be finishing a save (fault 49).
+  if (root) await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   root = "";
 });
 
