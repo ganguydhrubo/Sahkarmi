@@ -1453,10 +1453,13 @@ export function Conversation(props: ConversationProps) {
     return aiOfferFor(props.agentStatus.providers, current);
   };
   /** This coworker waits for the owner's help in the browser. */
-  const helpAsked = () =>
-    scheduleMode()
-      ? undefined
-      : props.takeover.requests.find((request) => request.botId === props.bot?.id);
+  const helpAsked = (): { kind?: string; seen?: boolean } | undefined => {
+    if (scheduleMode()) return undefined;
+    const asked = props.takeover.requests.find((request) => request.botId === props.bot?.id);
+    // An open password card is the same request, for whoever signs in on the page instead.
+    const card = asked ? undefined : props.secureInputs?.find((one) => one.botId === props.bot?.id);
+    return asked ?? (card && { kind: /^(otp|pin)$/.test(card.kind) ? "code" : "sign_in" });
+  };
   const helpIsSignIn = () => /^(sign_in|code)$/.test(helpAsked()?.kind ?? "");
   const helpLine = createMemo(() =>
     helpAsked()

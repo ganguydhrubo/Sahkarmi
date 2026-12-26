@@ -4,7 +4,7 @@ import { rm, writeFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import {
   app,
-  type BrowserWindow,
+  BrowserWindow,
   clipboard,
   desktopCapturer,
   type Session,
@@ -367,6 +367,7 @@ export function screenshotDataUrl(image: Electron.NativeImage, cssWidth?: number
     cssWidth && Number.isFinite(cssWidth) && cssWidth >= 1
       ? Math.min(SCREENSHOT_MAX_WIDTH, Math.round(cssWidth))
       : SCREENSHOT_MAX_WIDTH;
+  if (image.isEmpty?.()) throw new Error("The page could not be drawn, so there is no picture.");
   const small = image.getSize().width > width ? image.resize({ width, quality: "good" }) : image;
   return `data:image/jpeg;base64,${small.toJPEG(SCREENSHOT_JPEG_QUALITY).toString("base64")}`;
 }
@@ -609,10 +610,13 @@ export class BrowserHost implements CoworkerBrowser {
   #viewer: { botId: string | null; threadId: string | null } | undefined = undefined;
   /** Where the panel sits in the window, in window pixels; null until the app says. */
   #bounds: BrowserBounds | null = null;
+  /** The panel is open but has no box now (the window is minimised). */
+  #boxless = false;
   /** The page shown on the panel (or last shown there). */
   #attachedView: WebContentsView | null = null;
   /** Pages added to the window. */
   readonly #mountedViews = new Set<WebContentsView>();
+  readonly #getsSize = new WeakSet<WebContentsView>();
   /** State-file writes, one after another. */
   #persistQueue: Promise<void> = Promise.resolve();
   #staleRefreshTimer: ReturnType<typeof setTimeout> | null = null;
@@ -1292,6 +1296,9 @@ export class BrowserHost implements CoworkerBrowser {
     if (hiddenView && hiddenView === this.#attachedView && this.#visible) {
       hiddenView.setVisible(true);
     }
+    // The panel's box from before the window was minimised is right again.
+    this.#boxless = false;
+    if (this.#attachedView) this.#syncAttachedView();
   }
 
   /** While the window is hidden: quiet every page that went unused for two minutes. */
@@ -1530,6 +1537,7 @@ export class BrowserHost implements CoworkerBrowser {
         contents.once("did-stop-loading", done);
       });
     }
+    await this.#giveSize(view);
     return view;
   }
 
@@ -1921,7 +1929,10 @@ export class BrowserHost implements CoworkerBrowser {
     }
     this.#visible = input.visible;
     if (input.bounds) {
-      this.#bounds = validateBounds(input.bounds, this.#window.webContents.getZoomFactor());
+      const bounds = validateBounds(input.bounds, this.#window.webContents.getZoomFactor());
+      // A minimised window has no box to give: the last real one is kept (fault 38).
+      this.#boxless = !hasSize(bounds);
+      if (!this.#boxless) this.#bounds = bounds;
     }
     // The panel opened, or shows another coworker: the page that waits for the owner comes first.
     const viewed = this.#viewer?.botId;
@@ -2038,7 +2049,7 @@ export class BrowserHost implements CoworkerBrowser {
         }
       }
 
-      const wasHidden = !view.getVisible();
+      const wasHidden = !this.#onScreen(view);
       const putBack = wasHidden ? this.#showOutOfSight(view) : null;
       let actionNotice: string | undefined;
       try {
@@ -2113,7 +2124,7 @@ export class BrowserHost implements CoworkerBrowser {
       this.#showWorkingTab(tab);
       const view = await this.#wakeLoaded(tab);
       const contents = view.webContents;
-      const putBack = view.getVisible() ? null : this.#showOutOfSight(view);
+      const putBack = this.#onScreen(view) ? null : this.#showOutOfSight(view);
       try {
         if (putBack) await delay(PREVIEW_PAINT_MS);
         let clip: ReturnType<typeof elementClip> | undefined;
@@ -2169,7 +2180,7 @@ export class BrowserHost implements CoworkerBrowser {
    */
   #showOutOfSight(view: WebContentsView): () => void {
     const [windowWidth, windowHeight] = this.#window.getContentSize();
-    const { width, height } = view.getBounds();
+    const { width, height } = workSize(view.getBounds());
     view.setBounds({ x: windowWidth - 1, y: windowHeight - 1, width, height });
     view.setVisible(true);
     view.webContents.invalidate();
@@ -2178,12 +2189,71 @@ export class BrowserHost implements CoworkerBrowser {
 
   /** Puts a page back where it belongs after a preview or action: on the panel, or hidden. */
   #settleView(view: WebContentsView, size: { width: number; height: number }): void {
-    if (this.#attachedView === view && this.#visible && this.#bounds) {
+    if (this.#attachedView === view && this.#panelShown()) {
       this.#syncAttachedView();
       return;
     }
     view.setVisible(false);
     view.setBounds({ x: 0, y: 0, ...size });
+  }
+
+  /** The browser panel has a place on the screen; in a minimised window it has none. */
+  #panelShown(): boolean {
+    return this.#visible && this.#bounds !== null && !this.#boxless && !this.#windowless();
+  }
+
+  #windowless(): boolean {
+    const [width, height] = this.#window.getContentSize();
+    return !width || !height || this.#window.isMinimized?.() === true;
+  }
+
+  /**
+   * A page opened while the window is minimised never gets a size, so no click would land on it. It
+   * gets one within a moment in a window of its own that nobody sees, then goes back (fault 38).
+   */
+  async #giveSize(view: WebContentsView): Promise<void> {
+    if (!this.#windowless() || !this.#mountedViews.has(view) || this.#getsSize.has(view)) return;
+    const width: unknown = await withTimeout(
+      view.webContents.executeJavaScript("innerWidth", true),
+      PAGE_CALL_LIMIT_MS,
+      "The page did not answer.",
+    ).catch(() => null);
+    if (typeof width !== "number" || width > 1) return;
+    if (!this.#mountedViews.has(view) || this.#getsSize.has(view)) return;
+    this.#getsSize.add(view);
+    const size = workSize(view.getBounds());
+    const unseen = new BrowserWindow({
+      ...size,
+      x: -20_000,
+      y: -20_000,
+      type: "toolbar",
+      show: false,
+      frame: false,
+      focusable: false,
+      skipTaskbar: true,
+    });
+    try {
+      unseen.showInactive();
+      this.#window.contentView.removeChildView(view);
+      unseen.contentView.addChildView(view);
+      view.setBounds({ x: 0, y: 0, ...size });
+      view.setVisible(true);
+      await delay(300);
+    } finally {
+      unseen.contentView.removeChildView(view);
+      // Closed meanwhile (its tab, the app): then it does not come back.
+      if (this.#mountedViews.has(view) && !this.#window.isDestroyed()) {
+        this.#window.contentView.addChildView(view);
+        this.#settleView(view, size);
+      }
+      unseen.destroy();
+      this.#getsSize.delete(view);
+    }
+  }
+
+  /** Really drawn. In a minimised window a "visible" page is worked on like a hidden one. */
+  #onScreen(view: WebContentsView): boolean {
+    return view.getVisible() && !this.#windowless();
   }
 
   handleDynamicTool(params: DynamicToolCallParams): Promise<DynamicToolResult> {
@@ -2637,7 +2707,7 @@ export class BrowserHost implements CoworkerBrowser {
         );
       }
       const ref = found.ref;
-      const restore = view.getVisible() ? null : this.#showOutOfSight(view);
+      const restore = this.#onScreen(view) ? null : this.#showOutOfSight(view);
       try {
         if (restore) await delay(250);
         await withTimeout(
@@ -2715,7 +2785,7 @@ export class BrowserHost implements CoworkerBrowser {
     }
     const tab = this.#activeTabId ? this.#tabs.get(this.#activeTabId) : undefined;
     const bounds = this.#bounds;
-    if (!this.#visible || !bounds || !tab) {
+    if (!bounds || !tab || !this.#panelShown()) {
       this.#attachedView?.setVisible(false);
       return;
     }
@@ -2738,7 +2808,7 @@ export class BrowserHost implements CoworkerBrowser {
   #mountView(view: WebContentsView): void {
     if (this.#mountedViews.has(view)) return;
     view.setVisible(false);
-    view.setBounds({ x: 0, y: 0, width: 1200, height: 800 });
+    view.setBounds({ x: 0, y: 0, ...WORK_SIZE });
     this.#window.contentView.addChildView(view);
     this.#mountedViews.add(view);
   }
@@ -3520,6 +3590,17 @@ function hardenedPreferences(target: Session) {
   };
 }
 
+/** The size of a page that is worked on out of sight and never had a place on the panel. */
+const WORK_SIZE = { width: 1200, height: 800 };
+
+/** Smaller than this is no page but a panel or a window without a box. */
+const hasSize = ({ width, height }: { width: number; height: number }) => width > 8 && height > 8;
+
+/** A page keeps its last real size; one that has none gets the fixed one. */
+export function workSize(size: { width: number; height: number }) {
+  return hasSize(size) ? { width: size.width, height: size.height } : WORK_SIZE;
+}
+
 /** Keeps the page inside the window, so no part of it is ever drawn past the edge. */
 export function fitInWindow(bounds: BrowserBounds, [width, height]: number[]): BrowserBounds {
   if (!width || !height) return bounds;
@@ -3699,6 +3780,9 @@ function electronCdp(contents: WebContents): UploadCdp {
 const GONE_ELEMENT =
   "That element is no longer on the page (it changed). Take a fresh snapshot and use the new ref.";
 
+const NO_SIZE =
+  "Not clicked: the page has no size now, so a click would hit nothing. Take a fresh snapshot and try again; if it stays so, open the page in a new tab.";
+
 /** A page-script expression that finds the element stamped with this ref. */
 function stampedElement(ref: string): string {
   return `document.querySelector(${JSON.stringify(`[data-sahkarmi-ref=${JSON.stringify(ref)}]`)})`;
@@ -3710,6 +3794,7 @@ async function clickElement(contents: WebContents, ref: string): Promise<string 
     `(() => {
       const node = ${stampedElement(ref)};
       if (!(node instanceof Element)) return { error: ${JSON.stringify(GONE_ELEMENT)} };
+      if (innerWidth < 2 || innerHeight < 2) return { error: ${JSON.stringify(NO_SIZE)} };
       node.scrollIntoView({ block: 'center', inline: 'center' });
       if (typeof node.focus === 'function') node.focus({ preventScroll: true });
       const box = node.getBoundingClientRect();

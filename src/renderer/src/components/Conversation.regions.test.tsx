@@ -248,6 +248,15 @@ describe("help on a page (3q)", () => {
     );
   });
 
+  it("an open password card has the same button, for a sign-in done on the page (fault 39)", async () => {
+    const onSendMessage = vi.fn(async () => true);
+    const card = { id: "s1", botId: asha.id, kind: "password", label: "Shop password" };
+    const secureInputs = [{ ...card, origin: "https://shop.test", tabId: "tab-1", createdAt: "" }];
+    mount({ secureInputs, onSendMessage } as unknown as Parameters<typeof mount>[0]);
+    fireEvent.click(screen.getByRole("button", { name: t("helpDoneSignIn") }));
+    await vi.waitFor(() => expect(onSendMessage).toHaveBeenCalledTimes(1));
+  });
+
   it("says that the step was seen instead of the button, and shows nothing for others", () => {
     const { setState } = mount(asks({ seen: true }));
     expect(screen.queryByRole("button", { name: t("helpDoneSignIn") })).toBeNull();

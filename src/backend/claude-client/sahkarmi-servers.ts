@@ -137,6 +137,7 @@ function browserServer(bridge: ToolBridge) {
           element: z.string().optional(),
           download: z.boolean().optional(),
           minutes: z.number().optional(),
+          ownerLimit: z.boolean().optional(),
         },
         forward("wait"),
       ),

@@ -1699,12 +1699,17 @@ describe.sequential("AgentService", () => {
   });
 
   /** The coworker looks at a tab, asks for help, then does `then` by itself, and its turn ends. */
-  let ownerHelp: (tabId: string, step: "began" | "seen" | "look") => void = () => undefined;
+  let ownerHelp: (tabId: string, step: "began" | "seen" | "look" | "done") => void = () =>
+    undefined;
+  let askedTabs: string[][] = [];
+  let toolAnswer: Record<string, unknown> | null = null;
   async function askThenAct(
     ask: Record<string, unknown>,
     then: Record<string, unknown>,
     looks: Record<string, Array<Record<string, unknown>>>,
+    last?: Record<string, unknown>,
   ) {
+    askedTabs = [];
     process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Done, the picture is up.";
     process.env.SAHKARMI_FAKE_AUTO_COMPLETE_DELAY = "1500";
     process.env.SAHKARMI_FAKE_TOOL_CALL_FILE = join(workDir, "ask-first.json");
@@ -1716,7 +1721,7 @@ describe.sequential("AgentService", () => {
     // It works on the page first: that is the tab a request for help is about.
     await writeFile(
       process.env.SAHKARMI_FAKE_TOOL_CALL_FILE,
-      JSON.stringify([act(click("tab-1")), ask, act(then)]),
+      JSON.stringify([act(click("tab-1")), ask, act(then), ...(last ? [last] : [])]),
     );
     const { store, mailbox } = openStores();
     const page = (id: string) => ({
@@ -1730,7 +1735,11 @@ describe.sequential("AgentService", () => {
       ...quietBrowser(),
       listTabs: () => [page("tab-1"), page("tab-2")],
       describeTarget: () => ({ label: "", url: "https://pictures.test/" }),
-      handleDynamicTool: async () => ({ success: true, contentItems: [] }),
+      handleDynamicTool: async () => ({
+        success: true,
+        contentItems: toolAnswer ? [{ type: "inputText", text: JSON.stringify(toolAnswer) }] : [],
+      }),
+      setAskedTabs: (tabs: readonly string[]) => askedTabs.push([...tabs]),
       lookForHelp: async (tabId: string) => ({
         secret: false,
         waits: false,
@@ -1786,6 +1795,68 @@ describe.sequential("AgentService", () => {
     await eventually(() => notes()[0]?.status === "completed");
     await new Promise((resolve) => setTimeout(resolve, 300));
     expect(notes()).toHaveLength(1);
+  });
+
+  it("is not sent back to wait after the time the owner allowed is over (fault 40)", async () => {
+    const wait = (ownerLimit: boolean) => ({
+      namespace: "sahkarmi_browser",
+      tool: "wait",
+      arguments: { tabId: "tab-1", minutes: 2, ownerLimit },
+    });
+    const page = { url: "https://tab-1.test/picture", busy: true };
+    toolAnswer = { done: false, seen: "The page is still at work.", limit: true, busy: true };
+    const notes = async (last: Record<string, unknown>) => {
+      const after = await askThenAct(plain, click("tab-1"), { "tab-1": [page] }, last);
+      return after.listQueue("asha-accounts").deliveries.filter((one) => one.text.startsWith("["))
+        .length;
+    };
+    try {
+      expect(await notes(wait(true))).toBe(0);
+    } finally {
+      toolAnswer = null;
+    }
+  });
+
+  it("a password card is over when the owner signs in on the page or says so (fault 39)", async () => {
+    const news = [{ url: "https://tab-2.test/news" }];
+    const looks = () => ({ "tab-1": [signIn], "tab-2": news });
+    const after = await askThenAct(askPassword, click("tab-2"), looks());
+    // The page is watched from the moment the card is there.
+    expect(askedTabs.at(-1)).toEqual(["tab-1"]);
+    expect(after.listSecureInputs()).toHaveLength(1);
+    expect(after.getTakeover().requests).toEqual([]);
+    ownerHelp("tab-1", "began");
+    expect(after.listSecureInputs()).toHaveLength(1);
+    expect(after.getTakeover()).toMatchObject({
+      humanInControl: true,
+      requests: [{ botId: "asha-accounts", tabId: "tab-1", kind: "sign_in" }],
+    });
+    ownerHelp("tab-1", "seen");
+    expect(after.getTakeover().requests[0]?.seen).toBe(true);
+    ownerHelp("tab-1", "done");
+    await eventually(() => after.listSecureInputs().length === 0);
+    expect(after.getTakeover()).toMatchObject({ humanInControl: false, requests: [] });
+    expect(askedTabs.at(-1)).toEqual([]);
+    const told = () =>
+      after
+        .listQueue("asha-accounts")
+        .deliveries.filter((one) => one.text.includes("[Browser handed back]"));
+    await eventually(() => told().length === 1);
+  });
+
+  it("a message closes the card; it comes back when the page still asks (fault 39)", async () => {
+    const looks = { "tab-1": [signIn], "tab-2": [{ url: "https://tab-2.test/news" }] };
+    const after = await askThenAct(askPassword, click("tab-2"), looks);
+    const [card] = after.listSecureInputs();
+    await after.sendMessage({ botId: "asha-accounts", text: "What is 12 times 12?" });
+    expect(after.listSecureInputs()).toEqual([]);
+    expect(after.getTakeover().requests).toEqual([]);
+    await eventually(() => after.listSecureInputs().length === 1);
+    expect(after.listSecureInputs()[0]?.id).toBe(card?.id);
+    // Filled on the card after the owner had begun on the page: told once, nothing stays open.
+    ownerHelp("tab-1", "began");
+    await after.dismissSecureInput(card?.id ?? "");
+    expect(after.getTakeover()).toMatchObject({ humanInControl: false, requests: [] });
   });
 
   it("when the page does not tell, the coworker looks once and the request stays (3q)", async () => {

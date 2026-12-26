@@ -116,6 +116,7 @@ export const BROWSER_DYNAMIC_TOOLS: ReadonlyArray<{
             element: STRING,
             download: { type: "boolean" },
             minutes: { type: "number" },
+            ownerLimit: { type: "boolean" },
           },
           ["tabId"],
         ),

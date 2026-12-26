@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BUSY_SOURCE,
+  ownerLimitOver,
   type PageLook,
   type PageWait,
   WaitPieces,
@@ -111,6 +112,18 @@ describe("waiting for a result on a page (3r)", () => {
     const stopped = { done: false, seen: "The owner stopped the wait.", busy: false };
     expect(told(1_170, JSON.stringify(stopped))).toBeNull();
     expect(told(1_180, "Error: no such tab")).toBeNull();
+  });
+
+  it("the owner's limit is over only when the whole wait ran out (fault 40)", () => {
+    const over = JSON.stringify({ done: false, limit: true, busy: true });
+    expect(ownerLimitOver({ ownerLimit: true }, over)).toBe(true);
+    expect(ownerLimitOver({}, over)).toBe(false);
+    expect(ownerLimitOver({ ownerLimit: true }, JSON.stringify({ done: true }))).toBe(false);
+    expect(ownerLimitOver({ ownerLimit: true }, "Error: no such tab")).toBe(false);
+    // One short piece of a longer wait is not the end of it.
+    const piece = JSON.stringify({ done: false, limit: true, waitedSeconds: 45 });
+    const told = new WaitPieces().tell("maya", { tabId: "tab-1" }, 2, piece, 1_000_000);
+    expect(told && ownerLimitOver({ ownerLimit: true }, told)).toBe(false);
   });
 
   it("Stop ends it at once", async () => {

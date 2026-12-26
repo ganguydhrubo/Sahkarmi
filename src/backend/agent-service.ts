@@ -189,7 +189,7 @@ import {
   SAHKARMI_BROWSER_NAMESPACE,
   wasNotDone,
 } from "./browser-host";
-import { WaitPieces, waitMinutes } from "./browser-host/page-wait";
+import { ownerLimitOver, WaitPieces, waitMinutes } from "./browser-host/page-wait";
 import { browserPageDesk } from "./browser-page-desk";
 import { CHANGED_LIMITS_NOTE, ChangedLimits, claimsOldLimit } from "./changed-limits";
 import { ClaudeAgentClient, type ClaudePlanLimit } from "./claude-client";
@@ -920,6 +920,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     // The owner's own work on a page a coworker asked about counts as taking over, and the
     // coworker goes on by itself once it is done (owner, 25 Dec: nobody should have to say so).
     browser.onOwnerHelp?.((tabId, step, signal) => {
+      if (step === "began") {
+        // Signing in on the page instead of on the card is the same help (fault 39).
+        for (const card of this.#secureInputs.values()) {
+          if (card.request.tabId === tabId) this.#askWithCard(card);
+        }
+      }
       const asked = this.#takeover.requests.filter((request) => request.tabId === tabId);
       if (asked.length === 0) return;
       if (step === "began") {
@@ -2462,6 +2468,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       return own === undefined || own === workspaceId;
     };
     const left = requests.filter((one) => !here(one));
+    this.#closeCards(requests.filter(here));
     for (const { id } of requests.filter(here)) {
       this.#mayLook.delete(id);
       this.#lookedAfter.delete(id);
@@ -2517,12 +2524,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
    * any language: the coworker reads what they mean (owner, 26 Dec). No button is needed as well.
    */
   #messageAnswersHelp(botId: string, deliveryId: string): void {
+    const card = [...this.#secureInputs.values()].find((one) => one.request.botId === botId);
+    if (card) this.#askWithCard(card);
     if (!this.#takeover.requests.some((request) => request.botId === botId)) return;
     const hints = new Map(this.#helpHints);
     const ended = this.#endTakeover(botId);
     const reasons = ended.map((request) => request.reason);
     const open = ended.find((request) => request.tabId);
-    if (open) this.#heldHelp.set(botId, { request: open, ...hints.get(open.id) });
+    if (open) this.#heldHelp.set(botId, { request: open, card, ...hints.get(open.id) });
     if (this.#answersHelp.size >= MAX_REMEMBERED_FALLBACKS) this.#answersHelp.clear();
     this.#answersHelp.set(
       deliveryId,
@@ -2534,7 +2543,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   /** Help the owner's message ended: it opens again when the page still needs them (C6). */
   readonly #heldHelp = new Map<
     string,
-    { request: BrowserTakeoverRequest; url?: string; hint?: HelpHint }
+    {
+      request: BrowserTakeoverRequest;
+      card?: PendingSecureInput | undefined;
+      url?: string;
+      hint?: HelpHint;
+    }
   >();
 
   /** The page itself shows that the step is only half done: a password, a check, a sign-in. */
@@ -2559,7 +2573,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     this.#heldHelp.delete(botId);
     if (!held?.request.tabId || this.#waitsForHelp(botId)) return false;
     if (!(await this.#stillNeedsOwner(held.request.tabId))) return false;
-    const { request, hint, url = "" } = held;
+    const { request, card, hint, url = "" } = held;
+    if (card) {
+      this.#asksForHelp(botId, request.tabId);
+      this.#secureInputs.set(card.request.id, card);
+      this.#emitSecureInputs();
+      return true;
+    }
     this.#openHelp(botId, request.tabId, request.reason, {
       ...(isHelpKind(request.kind) ? { kind: request.kind } : {}),
       waitFor: hint?.waitFor,
@@ -2735,6 +2755,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     }
     this.#secureInputs.delete(id);
     this.#emitSecureInputs();
+    this.#endCardHelp(request);
     await this.#notifyBot(
       request.botId,
       [
@@ -2750,6 +2771,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (!pending) return this.listSecureInputs();
     this.#secureInputs.delete(id);
     this.#emitSecureInputs();
+    this.#endCardHelp(pending.request);
     await this.#notifyBot(
       pending.request.botId,
       `[Secure input declined] The owner closed the ${secureInputNoun(pending.request.kind)} request for ${pending.request.origin}. Do not continue that step. Tell the owner what you will do instead.`,
@@ -2761,26 +2783,56 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   takeOverSecureInput(id: string): SecureInputRequest[] {
     const pending = this.#secureInputs.get(id);
     if (!pending) return this.listSecureInputs();
+    const { request } = pending;
+    this.#askWithCard(pending);
     this.#secureInputs.delete(id);
     this.#emitSecureInputs();
-    const { request } = pending;
     this.#takeover = {
+      ...this.#takeover,
       humanInControl: true,
       workspaceId: this.#store.list().find((bot) => bot.id === request.botId)?.workspaceId,
-      requests: [
-        ...this.#takeover.requests.filter((existing) => existing.botId !== request.botId),
-        {
-          id: randomUUID(),
-          botId: request.botId,
-          tabId: request.tabId,
-          reason: `${request.label} on ${request.origin}`,
-          createdAt: new Date().toISOString(),
-        },
-      ],
     };
     this.#emitTakeover();
     void this.#browser.activate(request.tabId, { byOwner: false }).catch(() => undefined);
     return this.listSecureInputs();
+  }
+
+  /** The card's request as a request for help on its page; the card stays open beside it. */
+  #askWithCard({ request, url }: PendingSecureInput): void {
+    const { botId, tabId, label, origin } = request;
+    const others = this.#takeover.requests.filter((one) => one.botId !== botId);
+    const own = this.#takeover.requests.find((one) => one.botId === botId);
+    if (own?.tabId === tabId) return;
+    const kind = cardHelpKind(request.kind);
+    const id = randomUUID();
+    this.#helpHints.set(id, { url, hint: this.#cardHint(request.kind, url) });
+    const createdAt = new Date().toISOString();
+    const asked = { id, botId, tabId, reason: `${label} on ${origin}`, createdAt };
+    this.#takeover = {
+      ...this.#takeover,
+      requests: [...others, { ...asked, ...(kind ? { kind } : {}) }],
+    };
+    this.#emitTakeover();
+  }
+
+  #cardHint(card: SecureInputKind, url: string): HelpHint {
+    const kind = cardHelpKind(card);
+    return kind ? { kind, known: this.#helpMemory.knownSignal(url, kind) } : {};
+  }
+
+  /** The card was filled or closed: the help on its page is over with it. */
+  #endCardHelp({ botId, tabId }: SecureInputRequest): void {
+    if (!this.#takeover.requests.some((one) => one.botId === botId && one.tabId === tabId)) return;
+    this.#endTakeover(botId);
+    void this.#notifyRefusedCoworkers(new Set([botId]));
+  }
+
+  #closeCards(ended: BrowserTakeoverRequest[]): void {
+    const over = [...this.#secureInputs].filter(([, { request }]) =>
+      ended.some((one) => one.botId === request.botId && one.tabId === request.tabId),
+    );
+    for (const [id] of over) this.#secureInputs.delete(id);
+    if (over.length > 0) this.#emitSecureInputs();
   }
 
   /** A login was saved or removed: open cards show the right "Fill from vault" choices. */
@@ -2789,6 +2841,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   #emitSecureInputs(): void {
+    this.#watchAskedPages();
     this.#emit({ type: "secure-inputs-changed", requests: this.listSecureInputs() });
   }
 
@@ -2840,7 +2893,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       createdAt: new Date().toISOString(),
     };
     this.#asksForHelp(botId, tabId);
-    this.#secureInputs.set(request.id, { request, ref, revision, submit: args.submit === true });
+    const submit = args.submit === true;
+    this.#secureInputs.set(request.id, { request, ref, revision, submit, url: tab.url });
     this.#emitSecureInputs();
     return {
       success: true,
@@ -2901,7 +2955,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   /** The page each coworker worked on in its running turn, and whether it pressed anything there. */
-  readonly #turnPage = new Map<string, { turnId: string; tabId: string; acted: boolean }>();
+  readonly #turnPage = new Map<
+    string,
+    { turnId: string; tabId: string; acted: boolean; limitOver: boolean }
+  >();
 
   /**
    * The turn ends: is its page at a step only the owner can do, with nobody asked, or still at
@@ -2926,6 +2983,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       return "help";
     }
     const engineWaits = delivery.origin === "team-run" || delivery.origin === "routine";
+    // It waited as long as the owner allowed and said so: that is the end of it (fault 40).
+    if (used.limitOver) return null;
     if (!page.busy || !used.acted || engineWaits || isStillBusyNote(delivery.text)) return null;
     return "busy";
   }
@@ -2993,19 +3052,24 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       this.#helpHints.delete(id);
       this.#workedOnHelp.delete(id);
     }
-    this.#browser.setAskedTabs?.(
-      open.flatMap((request) => (request.tabId ? [request.tabId] : [])),
-      Object.fromEntries(
-        open.flatMap((request) => {
-          const hint = this.#helpHints.get(request.id)?.hint;
-          return request.tabId && hint ? [[request.tabId, hint]] : [];
-        }),
-      ),
-    );
+    this.#watchAskedPages();
     void this.#browser.setHumanControl?.(this.#takeover.humanInControl).catch((error) => {
       console.error("Unable to switch the browser for the takeover:", error);
     });
     this.#emit({ type: "browser-takeover-changed", state: this.getTakeover() });
+  }
+
+  /** The pages the owner is asked to work on, for a takeover or with a password card. */
+  #watchAskedPages(): void {
+    const pages = new Map<string, HelpHint | undefined>();
+    for (const { request, url } of this.#secureInputs.values()) {
+      pages.set(request.tabId, this.#cardHint(request.kind, url));
+    }
+    for (const { id, tabId } of this.#takeover.requests) {
+      if (tabId) pages.set(tabId, this.#helpHints.get(id)?.hint);
+    }
+    const hints = [...pages].flatMap(([tabId, hint]) => (hint ? [[tabId, hint] as const] : []));
+    this.#browser.setAskedTabs?.([...pages.keys()], Object.fromEntries(hints));
   }
 
   /** Queues a message from the owner to a coworker so it resumes work after an async decision. */
@@ -6264,8 +6328,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         if (wentThrough && page && params.tool !== "close_tab") {
           const before = this.#turnPage.get(botId);
           const same = before?.turnId === params.turnId && before.tabId === page;
-          const acted = changesPage(owned) || (same && before.acted);
-          this.#turnPage.set(botId, { turnId: params.turnId, tabId: page, acted });
+          const changed = changesPage(owned);
+          const acted = changed || (same && before.acted);
+          const limitOver =
+            params.tool === "wait"
+              ? ownerLimitOver(toolArgs, toolText(result).text)
+              : same && !changed && before.limitOver;
+          this.#turnPage.set(botId, { turnId: params.turnId, tabId: page, acted, limitOver });
         }
         if (wentThrough && this.#waitsForHelp(botId) && changesPage(owned)) {
           const actedOn = usedTab ?? this.#lastBrowserTab.get(botId);
@@ -11528,6 +11597,13 @@ interface PendingSecureInput {
   ref: string;
   revision: number;
   submit: boolean;
+  /** The page when the card was asked for. */
+  url: string;
+}
+
+function cardHelpKind(kind: SecureInputKind): HelpKind | undefined {
+  if (kind === "password" || kind === "username") return "sign_in";
+  return kind === "otp" || kind === "pin" ? "code" : undefined;
 }
 
 function secureInputOrigin(url: string): string | null {

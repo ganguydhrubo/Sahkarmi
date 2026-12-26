@@ -38,7 +38,9 @@ export const WAIT_DESCRIPTION =
   "(default 5, at most 15). It costs nothing while it waits. A started job is not a finished one: " +
   "after the wait look at the result, bring it to the owner (save the picture or file into your " +
   "folder and show it), then say done. When the answer has done: false, call it again if the page " +
-  "is still at work; otherwise say what you saw and what you will do, never that it is done.";
+  "is still at work; otherwise say what you saw and what you will do, never that it is done. When " +
+  "the owner said how long to wait at most, give that time as minutes with ownerLimit true: at " +
+  "that limit do not wait again, tell them what you saw and end.";
 
 export function parseWait(args: Record<string, unknown>): PageWait {
   const word = (key: string) => {
@@ -233,7 +235,19 @@ export class WaitPieces {
     const minutes = (now - began) / 60_000;
     if (minutes >= askedMinutes) return null;
     this.#open.set(botId, { what, began, ended: now });
+    const { limit: _pieceOnly, ...rest } = seen;
     const text = `Not there yet: ${minutes.toFixed(1)} of ${askedMinutes} minutes have passed. The wait is not over. Call wait again now with the same arguments.`;
-    return JSON.stringify({ ...seen, seen: text });
+    return JSON.stringify({ ...rest, seen: text });
+  }
+}
+
+/** The time the owner gave is over without a result: nobody sends the coworker back to wait. */
+export function ownerLimitOver(args: Record<string, unknown>, answer: string): boolean {
+  if (args.ownerLimit !== true) return false;
+  try {
+    const seen: unknown = JSON.parse(answer);
+    return isRecord(seen) && seen.done === false && seen.limit === true;
+  } catch {
+    return false;
   }
 }

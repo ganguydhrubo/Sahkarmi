@@ -44,6 +44,7 @@ const fake = vi.hoisted(() => {
     scripts: [] as string[],
     sessions: new Map<string, FakeSession>(),
     views: [] as FakeView[],
+    windows: [] as { seen: unknown[]; closed: boolean; options: Record<string, unknown> }[],
   };
 
   class FakeSession extends Emitter {
@@ -205,6 +206,21 @@ const fake = vi.hoisted(() => {
       },
     },
     WebContentsView: FakeView,
+    BrowserWindow: class {
+      readonly seen: unknown[] = [];
+      readonly contentView = {
+        addChildView: (view: unknown) => this.seen.push(view),
+        removeChildView: () => undefined,
+      };
+      closed = false;
+      constructor(readonly options: Record<string, unknown>) {
+        state.windows.push(this);
+      }
+      showInactive(): void {}
+      destroy(): void {
+        this.closed = true;
+      }
+    },
     webContents: { fromFrame: () => null },
     clipboard: { readText: () => "" },
     desktopCapturer: { getSources: async () => [] },
@@ -373,6 +389,7 @@ describe("the sahkarmi_browser tool list", () => {
                 element: { type: "string" },
                 download: { type: "boolean" },
                 minutes: { type: "number" },
+                ownerLimit: { type: "boolean" },
               },
               ["tabId"],
             ),
@@ -1029,6 +1046,7 @@ describe("the built-in browser", () => {
         removeChildView: (view: unknown) => children.splice(children.indexOf(view), 1),
       },
       webContents: { getZoomFactor: () => 1 },
+      isDestroyed: () => false,
       getContentSize: () => [1200, 800],
     };
   };
@@ -1075,6 +1093,77 @@ describe("the built-in browser", () => {
       Buffer.from(data?.split(",")[1] ?? "", "base64").toString();
     expect(seen(await browser.preview(tab.id))).toBe("480 wide");
     expect(seen(await browser.preview(tab.id, true))).toBe("1900 wide");
+  });
+
+  it("a page keeps a real size while the window is minimised, and gets its own back (fault 38)", async () => {
+    const { browser, win } = make();
+    const tab = await browser.open("https://example.com/");
+    const view = fake.state.views.at(-1) as unknown as FakeViewT;
+    const panel = { x: 500, y: 80, width: 678, height: 516 };
+    await browser.setVisible({ visible: true, bounds: panel });
+    expect(view.bounds).toEqual(panel);
+    const sizes: unknown[] = [];
+    fake.state.pageAnswer = (script) => {
+      sizes.push([view.bounds.width, view.bounds.height]);
+      return script.includes("const revision") ? snapshotAnswer : {};
+    };
+    const scroll = () =>
+      browser.act(tab.id, -1, { type: "scroll", deltaY: 5 }, { snapshot: false });
+    // Minimised: the window has no size, and the panel tells of a box without one.
+    win.getContentSize = () => [0, 0];
+    browser.setWindowHidden(true);
+    await scroll();
+    await browser.setVisible({ visible: true, bounds: { x: 0, y: 0, width: 0, height: 0 } });
+    await scroll();
+    expect(sizes.length).toBeGreaterThan(1);
+    expect(new Set(sizes.map(String))).toEqual(new Set(["678,516"]));
+    expect(view.bounds).toMatchObject({ width: 678, height: 516 });
+    // Back on the screen: at its place, before the panel says anything.
+    win.getContentSize = () => [1200, 800];
+    browser.setWindowHidden(false);
+    expect(view.bounds).toEqual(panel);
+    expect(view.visible).toBe(true);
+    // A page that never had a size gets the fixed one.
+    expect(workSize({ width: 1, height: 1 })).toEqual({ width: 1200, height: 800 });
+  });
+
+  it("a page opened while the window is minimised gets a size out of sight (fault 38)", async () => {
+    const { browser, win } = make();
+    win.getContentSize = () => [0, 0];
+    const tab = await browser.open("https://example.com/");
+    const view = fake.state.views.at(-1) as unknown as FakeViewT;
+    const unseen = () => fake.state.windows;
+    unseen().length = 0;
+    fake.state.pageAnswer = (script) => {
+      if (script === "innerWidth")
+        return unseen().some((one) => one.seen.includes(view)) ? 1200 : 0;
+      return script.includes("const revision") ? snapshotAnswer : {};
+    };
+    await browser.act(tab.id, -1, { type: "scroll", deltaY: 5 }, { snapshot: false });
+    await browser.act(tab.id, -1, { type: "scroll", deltaY: 5 }, { snapshot: false });
+    // Once, never in front of the owner, and the page is back in the app's own window.
+    expect(unseen()).toHaveLength(1);
+    expect(unseen()[0]).toMatchObject({
+      closed: true,
+      options: { width: 1200, height: 800, show: false, focusable: false, skipTaskbar: true },
+    });
+    expect(win.children.at(-1)).toBe(view);
+    expect(view.visible).toBe(false);
+  });
+
+  it("no click and no picture is reported from a page that has no size (fault 38)", async () => {
+    const { browser } = make();
+    const tab = await browser.open("https://example.com/");
+    fake.state.pageAnswer = (script) => {
+      if (script.includes("const revision")) return snapshotAnswer;
+      const said = /innerWidth < 2[^}]*error: ("[^"]*")/.exec(script)?.[1];
+      return said ? { error: JSON.parse(said) } : {};
+    };
+    await expect(browser.act(tab.id, -1, { type: "click", ref: "1:1" })).rejects.toThrow(
+      "Not clicked: the page has no size",
+    );
+    const empty = { isEmpty: () => true, getSize: () => ({ width: 0, height: 0 }) };
+    expect(() => screenshotDataUrl(empty as unknown as Electron.NativeImage)).toThrow("no picture");
   });
 
   const saved = (path: string) => JSON.parse(readFileSync(path, "utf8"));
@@ -1913,7 +2002,9 @@ const {
   fitInWindow,
   fitSnapshot,
   livePage,
+  screenshotDataUrl,
   SNAPSHOT_BUDGET,
+  workSize,
 } = host;
 
 describe("snapshots sent to a coworker", () => {
