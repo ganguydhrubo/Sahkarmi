@@ -5402,7 +5402,9 @@ function startTurn(request) {
 
   // With an exit-once marker only the first runtime exits; one started again carries on.
   const exitsNow = env.SAHKARMI_FAKE_EXIT_ON_TURN === String(turnNumber) && !(exitMarker && fs.existsSync(exitMarker));
-  const completes = !env.SAHKARMI_FAKE_ONLY_TURN || env.SAHKARMI_FAKE_ONLY_TURN === String(turnNumber);
+  // A turn ends once: one that fails does not also end as done in the same moment.
+  const fails = (env.SAHKARMI_FAKE_FAIL_TURNS || "").split(",").includes(String(turnNumber));
+  const completes = !fails && (!env.SAHKARMI_FAKE_ONLY_TURN || env.SAHKARMI_FAKE_ONLY_TURN === String(turnNumber));
   if (env.SAHKARMI_FAKE_AUTO_COMPLETE && completes && !exitsNow) {
     after(number("SAHKARMI_FAKE_AUTO_COMPLETE_DELAY", 20), () => {
       const item = { type: "agentMessage", id: replyItemId, text: env.SAHKARMI_FAKE_AUTO_COMPLETE, phase: "final_answer" };
@@ -5413,7 +5415,7 @@ function startTurn(request) {
       finish("completed");
     });
   }
-  if ((env.SAHKARMI_FAKE_FAIL_TURNS || "").split(",").includes(String(turnNumber))) {
+  if (fails) {
     after(20, () => {
       const error = { message: env.SAHKARMI_FAKE_FAIL_MESSAGE || "failed", codexErrorInfo: env.SAHKARMI_FAKE_FAIL_INFO || null, additionalDetails: null };
       tell("error", { willRetry: false, error });
