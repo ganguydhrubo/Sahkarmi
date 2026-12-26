@@ -754,7 +754,9 @@
   gap: 2px;
 }
 
+/* Full width: the bubble's share of the room must be of the chat's, not of its own words'. */
 .message-entry-user .message-shell {
+  width: 100%;
   align-items: flex-end;
 }
 
