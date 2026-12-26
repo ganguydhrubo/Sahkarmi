@@ -1383,7 +1383,9 @@ export function Sidebar(props: SidebarProps) {
           <span class="bot-row-copy">
             <span class="bot-row-heading">
               <span class="bot-row-title-wrap">
-                <strong dir="auto" title={name()}>{name()}</strong>
+                <strong dir="auto" title={name()}>
+                  {name()}
+                </strong>
                 <Show when={isCeo(bot.id)}>
                   <span class="team-row-ceo" title={t("workspaceCeoHint")}>
                     {t("ceoTag")}
