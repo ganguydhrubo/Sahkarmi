@@ -35,6 +35,27 @@ describe("ActivityIndicator", () => {
     expect(document.querySelector(".activity-elapsed")?.textContent).toBe("4s");
   });
 
+  it("says in one line that it waits for a result, without the general words (3r)", () => {
+    const [line, setLine] = createSignal<string | null>("Waiting for the result…");
+    render(() => (
+      <ActivityIndicator
+        bot={undefined}
+        activity={THINKING}
+        now={Date.now()}
+        activeSince={null}
+        line={line()}
+      />
+    ));
+    expect(document.querySelector(".activity-primary")).toHaveTextContent(
+      "Waiting for the result…",
+    );
+    expect(document.querySelector(".activity-secondary")).toBeNull();
+    setLine(null);
+    expect(document.querySelector(".activity-primary")).toHaveTextContent(
+      "Working on your request",
+    );
+  });
+
   it("stops the spinner and shows the outcome when the turn ends", () => {
     render(() => (
       <ActivityIndicator

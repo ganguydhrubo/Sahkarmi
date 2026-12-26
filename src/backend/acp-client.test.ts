@@ -1568,6 +1568,23 @@ describe.sequential("Gemini start-up, accounts and idle sleep", { timeout: 30_00
     }
   });
 
+  it("a tool call is a sign of life, also when the agent says nothing of it (3r)", async () => {
+    process.env.SAHKARMI_ACP_SILENT_TURN_MS = "300";
+    try {
+      const store = new BotStore(join(root, "user-data"), join(root, "home"));
+      const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
+      service = newService(store, mailbox);
+      await service.initialize();
+      await service.updateBot({ botId: "meera-support", model: "antigravity-default" });
+      await service.sendMessage({ botId: "meera-support", text: "quiet tool" });
+      const rows = () => service?.listQueue("meera-support").deliveries ?? [];
+      await waitFor(() => rows()[0]?.status === "completed");
+      expect(rows()).toHaveLength(1);
+    } finally {
+      delete process.env.SAHKARMI_ACP_SILENT_TURN_MS;
+    }
+  });
+
   it("asks a silent Gemini once more by itself, and tells the owner once if that is silent too", async () => {
     process.env.SAHKARMI_ACP_SILENT_TURN_MS = "300";
     try {
@@ -2161,6 +2178,14 @@ async function handle(message) {
     if (text.includes("make a picture") && lastCwd) { fs.writeFileSync(require("node:path").join(lastCwd, "made.png"), Buffer.from("iVBORw0KGgo=", "base64")); }
     // Silent once per test (the log is shared by every fake process): the retry on the next free model answers.
     if (text.includes("wake up late")) { setTimeout(() => { update(sessionId, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "Awake." } }); write({ id, result: { stopReason: "end_turn" } }); }, 900); return; }
+    // Calls a tool without a word about it, and stays quiet longer than the silence watch waits.
+    if (text.includes("quiet tool") && mcp) {
+      await mcpCall("initialize", { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "fake" } });
+      await mcpCall("tools/call", { name: "list_agents", arguments: {} });
+      await new Promise((resolve) => setTimeout(resolve, 2500));
+      update(sessionId, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "Done." } });
+      return write({ id, result: { stopReason: "end_turn" } });
+    }
     if (text.includes("never answer")) { cancellable.set(sessionId, () => write({ id, result: { stopReason: "cancelled" } })); return; }
     if (text.includes("stay silent") && !fs.readFileSync(process.env.SAHKARMI_FAKE_ACP_LOG, "utf8").includes("stay-silent-done")) { log({ method: "stay-silent-done" }); cancellable.set(sessionId, () => write({ id, result: { stopReason: "cancelled" } })); return; }
     if (text.includes("keep talking")) {

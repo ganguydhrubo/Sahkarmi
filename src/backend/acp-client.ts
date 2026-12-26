@@ -1865,6 +1865,9 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         const name = getString(message.params, "name");
         if (!name || !route.threadId) return fail(-32602, "Unknown tool or session.");
         const session = this.#sessions.get(route.threadId);
+        // A tool it calls is a sign of life, also when the agent says nothing of it: a long wait
+        // for a page (3r) is not a silent AI.
+        if (session?.activeTurn) this.#clearSilenceWatch(session.activeTurn);
         try {
           const result = await this.#callServerRequest("item/tool/call", {
             threadId: route.threadId,

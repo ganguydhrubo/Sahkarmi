@@ -60,6 +60,8 @@ export function ActivityIndicator(props: {
   now: number;
   /** When the current request became active, for the elapsed-time chip. */
   activeSince: number | null;
+  /** What it does right now in one line, in place of the general words (3r). */
+  line?: string | null;
 }) {
   const [stateSince, setStateSince] = createSignal(props.now);
   const [seed, setSeed] = createSignal(0);
@@ -75,7 +77,7 @@ export function ActivityIndicator(props: {
   const visible = () => props.activity.phase !== "idle";
   const active = () => isActivePhase(props.activity.phase);
   const msInState = () => Math.max(0, props.now - stateSince());
-  const primary = createMemo(() => primaryLine(props.activity));
+  const primary = createMemo(() => (active() && props.line) || primaryLine(props.activity));
   const secondary = createMemo(() => {
     const pool = secondaryPool(props.activity, msInState());
     const slot = Math.floor(msInState() / ROTATE_MS);
@@ -151,7 +153,7 @@ export function ActivityIndicator(props: {
             <span class="activity-elapsed">{elapsed()}</span>
           </Show>
         </div>
-        <Show when={active() && (secondary() || detail())}>
+        <Show when={active() && !props.line && (secondary() || detail())}>
           <div class="activity-secondary-row" title={props.activity.detail ?? undefined}>
             <Show when={secondary()} keyed>
               {(text) => <span class="activity-secondary">{text}</span>}

@@ -2057,6 +2057,11 @@ export function Conversation(props: ConversationProps) {
         ? { ...activity(), quiet: true }
         : activity();
   });
+  /** The coworker waits for the result of something it started on a page (3r). */
+  const waitsOnPage = () =>
+    props.browserControlState.sessions.some(
+      (session) => session.action === "wait" && session.threadId === props.bot?.threadId,
+    );
   const takeoverRequests = createMemo(() =>
     props.takeover.requests.map((request) => ({
       ...request,
@@ -3930,6 +3935,7 @@ export function Conversation(props: ConversationProps) {
             activity={shownActivity()}
             now={activityNow()}
             activeSince={activeSince()}
+            line={waitsOnPage() ? t("browserWaits") : null}
           />
         </Show>
       </div>
