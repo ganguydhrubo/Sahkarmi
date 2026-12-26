@@ -216,3 +216,21 @@ describe("why a scheduled task ran late or waited", () => {
     expect(again.list()[0]?.sendResultToPhone).toBeUndefined();
   });
 });
+
+describe("Run now before the AIs are ready (fault 50)", () => {
+  it("says so and keeps a one-time task, which then runs once", async () => {
+    const root = await mkdtemp(join(tmpdir(), "sahkarmi-schedule-early-"));
+    roots.push(root);
+    const store = new ScheduleStore(root, () => monday);
+    await store.initialize();
+    const at = new Date(2026, 9, 21, 9, 0).toISOString();
+    const { id } = await store.create({ botId: "chief", text: "x", cadence: { kind: "once", at } });
+    await expect(store.runNow(id)).rejects.toThrow("still starting");
+    expect(store.list()[0]).toMatchObject({ enabled: true, lastRunAt: null, nextRunAt: at });
+    const runner = vi.fn(async () => undefined);
+    store.start(runner);
+    await store.runNow(id);
+    expect(runner).toHaveBeenCalledTimes(1);
+    store.stop();
+  });
+});

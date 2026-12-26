@@ -23,6 +23,8 @@ interface ScheduleStoreEvents {
 export type ScheduleRunner = (task: ScheduledTask) => Promise<void>;
 
 const TICK_MS = 30_000;
+/** Said when "Run now" is pressed before the AIs are ready. */
+export const STILL_STARTING = "Sahkarmi is still starting. Try again shortly.";
 const TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 /**
@@ -124,6 +126,8 @@ export class ScheduleStore extends EventEmitter<ScheduleStoreEvents> {
 
   async runNow(scheduleId: string): Promise<void> {
     const task = this.#require(scheduleId);
+    // Before anything is written down: a run that nobody does must not count as one.
+    if (!this.#runner) throw new Error(STILL_STARTING);
     await this.#run(task);
   }
 
