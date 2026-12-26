@@ -137,7 +137,7 @@ function wipesElsewhere(command: string, roots: string[]): boolean {
     if (!WIPES_FOLDER.test(part)) continue;
     // Robocopy deletes only in the second folder.
     const copy = /^robocopy/i.test(words[0] ?? "");
-    const hit = copy ? words.slice(2, 3) : places;
+    const hit = copy ? words.filter((word) => !word.startsWith("/")).slice(2, 3) : places;
     const full = copy ? hit.filter((word) => places.includes(word)) : hit;
     if (full.some(elsewhere) || (away && full.length === 0)) return true;
   }

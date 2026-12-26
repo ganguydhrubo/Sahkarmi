@@ -682,6 +682,7 @@ describe("How much should coworkers ask? (A11 G2 layer 1)", () => {
       "Format-Volume -DriveLetter D",
       "Clear-Disk -Number 1 -RemoveData",
       "robocopy C:\\Work\\Asha\\empty C:\\Users\\me\\Documents /MIR",
+      "robocopy /MIR C:\\Work\\Asha\\empty C:\\Users\\me\\Documents",
       "git -C C:\\Code\\shop clean -fdx",
       "cd C:\\Code\\shop && git clean -fdx",
       "cd C:\\Users\\me; del /q /s *.txt",
