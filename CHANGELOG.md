@@ -13,8 +13,6 @@ Draft for 0.43.0. Written from the code; to be checked against the packaged app 
   sales chances, warnings, and a Value page that sets what was gained against the real cost. The
   app's own arithmetic decides, not the AI.
 - **Goals that plan themselves**: one question, a plan that can change, drafts only, a closing report.
-- **Open Dive has its own small window** on top of every app and needs no coworker. It opens every
-  screen, gives and stops work, and reads what waits for you; it never approves by itself.
 - **How much should coworkers ask?** Least, Balanced or Ask every time. A new install starts on
   Least; an existing one keeps its setting. Payments, outside messages and wiping files still ask.
 - **Undo** for the files a task changed, on the finished task and in the coworker's settings.
@@ -44,7 +42,6 @@ Draft for 0.43.0. Written from the code; to be checked against the packaged app 
 - An AI that does not start is asked once more by itself; work cut off by a restart carries on once.
 - An approval that ran out of time says so on Approvals and Home, with Ask me again.
 - A schedule that could not start says why, with Run now.
-- Open Dive without a microphone says so, instead of "Session ended".
 - The same mail, payment or post is not sent twice after a break, a restart or a time limit.
 - The window answers better while many coworkers write at once.
 - Handed-over files are found by coworkers on Gemini.
