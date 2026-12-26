@@ -801,10 +801,7 @@ describe.sequential("AgentService", () => {
     await writeFile(draft, "changed by the coworker");
     const turns = await service.undoableTurns("kavya-content");
     expect(turns).toHaveLength(1);
-    expect(await service.undoTurn("kavya-content", turns[0] as string)).toEqual({
-      restored: 1,
-      kept: 0,
-    });
+    expect(await service.undoLatestTask("kavya-content")).toBe(1);
     expect(await readFile(draft, "utf8")).toBe("the owner's first draft");
   });
 
@@ -4803,6 +4800,20 @@ describe("AgentService team, authority and accounts", () => {
     expect(readFileSync(file).subarray(0, 2).toString()).toBe("PK");
     const [turn] = await target.undoableTurns("asha-accounts");
     expect(await target.undoFiles("asha-accounts", turn ?? "")).toContain(file);
+    // Undo in Settings is for the latest task: a later one that changed nothing the app kept
+    // puts nothing back, and never an earlier task's files (fault 42).
+    await eventually(
+      () => target.listQueue("asha-accounts").deliveries.at(-1)?.status === "completed",
+    );
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE_DELAY = "0";
+    await target.sendMessage({ botId: "asha-accounts", text: "Say thanks" });
+    await eventually(
+      () =>
+        target.listQueue("asha-accounts").deliveries.length === 2 &&
+        target.listQueue("asha-accounts").deliveries.every((one) => one.status === "completed"),
+    );
+    expect(await target.undoLatestTask("asha-accounts")).toBe(0);
+    expect(existsSync(file)).toBe(true);
     // The task itself says how, whichever AI reads it.
     expect(JSON.stringify(await codexTraffic())).toContain("makes a real Excel file");
   });

@@ -9633,6 +9633,23 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return this.#undo.undo(botId, turnId);
   }
 
+  /**
+   * Puts back what the coworker's latest task changed, with the app's own notes that carried it on.
+   * A task that changed nothing the app kept puts nothing back; an earlier one is never touched.
+   */
+  async undoLatestTask(botId: string): Promise<number> {
+    const done = this.#mailbox.listQueue(botId).deliveries.filter((one) => one.turnId);
+    const start = done.findLastIndex(
+      (one) => one.sender.kind === "bot" || (one.origin !== undefined && one.origin !== "system"),
+    );
+    const task = new Set(done.slice(start < 0 ? -1 : start).map((one) => one.turnId));
+    let restored = 0;
+    for (const turnId of await this.undoableTurns(botId)) {
+      if (task.has(turnId)) restored += (await this.undoTurn(botId, turnId)).restored;
+    }
+    return restored;
+  }
+
   /** Lets the app switch the automatic resume of interrupted work off (A13 point 7). */
   configureAutoResume(enabled: () => boolean): void {
     this.#autoResume = enabled;

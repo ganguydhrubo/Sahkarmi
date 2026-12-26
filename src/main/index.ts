@@ -2464,11 +2464,9 @@ function registerIpcHandlers(
   handleTrusted(IPC_CHANNELS.chatCompress, (botId: unknown) =>
     service.compressChat(requireString(botId, "botId")),
   );
-  handleTrusted(IPC_CHANNELS.undoLastChanges, async (botId: unknown) => {
-    const id = requireString(botId, "botId");
-    const [latest] = await service.undoableTurns(id);
-    return latest ? (await service.undoTurn(id, latest)).restored : 0;
-  });
+  handleTrusted(IPC_CHANNELS.undoLastChanges, (botId: unknown) =>
+    service.undoLatestTask(requireString(botId, "botId")),
+  );
   const oneTurn = (input: unknown): [string, string] => {
     if (!isObject(input)) throw new Error("Invalid request.");
     return [requireString(input.botId, "botId"), requireString(input.turnId, "turnId")];
