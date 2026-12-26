@@ -280,7 +280,7 @@ async function build(
     review: () => review,
     ...extra,
   });
-  cleanups.push(() => orchestrator.dispose());
+  cleanups.push(() => orchestrator.dispose().then(() => store.flush()));
   return { store, orchestrator };
 }
 
@@ -700,7 +700,7 @@ describe("team runs on the durable engine", () => {
       planner: () => null,
       stepBudget: () => limit,
     });
-    cleanups.push(() => orchestrator.dispose());
+    cleanups.push(() => orchestrator.dispose().then(() => store.flush()));
     const notices: string[] = [];
     orchestrator.onEvent((event) => {
       if (event.type === "notice" && event.code === "budget_limit") notices.push(event.message);
@@ -739,7 +739,7 @@ describe("team runs on the durable engine", () => {
       planner: () => null,
       stepBudget: () => null,
     });
-    cleanups.push(() => orchestrator.dispose());
+    cleanups.push(() => orchestrator.dispose().then(() => store.flush()));
     const run = await orchestrator.startRun(
       { objective: "Launch the Diwali campaign end-to-end", forcedStrategy: "multi-agent" },
       root,
