@@ -732,9 +732,9 @@ export class MailboxStore {
   }
 
   /** The files that came with a message to this coworker and are still there, to send it again. */
-  filesOf(messageId: string, botId: string): string[] {
+  filesOf(id: string, botId: string): string[] {
     const own = this.#state.deliveries.find(
-      (one) => one.messageId === messageId && one.recipientBotId === botId,
+      (one) => one.id === id && one.recipientBotId === botId,
     );
     const files = own ? this.#context(own).managedAttachments : [];
     return files.map((file) => file.path).filter((path) => existsSync(path));

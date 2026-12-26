@@ -11,8 +11,8 @@ import { BUSY_SOURCE } from "./browser-host/page-wait";
  * on" button stays.
  *
  * Never done while a password or code field is on the page, while a field waits for the owner's
- * keys (unless the thing asked for is there), on an address that is still a sign-in step, while the page loads, or shortly after a key
- * was pressed.
+ * keys (unless the thing asked for is there), on an address that is still a sign-in step, while the
+ * page loads, or shortly after a key was pressed.
  */
 /** What the coworker waits for, said so that the app can check it. */
 export interface HelpWaitFor {
