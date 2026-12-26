@@ -8959,6 +8959,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           this.#finishContextCompaction(botId, threadId, status);
           return;
         }
+        // The app is closing and ended this itself: that is no failure of the task. It stays
+        // unsettled, so the next start finds it and goes on, as after a crash (fault 54).
+        if (this.#stopping && status !== "completed" && !this.#stopCauses.has(turnId)) return;
         const task = this.#completeTurn(botId, threadId, turnId, status).catch((error) =>
           this.#emitError("turn_completion_failed", error, botId),
         );

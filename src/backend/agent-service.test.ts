@@ -37,6 +37,7 @@ import {
   taskGrantKey,
   turnErrorReason,
 } from "./agent-service";
+import { CodexAppServerClient } from "./app-server-client";
 import { ApprovalStore } from "./approval-store";
 import { BotStore } from "./bot-store";
 import {
@@ -7189,6 +7190,36 @@ describe.sequential("AgentService wire protocol, queue and recovery", () => {
     // The interrupted job was not sent again by itself: only the two messages started turns.
     expect(await sent("turn/start")).toHaveLength(2);
     expect(statusOf(second.target, "chief")).toBe("interrupted");
+  });
+
+  it("a task cut off by closing the app is no failure: the next start goes on, once (54)", async () => {
+    const first = await readyService();
+    await first.target.sendMessage({ botId: "chief", text: "Make the stock list" });
+    await eventually(() => statusOf(first.target, "chief") === "running");
+    const threadId = (await first.store.getOrCreate("chief")).threadId;
+    const turnId = first.target.listQueue("chief").deliveries[0]?.turnId;
+    // The free AI, Gemini, Copilot and Grok report the turn as failed when their program is ended.
+    const stop = CodexAppServerClient.prototype.stop;
+    const spy = vi.spyOn(CodexAppServerClient.prototype, "stop").mockImplementation(async function (
+      this: CodexAppServerClient,
+    ) {
+      this.emit("notification", {
+        method: "turn/completed",
+        params: { threadId, turn: { id: turnId, status: "failed" } },
+      });
+      return stop.call(this);
+    });
+    await first.target.stop();
+    spy.mockRestore();
+    expect(statusOf(first.target, "chief")).toBe("running");
+
+    service = new AgentService(first.store, first.mailbox, quietBrowser());
+    service.configureAutoResume(() => true);
+    await service.initialize();
+    await eventually(() => statusOf(service as AgentService, "chief", 1) === "running");
+    const deliveries = service.listQueue("chief").deliveries;
+    expect(deliveries.map((item) => item.status)).toEqual(["interrupted", "running"]);
+    expect(deliveries[1]?.text).toContain("Look first at what is already done");
   });
 
   it("unarchives an archived Codex thread, resumes it and runs the waiting message", async () => {
