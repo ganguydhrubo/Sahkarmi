@@ -9649,8 +9649,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
    */
   async undoLatestTask(botId: string): Promise<number> {
     const done = this.#mailbox.listQueue(botId).deliveries.filter((one) => one.turnId);
+    // The owner's own messages carry no origin; the app's notes are "system" or say [Continue].
     const start = done.findLastIndex(
-      (one) => one.sender.kind === "bot" || (one.origin !== undefined && one.origin !== "system"),
+      (one) =>
+        one.sender.kind === "bot" || (one.origin !== "system" && !isContinuationText(one.text)),
     );
     const task = new Set(done.slice(start < 0 ? -1 : start).map((one) => one.turnId));
     let restored = 0;

@@ -4824,7 +4824,12 @@ describe("AgentService team, authority and accounts", () => {
       permissions,
     );
     target.attachDesk(new Desk());
-    await target.sendMessage({ botId: "asha-accounts", text: "Make an Excel file of the stock" });
+    await target.sendMessage({
+      botId: "asha-accounts",
+      text: "Make an Excel file of the stock",
+      // A scheduled run: the owner's own later message carries no origin in the store.
+      origin: "schedule",
+    });
     expect(await toolAnswer()).toContain("B2=8");
     const home = store.list().find((bot) => bot.id === "asha-accounts")?.workspacePath ?? "";
     const file = join(home, "stock.xlsx");
