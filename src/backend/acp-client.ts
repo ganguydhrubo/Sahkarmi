@@ -266,6 +266,8 @@ const TRANSCRIPT_COMPACT_BYTES = 4 * 1024 * 1024;
 export class AcpAgentClient extends EventEmitter<ClientEvents> {
   /** A session open that carries the owner's MCP servers gives up after this long. */
   static SESSION_OPEN_MS = 120_000;
+  /** How long a program may take to hear a forced stop. */
+  static FORCED_STOP_MS = 5_000;
   /**
    * The first try is shorter: a chat opens in a second or two, and one that does not after 45 s
    * is a program that hangs. It is started again and then gets the whole time, for a slow PC.
@@ -510,6 +512,15 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
           method: "session/cancel",
           params: { sessionId: session.acpSessionId },
         });
+        // A program that hangs inside a step may not hear the cancel: the turn ends all the same.
+        const turn = session.activeTurn;
+        if (turn && isRecord(params) && params.force === true) {
+          setTimeout(() => {
+            if (session.activeTurn !== turn) return;
+            turn.cancelledBySahkarmi = true;
+            this.#finishTurn(session, turn, "interrupted", null);
+          }, AcpAgentClient.FORCED_STOP_MS).unref?.();
+        }
         return {} as T;
       }
       case "thread/compact/start":

@@ -208,6 +208,11 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     memClose: "أغلق واحدًا ليبدأ عدد أكبر من الزملاء: {count}.",
     memStartAnyway: "ابدأ على أي حال",
     taskContinues: "واجه الذكاء الاصطناعي مشكلة قصيرة. يستمر العمل من حيث توقف.",
+    stepSilent: "لم يستجب «{step}» منذ {duration}. سيتم إيقافه بعد 5 دقائق.",
+    stepHungOn:
+      "لم يستجب «{step}» لمدة {count} دقائق فتم إيقافه. سيتحقق الزميل أولًا ثم يجرّب طريقة أخرى.",
+    stepHungEnd:
+      "لم يستجب «{step}» لمدة {count} دقائق، لذلك توقف العمل هنا. لن يتكرر شيء تلقائيًا. اكتب رسالة للمتابعة.",
     aiStart: "جارٍ تشغيل {ai}…",
     aiStartAbout: "جارٍ تشغيل {ai}… نحو {seconds} ثانية",
     aiStartSignIn: "يسجّل {ai} الدخول…",
@@ -525,6 +530,12 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     memStartAnyway: "Trotzdem starten",
     taskContinues:
       "Die KI hatte kurz ein Problem. Es geht dort weiter, wo die Arbeit stehen blieb.",
+    stepSilent:
+      "„{step}“ antwortet seit {duration} nicht. Nach 5 Minuten wird der Schritt gestoppt.",
+    stepHungOn:
+      "„{step}“ hat {count} Minuten nicht geantwortet und wurde gestoppt. Der Kollege sieht zuerst nach und versucht einen anderen Weg.",
+    stepHungEnd:
+      "„{step}“ hat {count} Minuten nicht geantwortet, deshalb wurde die Arbeit hier gestoppt. Nichts wird von selbst wiederholt. Schreiben Sie, um weiterzumachen.",
     aiStart: "{ai} startet…",
     aiStartAbout: "{ai} startet… etwa {seconds} Sekunden",
     aiStartSignIn: "{ai} meldet sich an…",
@@ -841,6 +852,11 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     memClose: "Cierra uno y podrán empezar más compañeros: {count}.",
     memStartAnyway: "Empezar de todos modos",
     taskContinues: "La IA tuvo un breve problema. El trabajo sigue desde donde se detuvo.",
+    stepSilent: "«{step}» no responde desde hace {duration}. A los 5 minutos se detiene.",
+    stepHungOn:
+      "«{step}» no respondió durante {count} minutos y se detuvo. El compañero mira primero y prueba otra forma.",
+    stepHungEnd:
+      "«{step}» no respondió durante {count} minutos, así que el trabajo se detuvo aquí. Nada se repite por sí solo. Escribe para continuar.",
     aiStart: "Iniciando {ai}…",
     aiStartAbout: "Iniciando {ai}… unos {seconds} segundos",
     aiStartSignIn: "{ai} está iniciando sesión…",
@@ -1159,6 +1175,11 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     memClose: "Fermez-en un et d'autres collègues peuvent commencer : {count}.",
     memStartAnyway: "Commencer quand même",
     taskContinues: "L'IA a eu un bref problème. Le travail reprend là où il s'est arrêté.",
+    stepSilent: "« {step} » ne répond pas depuis {duration}. Après 5 minutes, l’étape est arrêtée.",
+    stepHungOn:
+      "« {step} » n’a pas répondu pendant {count} minutes et a été arrêté. Le collègue vérifie d’abord, puis essaie autrement.",
+    stepHungEnd:
+      "« {step} » n’a pas répondu pendant {count} minutes, le travail s’est donc arrêté ici. Rien n’est répété automatiquement. Écrivez pour continuer.",
     aiStart: "Démarrage de {ai}…",
     aiStartAbout: "Démarrage de {ai}… environ {seconds} secondes",
     aiStartSignIn: "{ai} se connecte…",
@@ -1469,6 +1490,10 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     memClose: "סגרו אחת ועוד עמיתים יוכלו להתחיל: {count}.",
     memStartAnyway: "להתחיל בכל זאת",
     taskContinues: "הייתה תקלה קצרה ב-AI. העבודה ממשיכה מהמקום שבו נעצרה.",
+    stepSilent: '"{step}" לא עונה כבר {duration}. אחרי 5 דקות השלב נעצר.',
+    stepHungOn: '"{step}" לא ענה במשך {count} דקות ונעצר. העמית בודק קודם ומנסה דרך אחרת.',
+    stepHungEnd:
+      '"{step}" לא ענה במשך {count} דקות, ולכן העבודה נעצרה כאן. שום דבר לא חוזר מעצמו. כתבו כדי להמשיך.',
     aiStart: "{ai} מופעל…",
     aiStartAbout: "{ai} מופעל… בערך {seconds} שניות",
     aiStartSignIn: "{ai} מתחבר לחשבון…",
@@ -1780,6 +1805,11 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     memClose: "Chiudine uno e altri colleghi possono iniziare: {count}.",
     memStartAnyway: "Avvia comunque",
     taskContinues: "L'IA ha avuto un breve problema. Il lavoro riprende da dove si era fermato.",
+    stepSilent: "“{step}” non risponde da {duration}. Dopo 5 minuti viene fermato.",
+    stepHungOn:
+      "“{step}” non ha risposto per {count} minuti ed è stato fermato. Il collega prima controlla, poi prova in un altro modo.",
+    stepHungEnd:
+      "“{step}” non ha risposto per {count} minuti, quindi il lavoro si è fermato qui. Nulla viene ripetuto da solo. Scrivi per continuare.",
     aiStart: "Avvio di {ai}…",
     aiStartAbout: "Avvio di {ai}… circa {seconds} secondi",
     aiStartSignIn: "{ai} sta accedendo…",
@@ -2093,6 +2123,11 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     memClose: "1つ閉じると、さらに始められる同僚: {count}人。",
     memStartAnyway: "それでも始める",
     taskContinues: "AIに一時的な問題がありました。止まったところから作業を続けています。",
+    stepSilent: "「{step}」から {duration} 応答がありません。5 分たつと停止します。",
+    stepHungOn:
+      "「{step}」が {count} 分間応答しなかったため停止しました。まず状況を確認し、別の方法を試します。",
+    stepHungEnd:
+      "「{step}」が {count} 分間応答しなかったため、作業をここで停止しました。自動で繰り返されることはありません。続けるにはメッセージを送ってください。",
     aiStart: "{ai}を起動しています…",
     aiStartAbout: "{ai}を起動しています… 約{seconds}秒",
     aiStartSignIn: "{ai}がサインインしています…",
@@ -2404,6 +2439,11 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     memClose: "하나를 닫으면 더 시작할 수 있는 동료: {count}명.",
     memStartAnyway: "그래도 시작",
     taskContinues: "AI에 잠깐 문제가 있었습니다. 멈춘 곳부터 작업을 이어 갑니다.",
+    stepSilent: '"{step}" 단계가 {duration} 동안 응답하지 않습니다. 5분이 지나면 중지됩니다.',
+    stepHungOn:
+      '"{step}" 단계가 {count}분 동안 응답하지 않아 중지했습니다. 동료가 먼저 확인한 뒤 다른 방법을 시도합니다.',
+    stepHungEnd:
+      '"{step}" 단계가 {count}분 동안 응답하지 않아 작업을 여기서 중지했습니다. 저절로 반복되는 것은 없습니다. 계속하려면 메시지를 보내세요.',
     aiStart: "{ai} 시작 중…",
     aiStartAbout: "{ai} 시작 중… 약 {seconds}초",
     aiStartSignIn: "{ai} 로그인 중…",
@@ -2716,6 +2756,11 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     memClose: "Sluit er een en meer collega's kunnen beginnen: {count}.",
     memStartAnyway: "Toch starten",
     taskContinues: "De AI had even een probleem. Het werk gaat verder waar het stopte.",
+    stepSilent: "“{step}” antwoordt al {duration} niet. Na 5 minuten wordt de stap gestopt.",
+    stepHungOn:
+      "“{step}” gaf {count} minuten geen antwoord en is gestopt. De collega kijkt eerst en probeert een andere manier.",
+    stepHungEnd:
+      "“{step}” gaf {count} minuten geen antwoord, dus het werk is hier gestopt. Niets wordt vanzelf herhaald. Schrijf een bericht om door te gaan.",
     aiStart: "{ai} start…",
     aiStartAbout: "{ai} start… ongeveer {seconds} seconden",
     aiStartSignIn: "{ai} meldt zich aan…",
@@ -3033,6 +3078,11 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     memClose: "Zamknij jeden, a zacznie więcej współpracowników: {count}.",
     memStartAnyway: "Zacznij mimo to",
     taskContinues: "AI miała chwilowy problem. Praca trwa dalej od miejsca, w którym stanęła.",
+    stepSilent: "„{step}” nie odpowiada od {duration}. Po 5 minutach krok zostanie zatrzymany.",
+    stepHungOn:
+      "„{step}” nie odpowiadał przez {count} min i został zatrzymany. Współpracownik najpierw sprawdzi, a potem spróbuje inaczej.",
+    stepHungEnd:
+      "„{step}” nie odpowiadał przez {count} min, więc praca została tu zatrzymana. Nic nie powtórzy się samo. Napisz, aby kontynuować.",
     aiStart: "Uruchamianie {ai}…",
     aiStartAbout: "Uruchamianie {ai}… około {seconds} s",
     aiStartSignIn: "{ai} loguje się…",
@@ -3349,6 +3399,11 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     memClose: "Feche um e mais colegas podem começar: {count}.",
     memStartAnyway: "Começar mesmo assim",
     taskContinues: "A IA teve um breve problema. O trabalho continua de onde parou.",
+    stepSilent: "“{step}” não responde há {duration}. Após 5 minutos, a etapa é interrompida.",
+    stepHungOn:
+      "“{step}” não respondeu por {count} minutos e foi interrompido. O colega verifica primeiro e tenta de outra forma.",
+    stepHungEnd:
+      "“{step}” não respondeu por {count} minutos, então o trabalho parou aqui. Nada é repetido sozinho. Escreva para continuar.",
     aiStart: "Iniciando {ai}…",
     aiStartAbout: "Iniciando {ai}… cerca de {seconds} segundos",
     aiStartSignIn: "{ai} está entrando na conta…",
@@ -3663,6 +3718,11 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     memClose: "Закройте одну программу, и смогут начать ещё коллеги: {count}.",
     memStartAnyway: "Всё равно начать",
     taskContinues: "У ИИ был короткий сбой. Работа продолжается с того места, где остановилась.",
+    stepSilent: "«{step}» не отвечает уже {duration}. Через 5 минут шаг будет остановлен.",
+    stepHungOn:
+      "«{step}» не отвечал {count} мин. и был остановлен. Коллега сначала проверит, а потом попробует иначе.",
+    stepHungEnd:
+      "«{step}» не отвечал {count} мин., поэтому работа остановлена здесь. Само ничего не повторится. Напишите, чтобы продолжить.",
     aiStart: "{ai} запускается…",
     aiStartAbout: "{ai} запускается… около {seconds} сек.",
     aiStartSignIn: "{ai} выполняет вход…",
@@ -3975,6 +4035,11 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     memClose: "Birini kapatırsan daha fazla çalışan başlayabilir: {count}.",
     memStartAnyway: "Yine de başlat",
     taskContinues: "Yapay zekâda kısa bir sorun oldu. İş kaldığı yerden sürüyor.",
+    stepSilent: "“{step}” {duration} süredir yanıt vermiyor. 5 dakika sonra durdurulur.",
+    stepHungOn:
+      "“{step}” {count} dakika yanıt vermedi ve durduruldu. İş arkadaşı önce bakar, sonra başka bir yol dener.",
+    stepHungEnd:
+      "“{step}” {count} dakika yanıt vermedi, bu yüzden iş burada durduruldu. Hiçbir şey kendiliğinden tekrarlanmaz. Devam etmek için yazın.",
     aiStart: "{ai} başlatılıyor…",
     aiStartAbout: "{ai} başlatılıyor… yaklaşık {seconds} saniye",
     aiStartSignIn: "{ai} oturum açıyor…",
@@ -4280,6 +4345,10 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     memClose: "关闭其中一个，就能让更多同事开始：{count} 位。",
     memStartAnyway: "仍然开始",
     taskContinues: "AI 出现了短暂问题。工作正从中断处继续。",
+    stepSilent: "“{step}”已有 {duration} 没有响应。满 5 分钟后会停止该步骤。",
+    stepHungOn: "“{step}”{count} 分钟没有响应，已停止。同事会先查看情况，再换一种方法。",
+    stepHungEnd:
+      "“{step}”{count} 分钟没有响应，工作已在此停止。不会自动重复任何操作。发送消息即可继续。",
     aiStart: "正在启动 {ai}…",
     aiStartAbout: "正在启动 {ai}… 大约 {seconds} 秒",
     aiStartSignIn: "{ai} 正在登录…",

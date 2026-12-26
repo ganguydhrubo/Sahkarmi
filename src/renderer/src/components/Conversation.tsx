@@ -46,6 +46,7 @@ import { openDiveOn } from "../../../shared/open-dive";
 import { localSiteAddress, previewKindOf } from "../../../shared/preview";
 import { parseQuickReplies } from "../../../shared/quick-replies";
 import { isQuietReply, withoutQuietMarker } from "../../../shared/quiet-runs";
+import { limitedStep, STEP_LIMIT_MS, STEP_TOLD_MS } from "../../../shared/step-limit";
 import { deriveActivity, IDLE, isActivePhase } from "../activity";
 import { type AiOffer, aiOfferFor } from "../ai-offer";
 import { copySelectionAsPlainText, copyText } from "../clipboard";
@@ -208,6 +209,8 @@ function statusWord(status: string | undefined): string {
 }
 /** No new step for this long: offer Stop or Keep waiting. */
 const STUCK_MS = 300_000;
+/** A step with a limit is stopped by itself about now; the stuck line comes only if it was not. */
+const STEP_STOPPED_BY_MS = STEP_LIMIT_MS + 120_000;
 /** With no network, the notice comes sooner. */
 const OFFLINE_NOTICE_MS = 5_000;
 
@@ -2028,7 +2031,19 @@ export function Conversation(props: ConversationProps) {
   const noInternet = () => !online() && silenceMs() >= OFFLINE_NOTICE_MS;
   // "Keep waiting" hides the stuck line until the next step arrives (a new lastUpdateAt).
   const [keptWaitingAt, setKeptWaitingAt] = createSignal<number | null>(null);
-  const stuck = () => online() && silenceMs() >= STUCK_MS && keptWaitingAt() !== lastUpdateAt();
+  /** One step holds the work up and is stopped by itself: it is named (fault 41). */
+  const silentStep = () => {
+    const silent = silenceMs();
+    if (!online() || silent < STEP_TOLD_MS || silent >= STEP_STOPPED_BY_MS) return null;
+    if (waitsOnPage() || props.takeover.humanInControl || helpAsked()) return null;
+    const turn = props.messages.filter((message) => message.turnId === props.activeTurnId);
+    return limitedStep(turn)?.tool?.name ?? null;
+  };
+  const stuck = () =>
+    online() &&
+    silenceMs() >= STUCK_MS &&
+    keptWaitingAt() !== lastUpdateAt() &&
+    silentStep() === null;
   /** Nothing of this turn has come yet: the AI's program is still starting. */
   const notStarted = () =>
     !props.messages.some((item) => item.author === "bot" && item.turnId === props.activeTurnId);
@@ -4203,7 +4218,11 @@ export function Conversation(props: ConversationProps) {
           <div class="composer-notice composer-notice-waiting" role="status">
             <Show
               when={noInternet()}
-              fallback={t("providerSilent", { provider: providerName(), duration: silenceLabel() })}
+              fallback={
+                silentStep()
+                  ? t("stepSilent", { step: silentStep() ?? "", duration: silenceLabel() })
+                  : t("providerSilent", { provider: providerName(), duration: silenceLabel() })
+              }
             >
               <strong>{t("noInternet")}</strong>{" "}
               {t("noInternetDetail", { provider: providerName() })}

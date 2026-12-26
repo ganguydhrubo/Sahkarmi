@@ -209,6 +209,11 @@ export const handsOnEn = {
   memClose: "Close one and more coworkers can start: {count}.",
   memStartAnyway: "Start anyway",
   taskContinues: "The AI had a brief problem. Carrying on from where the work stopped.",
+  stepSilent: "“{step}” has not answered for {duration}. After 5 minutes it is stopped.",
+  stepHungOn:
+    "“{step}” gave no answer for {count} minutes and was stopped. The coworker looks first and tries another way.",
+  stepHungEnd:
+    "“{step}” gave no answer for {count} minutes, so the work was stopped here. Nothing is repeated by itself. Write to go on.",
   aiStart: "Starting {ai}…",
   aiStartAbout: "Starting {ai}… about {seconds} seconds",
   aiStartSignIn: "{ai} is signing in…",

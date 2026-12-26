@@ -153,6 +153,24 @@ export function afterBreakNote(task: string): string {
   ].join("\n");
 }
 
+/** A step hung and was stopped (fault 41): whether it went through is not known. */
+export function afterHungStepNote(
+  task: string,
+  step: string,
+  minutes: number,
+  went: readonly string[] = [],
+): string {
+  const [, ...rest] = afterBreakNote(task).split("\n");
+  const name = step.replace(/\s+/g, " ").slice(0, 80);
+  return [
+    `[Continue] The AI service broke off in the middle of your work: the step "${name}" gave no answer for ${minutes} minutes and was stopped.`,
+    ...rest,
+    ...(went.length ? [`Already gone out, do not do it again: ${went.join("; ")}.`] : []),
+    `The step "${name}" may or may not have gone through. Look at the page or the file first, before you do anything there.`,
+    "If it did not go through, do not run it the same way again: reach the goal another way, or say plainly what does not work.",
+  ].join("\n");
+}
+
 /** How much of the task a note keeps; the same cut is made on both sides of a comparison. */
 const TASK_LIMIT = 6_000;
 

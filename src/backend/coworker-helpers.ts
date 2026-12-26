@@ -116,6 +116,10 @@ export class CoworkerHelpers {
     else if (news.ended) helper.finish?.("failed", helper.answer);
   }
 
+  working(botId: string): boolean {
+    return this.#runs.has(botId);
+  }
+
   /** The coworker's turn ended, or it was stopped: its helpers go too. */
   stop(botId: string): void {
     const run = this.#runs.get(botId);

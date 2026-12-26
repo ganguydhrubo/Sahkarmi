@@ -98,6 +98,7 @@ import { isAutomaticRun, isQuietReply, QUIET_RUN_INSTRUCTION } from "../shared/q
 import { type PracticeJob, readyJob, readyJobGuide } from "../shared/ready-jobs";
 import type { AccessSubject } from "../shared/resource-access";
 import { isDraftsOnlyRun, isTooLateRun, withoutLateLine } from "../shared/run-notes";
+import { limitedStep, STEP_LIMIT_MS } from "../shared/step-limit";
 import { withoutRepairNotes } from "../shared/step-repair";
 import { type AiRecord, bestAi, type TeamAiFacts } from "../shared/team-ai";
 import {
@@ -371,6 +372,7 @@ import { toolCallFromItem } from "./tool-calls";
 import { capContentItems, capToolText } from "./tool-result-cap";
 import {
   afterBreakNote,
+  afterHungStepNote,
   afterOutsideNote,
   brokenFilesNote,
   type ContinuationState,
@@ -467,6 +469,8 @@ const BRANCH_CONTEXT_FILE = ".branch-context.md";
 export class AgentService extends EventEmitter<AgentServiceEvents> {
   /** A coworker waiting for free memory looks again this often. */
   static MEMORY_RETRY_MS = 5_000;
+  /** A step without any sign of life is stopped after this long (fault 41). */
+  static STEP_LIMIT_MS = STEP_LIMIT_MS;
   /** A program that just started has not taken all its memory yet: its cost is held this long. */
   static FRESH_START_MS = 20_000;
   static COST_SAMPLE_MS = 15_000;
@@ -671,6 +675,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly #lastTurnError = new Map<string, string>();
   /** Why a turn was stopped on purpose, by turn id; read when the turn ends. */
   readonly #stopCauses = new Map<string, TurnStopReason>();
+  /** How long the open step of a coworker was seen silent; a sleeping PC does not count. */
+  readonly #stepQuiet = new Map<string, { of: string; ms: number; looked: number }>();
+  /** Turns stopped because a step hung: the step's name. */
+  readonly #hungTurns = new Map<string, string>();
+  /** After a hung browser step: the page is looked at before anything is done on it. */
+  readonly #lookFirst = new Set<string>();
   /** Per coworker: how often the current request was continued, and the open steps last seen. */
   readonly #continuations = new Map<string, ContinuationState>();
   /** Coworkers whose current request was already taken up once after a break. */
@@ -4390,7 +4400,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     this.#progressAt.set(botId, Date.now());
     if (this.#watchdogTimer || this.#stopping) return;
     const limitMs = this.#engineSettings().watchdogMinutes * 60_000;
-    const tickMs = Math.min(WATCHDOG_TICK_MS, Math.max(25, Math.round(limitMs / 2)));
+    const tickMs = Math.min(
+      WATCHDOG_TICK_MS,
+      Math.max(25, Math.round(Math.min(limitMs / 2, AgentService.STEP_LIMIT_MS / 5))),
+    );
     this.#watchdogTimer = setInterval(() => void this.#checkWatchdog(), tickMs);
     this.#watchdogTimer.unref?.();
   }
@@ -4410,6 +4423,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       active += 1;
       const last = this.#progressAt.get(botId) ?? this.#turnStartedAt.get(botId) ?? now;
       const quiet = now - last;
+      const hung = this.#hungStep(botId, snapshot, turnId, last, now);
+      if (hung) {
+        await this.#stopHungStep(botId, turnId, hung).catch((error) =>
+          this.#emitError("watchdog_interrupt_failed", error, botId),
+        );
+        continue;
+      }
       // Predictive: say so at three quarters of the time, before anything is stopped.
       if (
         quiet >= limitMs * 0.75 &&
@@ -4438,6 +4458,109 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       clearInterval(this.#watchdogTimer);
       this.#watchdogTimer = null;
     }
+  }
+
+  /** The open step's name when it has been silent for the whole limit, else null. */
+  #hungStep(
+    botId: string,
+    snapshot: ConversationSnapshot,
+    turnId: string,
+    last: number,
+    now: number,
+  ): string | null {
+    const step = limitedStep(snapshot.messages.filter((message) => message.turnId === turnId));
+    if (
+      !step?.tool ||
+      this.#hungTurns.has(turnId) ||
+      this.#waitingOnOwner(botId) ||
+      this.#waitingForOwner().has(botId) ||
+      this.#waitingOnPage.has(botId) ||
+      this.#helpers.working(botId) ||
+      this.#mailbox.findDeliveryByTurn(turnId)?.delivery.origin === "team-run"
+    ) {
+      this.#stepQuiet.delete(botId);
+      return null;
+    }
+    const of = `${step.id} ${last}`;
+    const seen = this.#stepQuiet.get(botId);
+    const since = seen?.of === of ? seen.looked : last;
+    const ms = (seen?.of === of ? seen.ms : 0) + Math.min(now - since, 2 * WATCHDOG_TICK_MS);
+    this.#stepQuiet.set(botId, { of, ms, looked: now });
+    return ms >= AgentService.STEP_LIMIT_MS ? step.tool.name : null;
+  }
+
+  async #stopHungStep(botId: string, turnId: string, step: string): Promise<void> {
+    const bot = this.#store.list().find((candidate) => candidate.id === botId);
+    const client = bot ? this.#clientForBot(bot) : null;
+    if (!bot?.threadId || !client) return;
+    this.#hungTurns.set(turnId, step);
+    this.#stepQuiet.delete(botId);
+    const open = limitedStep(
+      (this.#snapshots.get(botId)?.messages ?? []).filter((message) => message.turnId === turnId),
+    );
+    if (open?.tool?.kind === "browser") this.#lookFirst.add(botId);
+    this.#stopCauses.set(turnId, "watchdog");
+    this.emit("log", `${botId}: the step "${step}" gave no sign of life and is stopped`);
+    await this.#cancelPausedToolCalls(botId);
+    const forced = client.provider !== "codex" && client.provider !== "claude";
+    await client.request("turn/interrupt", {
+      threadId: bot.threadId,
+      turnId,
+      ...(forced ? { force: true } : {}),
+    });
+  }
+
+  /**
+   * A hung step was stopped (fault 41): the coworker goes on once and is told that the step may
+   * have gone through. When that is spent, or a half-done outside step asks the owner, it ends.
+   */
+  async #goOnAfterHungStep(
+    botId: string,
+    turnId: string,
+    delivery: DeliveryContext | null,
+    mayGoOn: boolean,
+  ): Promise<void> {
+    const step = this.#hungTurns.get(turnId);
+    if (!step) return;
+    this.#hungTurns.delete(turnId);
+    const minutes = Math.max(1, Math.round(AgentService.STEP_LIMIT_MS / 60_000));
+    const sent = delivery?.delivery;
+    const goesOn =
+      mayGoOn &&
+      sent?.sender.kind === "user" &&
+      sent.origin !== "team-run" &&
+      sent.origin !== "routine" &&
+      this.#continuationEnabled() &&
+      !this.#afterBreaks.has(botId) &&
+      !isAfterBreakNote(sent.text) &&
+      !this.#mailbox.nextQueued(botId) &&
+      !this.#waitsForYes(botId);
+    if (goesOn) {
+      const went = (this.#outside?.store.ofTurn(turnId) ?? [])
+        .filter((action) => action.status === "done")
+        .map(actionWords);
+      const receipt = await this.#mailbox.enqueue({
+        sender: { kind: "user" },
+        origin: sent.origin ?? "owner",
+        recipientBotIds: [botId],
+        text: afterHungStepNote(sent.text, step, minutes, went),
+        idempotencyKey: `after-hung-step-${turnId}`,
+      });
+      this.#afterBreaks.add(botId);
+      await this.#mailbox
+        .markRetried(sent.id, receipt.deliveries[0].id, false)
+        .catch(() => undefined);
+      this.#emitQueue(botId);
+    }
+    this.#emit({
+      type: "notice",
+      botId,
+      code: goesOn ? "step_hung_goes_on" : "step_hung",
+      stepHung: { step, minutes, goesOn },
+      message: goesOn
+        ? `"${step}" gave no answer for ${minutes} minutes and was stopped. The coworker looks first and tries another way.`
+        : `"${step}" gave no answer for ${minutes} minutes, so the work was stopped here. Nothing is repeated by itself.`,
+    });
   }
 
   #waitingOnOwner(botId: string): boolean {
@@ -6307,6 +6430,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         const refusal =
           this.#takeoverRefusal(params) ??
           (await this.#heldRefusal(botId, params)) ??
+          (this.#lookFirst.has(botId) && changesPage(owned) ? LOOK_FIRST : null) ??
           (await this.#checkBrowserTool(provider, owned));
         if (refusal) return toolAnswer(false, refusal);
         if (BROWSER_READ_TOOLS.has(params.tool)) {
@@ -6324,6 +6448,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             ? await this.#outside.run(botId, click, act, toolText)
             : await act();
         const wentThrough = result.success && !wasNotDone(result);
+        if (wentThrough && LOOKS_AT_PAGE.has(params.tool)) this.#lookFirst.delete(botId);
         const page = usedTab ?? openedTabId(result);
         if (wentThrough && page && params.tool !== "close_tab") {
           const before = this.#turnPage.get(botId);
@@ -9132,6 +9257,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     } else if (outcome === "failed" && delivery) {
       again = await this.#recoverFailedTurn(botId, turnId, delivery);
     }
+    if (outcome === "interrupted") {
+      await this.#goOnAfterHungStep(botId, turnId, delivery, unknown.length === 0);
+    }
+    this.#hungTurns.delete(turnId);
     const silence = this.#lastTurnError.get(botId) ?? "";
     if (outcome === "failed" && !again && isPlainSilence(silence)) {
       this.#emitError("agent_error", silence, botId);
@@ -12216,6 +12345,9 @@ export interface CoworkerBudget {
 const CLAUDE_COMMAND_TOOLS = new Set(["Bash", "BashOutput", "KillShell"]);
 /** Browser tools whose result carries the page's content into the turn. */
 const BROWSER_READ_TOOLS = new Set(["snapshot", "act", "screenshot"]);
+const LOOKS_AT_PAGE = new Set(["snapshot", "screenshot"]);
+const LOOK_FIRST =
+  "Not done: your last step on the page gave no answer and may have gone through. Take a snapshot and look whether it did, then go on from what you see.";
 /** What a helper may use of the browser: it opens and reads pages. */
 const HELPER_PAGE_TOOLS = new Set(["open", "snapshot", "screenshot", "list_tabs"]);
 

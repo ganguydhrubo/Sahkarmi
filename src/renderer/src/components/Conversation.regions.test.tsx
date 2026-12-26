@@ -707,6 +707,37 @@ describe("Message list", () => {
     }
   });
 
+  it("names the step that gives no answer after 2 minutes, in the same row (fault 41)", () => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    const tool = { name: "view_file", kind: "tool", status: "running", input: null, output: null };
+    const said = () => document.querySelectorAll(".composer-notice-waiting");
+    const open = (more: object) =>
+      mount({
+        activeTurnId: "turn-9",
+        messages: [
+          note("m1", "you", "Do it"),
+          note("m2", "bot", "", { turnId: "turn-9", tool: { ...tool, ...more } as never }),
+        ],
+      });
+    try {
+      open({});
+      vi.advanceTimersByTime(119_000);
+      expect(document.body).not.toHaveTextContent("view_file” has not answered");
+      vi.advanceTimersByTime(2_000);
+      expect(said()).toHaveLength(1);
+      expect(said()[0]).toHaveTextContent("“view_file” has not answered for 2 minutes");
+      vi.advanceTimersByTime(190_000);
+      expect(said()).toHaveLength(1);
+      expect(screen.queryByText(t("stuckKeepWaiting"))).toBeNull();
+      cleanup();
+      open({ kind: "command", name: "Run command" });
+      vi.advanceTimersByTime(125_000);
+      expect(document.body).not.toHaveTextContent("has not answered");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("offers the one fix on a failure note: send again, or the right settings page", () => {
     const onFixFailure = vi.fn();
     const view = mount({

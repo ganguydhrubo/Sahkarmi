@@ -416,7 +416,13 @@ const WAIT_KEYS = {
 /** A note that only tells (the team took the job): never a red "Couldn't finish". */
 const INFO_NOTE_PREFIX = "info-";
 /** The same work is under way again: the fault before it is not shown any more. */
-const GOES_ON = new Set(["transient_retry", "fallback_model", "task_continues", "chat_renewed"]);
+const GOES_ON = new Set([
+  "transient_retry",
+  "fallback_model",
+  "task_continues",
+  "chat_renewed",
+  "step_hung_goes_on",
+]);
 /** Faults with no other way on than to go on from where the work stopped. */
 const STOPS_MIDWAY = new Set<NonNullable<BotMessage["fix"]>>(["ai-error", "ai-silent", "network"]);
 /** Sahkarmi goes on by itself after these: a note, not "Something went wrong" (A20). */
@@ -1353,15 +1359,20 @@ export function App() {
                       )
                     : event.code === "chat_compressed"
                       ? t("chatCompressed")
-                      : event.code === "task_continues"
-                        ? t("taskContinues")
-                        : event.rerouted
-                          ? t("scheduleRerouted", {
-                              from: event.rerouted.from,
-                              to: event.rerouted.to,
-                              times: String(event.rerouted.times),
-                            })
-                          : event.message;
+                      : event.stepHung
+                        ? t(event.stepHung.goesOn ? "stepHungOn" : "stepHungEnd", {
+                            step: event.stepHung.step,
+                            count: String(event.stepHung.minutes),
+                          })
+                        : event.code === "task_continues"
+                          ? t("taskContinues")
+                          : event.rerouted
+                            ? t("scheduleRerouted", {
+                                from: event.rerouted.from,
+                                to: event.rerouted.to,
+                                times: String(event.rerouted.times),
+                              })
+                            : event.message;
         const rerouted = event.rerouted;
         if (rerouted) {
           const undo = () =>

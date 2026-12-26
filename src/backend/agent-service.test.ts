@@ -16,6 +16,7 @@ import {
 /** The ACP engines offered with every Settings > Features switch at its default. */
 const ACP_AGENT_PROVIDERS = ALL_ACP_AGENT_PROVIDERS.filter((id) => !providerFeatureId(id));
 
+import { hasStepLimit } from "../shared/step-limit";
 import {
   AgentService,
   agentErrorText,
@@ -4028,6 +4029,125 @@ describe.sequential("AgentService", () => {
     await eventually(() => service?.listQueue("chief").deliveries[0]?.status === "interrupted");
     // Unlike the owner's Stop, the queue is not paused.
     expect(service.listQueue("chief").paused).toBe(false);
+  });
+
+  describe("a step that gives no answer (fault 41)", () => {
+    const limit = AgentService.STEP_LIMIT_MS;
+    afterEach(() => {
+      AgentService.STEP_LIMIT_MS = limit;
+    });
+    const step = (item: Record<string, unknown>) => {
+      process.env.SAHKARMI_FAKE_TOOL_ITEM = JSON.stringify({ id: "step-1", ...item });
+      process.env.SAHKARMI_FAKE_TOOL_ITEM_DELAY = "600000";
+    };
+    const hungNotices = (events: AgentEvent[]) =>
+      events.flatMap((event) =>
+        event.type === "notice" && event.stepHung ? [event.stepHung] : [],
+      );
+    const start = async (browser = quietBrowser(), ms = 400, proofs?: ProofStore) => {
+      AgentService.STEP_LIMIT_MS = ms;
+      const { store, mailbox } = openStores();
+      service = new AgentService(store, mailbox, browser);
+      if (proofs) service.attachProofs(proofs, () => true);
+      const events: AgentEvent[] = [];
+      service.on("event", (event) => events.push(event));
+      await service.initialize();
+      return events;
+    };
+    const queue = () => service?.listQueue("chief").deliveries ?? [];
+
+    it("stops a hung page step, and the next turn has to look before it acts", async () => {
+      const call = (tool: string, args: object) => ({
+        namespace: "sahkarmi_browser",
+        tool,
+        arguments: { tabId: "tab-1", ...args },
+      });
+      const press = call("act", { revision: 1, action: { type: "click", ref: "1:0" } });
+      step({ type: "dynamicToolCall", namespace: "sahkarmi_browser", tool: "act", arguments: {} });
+      process.env.SAHKARMI_FAKE_TOOL_CALL = JSON.stringify(press);
+      const next = join(workDir, "next-calls.json");
+      process.env.SAHKARMI_FAKE_TOOL_CALL_FILE = next;
+      const reached: string[] = [];
+      const browser = {
+        ...quietBrowser(),
+        describeTarget: () => ({ label: "Next", url: "https://shop.example/list" }),
+        listTabs: () => [],
+        handleDynamicTool: (params: { tool: string }) => {
+          reached.push(params.tool);
+          // The first press never answers.
+          return reached.length === 1
+            ? new Promise(() => undefined)
+            : Promise.resolve({ success: true, contentItems: [] });
+        },
+      } as unknown as BrowserHost;
+      const events = await start(browser);
+      await service?.sendMessage({ botId: "chief", text: "Open the next list" });
+      await eventually(() => reached.length === 1);
+      await writeFile(next, JSON.stringify([press, call("snapshot", {}), press]));
+
+      await eventually(() => reached.length === 3);
+      expect(reached).toEqual(["act", "snapshot", "act"]);
+      expect(queue()[0]?.status).toBe("interrupted");
+      expect(queue()[1]?.text).toContain("Open the next list");
+      expect(queue()[1]?.text).toContain('"Use page" may or may not have gone through. Look at');
+      expect(hungNotices(events)[0]).toMatchObject({ step: "Use page", goesOn: true });
+      const refused = (await codexTraffic()).find((line) => line.id === "agent-tool-file");
+      expect(JSON.stringify(refused)).toContain("Take a snapshot and look");
+      expect(service?.listQueue("chief").paused).toBe(false);
+    });
+
+    it("goes on once only: a second hang ends the work and names the step", async () => {
+      step({ type: "toolUse", tool: "view_file", arguments: { path: "reel.mp4" } });
+      const events = await start();
+      await service?.sendMessage({ botId: "chief", text: afterBreakNote("Look at the reel") });
+      await eventually(() => hungNotices(events).length === 1);
+      expect(hungNotices(events)[0]).toMatchObject({ step: "view_file", goesOn: false });
+      await eventually(() => queue()[0]?.status === "interrupted");
+      expect(queue()).toHaveLength(1);
+    });
+
+    it("a half-done step outside is asked about, never run again by itself", async () => {
+      step({ type: "dynamicToolCall", namespace: "sahkarmi_browser", tool: "act", arguments: {} });
+      process.env.SAHKARMI_FAKE_TOOL_CALL = JSON.stringify({
+        namespace: "sahkarmi_browser",
+        tool: "act",
+        arguments: { tabId: "tab-1", revision: 1, action: { type: "click", ref: "1:0" } },
+      });
+      let presses = 0;
+      const browser = {
+        ...quietBrowser(),
+        describeTarget: () => ({ label: "Send", url: "https://mail.example/new" }),
+        listTabs: () => [],
+        handleDynamicTool: () => {
+          presses += 1;
+          return new Promise(() => undefined);
+        },
+      } as unknown as BrowserHost;
+      const proofs = new ProofStore(":memory:");
+      const events = await start(browser, 600, proofs);
+      await service?.sendMessage({ botId: "chief", text: "Send the note to the shop" });
+      await eventually(() => hungNotices(events).length === 1);
+      expect(presses).toBe(1);
+      expect(hungNotices(events)[0]?.goesOn).toBe(false);
+      expect(queue()).toHaveLength(1);
+      expect(queue()[0]?.offerRerun).toBe(true);
+      expect(proofs.ofTurn(queue()[0]?.turnId ?? "").map((one) => one.status)).toEqual(["unknown"]);
+    });
+
+    it("leaves commands and the owner's own tool servers their time", async () => {
+      step({ type: "commandExecution", command: "bun run build" });
+      const events = await start(quietBrowser(), 100);
+      await service?.sendMessage({ botId: "chief", text: "Build it" });
+      await eventually(async () =>
+        (await service?.readConversation("chief"))?.messages.some((m) => Boolean(m.tool)),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      expect(hungNotices(events)).toEqual([]);
+      expect(queue()[0]?.status).toBe("running");
+      const tool = { kind: "tool", status: "running", input: null, output: null } as const;
+      expect(hasStepLimit({ ...tool, name: "render · make" })).toBe(true);
+      expect(hasStepLimit({ ...tool, name: "render · make", ownServer: true })).toBe(false);
+    });
   });
 
   it("stops a chain of coworker messages after six hops and tells the owner", async () => {

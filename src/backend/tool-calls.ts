@@ -60,12 +60,14 @@ export function toolCallFromItem(item: ThreadItem, completed: boolean): ToolCall
       const tool = stringField(item.tool) ?? stringField(item.name) ?? "tool";
       // Task-list tools show as the live plan card, not as tool rows.
       if (PLAN_TOOL.test(tool)) return null;
+      const server = namespace ?? /^mcp__(.+?)__/.exec(tool)?.[1];
       return {
         name: friendlyToolName(namespace, tool),
         kind: toolKind(namespace, tool),
         status,
         input: clip(serialize(item.arguments ?? item.input)),
         output: clip(resultText(item)),
+        ...(server && !/^sahkarmi|^composio$|^api/i.test(server) ? { ownServer: true } : {}),
       };
     }
   }

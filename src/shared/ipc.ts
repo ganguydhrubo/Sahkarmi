@@ -2066,6 +2066,8 @@ export interface ToolCallSummary {
   status: "running" | "completed" | "failed";
   input: string | null;
   output: string | null;
+  /** A tool of a server the owner connected: how long it may take is not known. */
+  ownServer?: true;
 }
 
 export interface BrowserTakeoverRequest {
@@ -2898,6 +2900,8 @@ export type AgentEvent =
       switched?: { from: AgentProviderId; to: AgentProviderId; resend: boolean; goOn?: boolean };
       /** A scheduled job went to a coworker with a better record (C0c point 4); can be undone. */
       rerouted?: { scheduleId: string; from: string; to: string; times: number };
+      /** A step gave no answer and was stopped; `goesOn`: the coworker tries another way once. */
+      stepHung?: { step: string; minutes: number; goesOn: boolean };
     }
   /**
    * A coworker really stored something for next time: a new skill or a new team memory. Sent

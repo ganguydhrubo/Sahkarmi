@@ -1730,6 +1730,35 @@ describe.sequential("Gemini start-up, accounts and idle sleep", { timeout: 30_00
     expect(notices).toContain("task_continues");
   });
 
+  it("ends a hung step though the program hears no cancel, and tries once more only (fault 41)", async () => {
+    process.env.SAHKARMI_ANTIGRAVITY_PATH = process.env.SAHKARMI_OPENCODE_PATH;
+    const [limit, forced] = [AgentService.STEP_LIMIT_MS, AcpAgentClient.FORCED_STOP_MS];
+    AgentService.STEP_LIMIT_MS = 400;
+    AcpAgentClient.FORCED_STOP_MS = 100;
+    try {
+      const store = new BotStore(join(root, "user-data"), join(root, "home"));
+      const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
+      service = new AgentService(store, mailbox, fakeBrowser(), null, 30_000, "antigravity");
+      const hung: unknown[] = [];
+      service.on("event", (event) => {
+        if (event.type === "notice" && event.stepHung) hung.push(event.stepHung);
+      });
+      await service.initialize();
+      await service.sendMessage({ botId: "meera-support", text: "step hangs" });
+      await waitFor(() => hung.length === 2);
+      expect(hung).toEqual([
+        { step: "Running view_file", minutes: 1, goesOn: true },
+        { step: "Running view_file", minutes: 1, goesOn: false },
+      ]);
+      const { deliveries, paused } = service.listQueue("meera-support");
+      expect(deliveries.map((one) => one.status)).toEqual(["interrupted", "interrupted"]);
+      expect(paused).toBe(false);
+    } finally {
+      AgentService.STEP_LIMIT_MS = limit;
+      AcpAgentClient.FORCED_STOP_MS = forced;
+    }
+  });
+
   it("the same line after the AI had gone on and answered changes nothing (audit 3a)", async () => {
     const store = new BotStore(join(root, "user-data"), join(root, "home"));
     const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
@@ -2186,6 +2215,8 @@ async function handle(message) {
       update(sessionId, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "Done." } });
       return write({ id, result: { stopReason: "end_turn" } });
     }
+    // Hangs inside a step and hears no cancel, like a program that opens a very large file.
+    if (text.includes("step hangs")) return update(sessionId, { sessionUpdate: "tool_call", toolCallId: "h" + id, title: "Running view_file", kind: "read", status: "in_progress", rawInput: { path: "reel.mp4" } });
     if (text.includes("never answer")) { cancellable.set(sessionId, () => write({ id, result: { stopReason: "cancelled" } })); return; }
     if (text.includes("stay silent") && !fs.readFileSync(process.env.SAHKARMI_FAKE_ACP_LOG, "utf8").includes("stay-silent-done")) { log({ method: "stay-silent-done" }); cancellable.set(sessionId, () => write({ id, result: { stopReason: "cancelled" } })); return; }
     if (text.includes("keep talking")) {
