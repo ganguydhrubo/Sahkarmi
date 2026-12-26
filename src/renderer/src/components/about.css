@@ -385,10 +385,13 @@
   margin: 0;
 }
 
-.about-usage-what {
+/* Three classes: Settings styles every button and paragraph in a card. */
+.settings-card .about-usage .about-usage-what {
+  min-height: 0;
   padding: 0;
   border: 0;
   background: none;
+  box-shadow: none;
   color: inherit;
   font: inherit;
   text-decoration: underline;
@@ -396,9 +399,11 @@
   cursor: pointer;
 }
 
-.about-usage p {
+.settings-card .about-usage p {
   flex-basis: 100%;
   margin: 2px 0 0;
+  color: inherit;
+  font-size: inherit;
 }
 
 /* From revamp.css, which came after styles.css. */

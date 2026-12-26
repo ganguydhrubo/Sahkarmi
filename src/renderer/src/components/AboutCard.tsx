@@ -195,6 +195,7 @@ function UsageCountSwitch() {
           <p>
             <strong>{t("usageNeverHead")}</strong> {usageWhat().never}
           </p>
+          <p>{t("usageDataHelp")}</p>
         </Show>
       </div>
     </Show>
