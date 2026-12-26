@@ -686,9 +686,10 @@ export function HomeView(props: {
 
   /** A start in plain sight: which AIs can work now, which are still being checked (A14 row 6). */
   const aiLine = () => {
-    const count = (state: AgentProviderStatus["state"]) =>
-      props.providers?.filter((item) => item.state === state).length ?? 0;
-    const [ready, checking] = [count("available"), count("checking")];
+    const rows = props.providers ?? [];
+    const ready = rows.filter((item) => item.state === "available").length;
+    // An AI nobody uses is not looked at until the list of AIs is opened: that is no check (53).
+    const checking = rows.filter((item) => item.state === "checking" && item.startingSince).length;
     return [
       ready && t("homeAisReady", { count: String(ready) }),
       checking && t("homeAisChecking", { count: String(checking) }),

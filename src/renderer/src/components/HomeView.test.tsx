@@ -156,7 +156,13 @@ describe("Home", () => {
       message: null,
     });
     show({
-      providers: [ai("claude", "available"), ai("codex", "available"), ai("cursor", "checking")],
+      providers: [
+        ai("claude", "available"),
+        ai("codex", "available"),
+        { ...ai("cursor", "checking"), startingSince: 1 },
+        // Nobody uses it, so nothing looks at it yet (fault 53).
+        { ...ai("cursor", "checking"), id: "grok" as const },
+      ],
     });
     expect(screen.getByText("AIs ready: 2 · Checking: 1…")).toBeInTheDocument();
   });
