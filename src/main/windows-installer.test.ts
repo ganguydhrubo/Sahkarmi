@@ -24,6 +24,7 @@ import {
   installBusyFile,
   installedByInstaller,
   installFailureReason,
+  isOwnersCopy,
   launchWindowsInstaller,
   takeInstallResult,
   writeInstallResult,
@@ -280,5 +281,22 @@ describe("install results", () => {
     expect(installedByInstaller(exe)).toBe(false);
     writeFileSync(join(dir, "Uninstall Sahkarmi.exe"), "");
     expect(installedByInstaller(exe)).toBe(true);
+  });
+
+  it("a copy that is not installed leaves the Start-menu shortcut and autostart alone (fault 48)", () => {
+    const dir = mkdtempSync(join(tmpdir(), "sahkarmi-copy-"));
+    const run = { platform: "win32", execPath: join(dir, "Sahkarmi.exe") };
+    expect(isOwnersCopy(run, "Sahkarmi")).toBe(false);
+    expect(isOwnersCopy({ ...run, windowsStore: true }, "Sahkarmi")).toBe(true);
+    expect(isOwnersCopy({ ...run, platform: "darwin" }, "Sahkarmi")).toBe(true);
+    writeFileSync(join(dir, "Uninstall Sahkarmi.exe"), "");
+    expect(isOwnersCopy(run, "Sahkarmi")).toBe(true);
+    // Electron writes the shortcut at the first touch of Notification, even isSupported().
+    const main = readFileSync(join(import.meta.dirname, "index.ts"), "utf8");
+    expect(main.match(/Notification\.\w+\(/g)).toEqual(["Notification.isSupported("]);
+    expect(main).toMatch(
+      /return isOwnersCopy\(process, app\.getName\(\)\) && Notification\.isSupported/,
+    );
+    expect(main).toMatch(/!isOwnersCopy\(process, app\.getName\(\)\)\s+\? null/);
   });
 });

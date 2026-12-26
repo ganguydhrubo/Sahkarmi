@@ -356,6 +356,7 @@ import {
   installBusyFile,
   installedByInstaller,
   installFailureReason,
+  isOwnersCopy,
   launchWindowsInstaller,
   takeInstallResult,
   writeInstallResult,
@@ -1529,7 +1530,7 @@ function registerIpcHandlers(
   // A system notice whose words the renderer chose in the owner's language (for example a
   // page in a coworker's browser asking for the microphone and camera). Click brings the window back.
   handleTrusted(IPC_CHANNELS.systemNoticeShow, (input: unknown) => {
-    if (!isObject(input) || !Notification.isSupported()) return;
+    if (!isObject(input) || !canNotify()) return;
     const text = (value: unknown, max: number) =>
       typeof value === "string" ? value.trim().slice(0, max) : "";
     const title = text(input.title, 120);
@@ -3500,7 +3501,7 @@ async function setUpWorkflowGraphs(service: AgentService): Promise<void> {
         );
       },
       notify: ({ title, body }) => {
-        if (Notification.isSupported()) {
+        if (canNotify()) {
           const notification = new Notification({ title, body });
           noteUsage("notification", { kind: "task-done", state: "shown" });
           notification.on("click", () => {
@@ -3592,14 +3593,19 @@ function forwardAgentEvent(event: AgentEvent): void {
       agentService?.listBots() ?? [],
       notifiedApprovals,
     );
-    if (ownerIsPresent() || !Notification.isSupported()) return;
+    if (ownerIsPresent() || !canNotify()) return;
     for (const content of contents) showAgentNotification(content);
     return;
   }
-  if (mainWindow.isFocused() || !Notification.isSupported()) return;
+  if (mainWindow.isFocused() || !canNotify()) return;
   const content = notificationForAgentEvent(event, agentService?.listBots() ?? []);
   if (!content) return;
   showAgentNotification(content);
+}
+
+/** Electron writes the Start-menu shortcut at the first touch of its notifications (fault 48). */
+function canNotify(): boolean {
+  return isOwnersCopy(process, app.getName()) && Notification.isSupported();
 }
 
 function showAgentNotification(content: AgentNotificationContent): void {
@@ -3650,7 +3656,7 @@ function showBackgroundTray(): void {
   backgroundTray.show();
   // Started by Windows at sign-in: the owner chose this, so no "still running" notice each time.
   if (startedInBackground && !mainWindow?.isVisible()) trayHintShown = true;
-  if (!trayHintShown && Notification.isSupported()) {
+  if (!trayHintShown && canNotify()) {
     trayHintShown = true;
     const hint = new Notification({
       title: "Sahkarmi is still running",
@@ -5153,7 +5159,7 @@ if (!hasSingleInstanceLock) {
           await workflowEngine.runNow(id);
         },
         notify: (rule, detail) => {
-          if (!Notification.isSupported()) return;
+          if (!canNotify()) return;
           const notice = new Notification({ title: rule.name, body: detail ?? "Sahkarmi" });
           notice.on("click", () => openMainWindow());
           notice.show();
@@ -5728,7 +5734,7 @@ if (!hasSingleInstanceLock) {
         if (!devicesOn()) return;
         const names = events.map((event) => event.name).join(", ");
         const body = `Not working now: ${names}. Open Settings → Devices to see what to do.`;
-        if (Notification.isSupported()) {
+        if (canNotify()) {
           const notice = new Notification({ title: "Sahkarmi: device problem", body });
           notice.on("click", () => openMainWindow());
           notice.show();
@@ -5768,7 +5774,9 @@ if (!hasSingleInstanceLock) {
         // The switch means "start hidden in the tray", and only Windows has that tray; on a Mac
         // the owner uses System Settings > General > Login Items.
         setStartWithWindows:
-          process.windowsStore || process.platform !== "win32"
+          process.windowsStore ||
+          process.platform !== "win32" ||
+          !isOwnersCopy(process, app.getName())
             ? null
             : (enabled) =>
                 app.setLoginItemSettings({

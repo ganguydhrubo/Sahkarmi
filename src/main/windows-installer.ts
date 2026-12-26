@@ -232,6 +232,19 @@ export function installedByInstaller(appExe: string, productName = "Sahkarmi"): 
   return existsSync(join(dirname(appExe), `Uninstall ${productName}.exe`));
 }
 
+/**
+ * Whether this is the copy the person installed. On Windows an unpacked, build or test copy must
+ * not touch what the whole computer shares: the Start-menu shortcut (Electron rewrites it to the
+ * running copy at the first notification) and the start with Windows.
+ */
+export function isOwnersCopy(
+  run: { platform: string; windowsStore?: boolean; execPath: string },
+  productName: string,
+): boolean {
+  if (run.platform !== "win32" || run.windowsStore) return true;
+  return installedByInstaller(run.execPath, productName);
+}
+
 /** Overwrites the result file; used by tests and to simulate the helper. */
 export function writeInstallResult(resultDir: string, result: InstallResult): void {
   mkdirSync(resultDir, { recursive: true });
