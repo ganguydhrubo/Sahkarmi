@@ -241,9 +241,40 @@ export class WaitPieces {
   }
 }
 
+const MINUTE_WORDS =
+  /^[\s-]*(?:min(?=ut|\P{L}|$)|мин|phút|dakika|dk\b|دقيق|دقائق|דקות|דקה|मिनट|মিনিট|分|분)/iu;
+const NUMBER_WORDS: Record<string, number> = { one: 1, two: 2, three: 3, five: 5, ten: 10 };
+
+/** The times in minutes a request names: "2 minutes at most", "২ মিনিট", "two minutes". */
+export function minutesIn(request: string): number[] {
+  const found: number[] = [];
+  for (const match of request.matchAll(/\p{Nd}+|\b(?:one|two|three|five|ten)\b/giu)) {
+    if (!MINUTE_WORDS.test(request.slice(match.index + match[0].length))) continue;
+    found.push(NUMBER_WORDS[match[0].toLowerCase()] ?? plainNumber(match[0]));
+  }
+  return found;
+}
+
+/** Digits of any script as a number: each script has its ten digits in a row. */
+function plainNumber(digits: string): number {
+  let value = 0;
+  for (const digit of digits) {
+    let zero = digit.codePointAt(0) ?? 0;
+    const own = zero;
+    while (own - zero < 9 && /\p{Nd}/u.test(String.fromCodePoint(zero - 1))) zero -= 1;
+    value = value * 10 + own - zero;
+  }
+  return value;
+}
+
 /** The time the owner gave is over without a result: nobody sends the coworker back to wait. */
-export function ownerLimitOver(args: Record<string, unknown>, answer: string): boolean {
-  if (args.ownerLimit !== true) return false;
+export function ownerLimitOver(
+  args: Record<string, unknown>,
+  answer: string,
+  request = "",
+): boolean {
+  // Most AIs wait as long as the owner said and forget to mark it: then the request tells.
+  if (args.ownerLimit !== true && !minutesIn(request).includes(Number(args.minutes))) return false;
   try {
     const seen: unknown = JSON.parse(answer);
     return isRecord(seen) && seen.done === false && seen.limit === true;

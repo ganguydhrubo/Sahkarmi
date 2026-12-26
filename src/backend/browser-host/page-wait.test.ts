@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BUSY_SOURCE,
+  minutesIn,
   ownerLimitOver,
   type PageLook,
   type PageWait,
@@ -120,6 +121,14 @@ describe("waiting for a result on a page (3r)", () => {
     expect(ownerLimitOver({}, over)).toBe(false);
     expect(ownerLimitOver({ ownerLimit: true }, JSON.stringify({ done: true }))).toBe(false);
     expect(ownerLimitOver({ ownerLimit: true }, "Error: no such tab")).toBe(false);
+    // Not marked by the AI: the owner's own words tell (Claude and Gemini, seen in rc11).
+    const said = "Create it. Give it 2 minutes at most.";
+    expect(ownerLimitOver({ minutes: 2 }, over, said)).toBe(true);
+    expect(ownerLimitOver({ minutes: 1 }, over, said)).toBe(false);
+    expect(ownerLimitOver({ minutes: 2 }, over, "Create 2 pictures")).toBe(false);
+    const named = ["2 min", "two minutes", "২ মিনিট", "२ मिनट", "٢ دقائق", "2 分", "2분", "2 мин."];
+    for (const time of named) expect(minutesIn(`${time} max`)).toEqual([2]);
+    expect(minutesIn("১৫ মিনিট or 30 seconds, 9 mines")).toEqual([15]);
     // One short piece of a longer wait is not the end of it.
     const piece = JSON.stringify({ done: false, limit: true, waitedSeconds: 45 });
     const told = new WaitPieces().tell("maya", { tabId: "tab-1" }, 2, piece, 1_000_000);

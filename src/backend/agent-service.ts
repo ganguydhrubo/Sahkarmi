@@ -6457,7 +6457,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           const acted = changed || (same && before.acted);
           const limitOver =
             params.tool === "wait"
-              ? ownerLimitOver(toolArgs, toolText(result).text)
+              ? ownerLimitOver(
+                  toolArgs,
+                  toolText(result).text,
+                  this.#mailbox.findDeliveryByTurn(params.turnId)?.delivery.text,
+                )
               : same && !changed && before.limitOver;
           this.#turnPage.set(botId, { turnId: params.turnId, tabId: page, acted, limitOver });
         }

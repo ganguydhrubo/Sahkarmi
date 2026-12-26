@@ -1709,6 +1709,7 @@ describe.sequential("AgentService", () => {
     then: Record<string, unknown>,
     looks: Record<string, Array<Record<string, unknown>>>,
     last?: Record<string, unknown>,
+    request = "Post the picture",
   ) {
     askedTabs = [];
     process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Done, the picture is up.";
@@ -1754,7 +1755,7 @@ describe.sequential("AgentService", () => {
     } as unknown as BrowserHost;
     service = new AgentService(store, mailbox, browser);
     await service.initialize();
-    await service.sendMessage({ botId: "asha-accounts", text: "Post the picture" });
+    await service.sendMessage({ botId: "asha-accounts", text: request });
     await eventually(
       () => service?.listQueue("asha-accounts").deliveries[0]?.status === "completed",
     );
@@ -1813,6 +1814,24 @@ describe.sequential("AgentService", () => {
     };
     try {
       expect(await notes(wait(true))).toBe(0);
+    } finally {
+      toolAnswer = null;
+    }
+  });
+
+  it("knows the owner's time from the request when the AI does not mark it (fault 40)", async () => {
+    const page = { url: "https://tab-1.test/picture", busy: true };
+    toolAnswer = { done: false, seen: "The page is still at work.", limit: true, busy: true };
+    const wait = {
+      namespace: "sahkarmi_browser",
+      tool: "wait",
+      arguments: { tabId: "tab-1", minutes: 2 },
+    };
+    try {
+      const looks = { "tab-1": [page] };
+      const request = "Post the picture. Give it 2 minutes at most.";
+      const after = await askThenAct(plain, click("tab-1"), looks, wait, request);
+      expect(after.listQueue("asha-accounts").deliveries).toHaveLength(1);
     } finally {
       toolAnswer = null;
     }
