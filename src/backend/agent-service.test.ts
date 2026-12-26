@@ -1875,7 +1875,7 @@ describe.sequential("AgentService", () => {
       attachmentDraftIds: [draft.id],
     });
     // The chat shows a message under the id of its delivery.
-    const again = { text: "Sum this up", filesOf: sent.deliveryId };
+    const again = { text: "Sum this up", filesOf: sent.deliveries[0]?.id };
     await service.sendMessage({ botId: "asha-accounts", ...again });
     await service.sendMessage({ botId: "vikram-sales", ...again });
     const files = (botId: string) =>
