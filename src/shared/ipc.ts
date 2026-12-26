@@ -2075,6 +2075,12 @@ export interface BrowserTakeoverRequest {
   createdAt: string;
   /** The page it is about (the built-in browser). */
   tabId?: string;
+  /** Why the step is the owner's (see HELP_KINDS). */
+  kind?: string;
+  /** The app saw that the step is done; the coworker goes on in a moment. */
+  seen?: boolean;
+  /** The app asked for it: the coworker stopped at a sign-in or a check without asking. */
+  byApp?: boolean;
 }
 
 export interface BrowserTakeoverState {
@@ -2960,7 +2966,8 @@ export type BrowserControlAction =
   | "reload"
   | "screenshot"
   | "close-tab"
-  | "meeting-notes";
+  | "meeting-notes"
+  | "wait";
 
 export interface BrowserControlSession {
   id: string;

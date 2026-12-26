@@ -19,7 +19,9 @@ import {
   SNAPSHOT_DESCRIPTION,
 } from "../browser-act";
 import { MEETING_NOTES_DESCRIPTION } from "../browser-host/meeting-notes";
+import { WAIT_DESCRIPTION } from "../browser-host/page-wait";
 import { LIST_DEVICES_ALL_HELP, LIST_DEVICES_DESCRIPTION } from "../devices";
+import { HELP_KINDS, TAKEOVER_DESCRIPTION } from "../help-memory";
 import {
   LIST_KNOWLEDGE_BASES_DESCRIPTION,
   LIST_MEMORIES_DESCRIPTION,
@@ -126,6 +128,19 @@ function browserServer(bridge: ToolBridge) {
         forward("screenshot"),
       ),
       tool(
+        "wait",
+        WAIT_DESCRIPTION,
+        {
+          tabId: z.string(),
+          text: z.string().optional(),
+          gone: z.string().optional(),
+          element: z.string().optional(),
+          download: z.boolean().optional(),
+          minutes: z.number().optional(),
+        },
+        forward("wait"),
+      ),
+      tool(
         "close_tab",
         "Close an Sahkarmi browser tab.",
         { tabId: z.string() },
@@ -200,8 +215,18 @@ function teamServer(bridge: ToolBridge) {
       ),
       tool(
         "request_browser_takeover",
-        "Ask the owner to take over the browser for login, OTP/2FA, CAPTCHA or a payment page. Returns immediately; you are messaged when control is handed back.",
-        { reason: z.string().min(1).max(4_000) },
+        TAKEOVER_DESCRIPTION,
+        {
+          reason: z.string().min(1).max(4_000),
+          kind: z.enum(HELP_KINDS),
+          waitFor: z
+            .object({
+              gone: z.string().optional(),
+              appears: z.string().optional(),
+              address: z.string().optional(),
+            })
+            .optional(),
+        },
         forward("request_browser_takeover"),
       ),
       tool(

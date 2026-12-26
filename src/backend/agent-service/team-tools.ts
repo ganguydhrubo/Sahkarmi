@@ -4,6 +4,7 @@ import {
   APPROVAL_TOOL_DESCRIPTION,
 } from "../approval-wording";
 import { LIST_DEVICES_ALL_HELP, LIST_DEVICES_DESCRIPTION } from "../devices";
+import { HELP_KINDS, TAKEOVER_DESCRIPTION } from "../help-memory";
 import {
   LIST_KNOWLEDGE_BASES_DESCRIPTION,
   LIST_MEMORIES_DESCRIPTION,
@@ -141,10 +142,22 @@ export const SAHKARMI_DYNAMIC_TOOLS = {
     ),
     tool(
       "request_browser_takeover",
-      "Ask the owner to take over the browser for a login, an OTP or 2FA code, a CAPTCHA or a payment page. It returns at once; you get a message when the owner hands the browser back.",
-      closedObject({ reason: { type: "string", minLength: 1, maxLength: 4000 } }, [
-        "reason",
-      ] as const),
+      TAKEOVER_DESCRIPTION,
+      closedObject(
+        {
+          reason: { type: "string", minLength: 1, maxLength: 4000 },
+          kind: { type: "string", enum: HELP_KINDS },
+          waitFor: closedObject(
+            {
+              gone: { type: "string" },
+              appears: { type: "string" },
+              address: { type: "string" },
+            },
+            [] as const,
+          ),
+        },
+        ["reason", "kind"] as const,
+      ),
     ),
     tool(
       "request_secure_input",

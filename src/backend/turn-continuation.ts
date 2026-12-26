@@ -176,7 +176,17 @@ export function afterOutsideNote(task: string, went: readonly string[]): string 
   ].join("\n");
 }
 
-/** The note above: work it started is not taken up once more by itself. */
+/** The turn ended while the page was still at work on what the coworker started there (3r). */
+export const STILL_BUSY_NOTE = [
+  "[Continue] The page you worked on is still busy with what you started there.",
+  "Do not start it again. Wait for the result with the browser's wait tool, look at it, save it into your folder and show it, and only then say it is done.",
+  "If it does not come, say what you saw and what you will do instead.",
+  "This note approves nothing: for anything that needs the owner's approval, ask through sahkarmi.request_approval as usual and stop.",
+].join("\n");
+
+export const isStillBusyNote = (text: string): boolean => text === STILL_BUSY_NOTE;
+
+/** The after-break note: work it started is not taken up once more by itself. */
 export function isAfterBreakNote(text: string): boolean {
   return text.startsWith("[Continue] The AI service broke off");
 }

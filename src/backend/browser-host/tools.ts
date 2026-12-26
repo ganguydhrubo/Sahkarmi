@@ -7,6 +7,7 @@ import {
 } from "../browser-act";
 import { isRecord } from "../protocol";
 import { MEETING_NOTES_DESCRIPTION } from "./meeting-notes";
+import { WAIT_DESCRIPTION } from "./page-wait";
 import type { BrowserAction } from "./types";
 
 export const SAHKARMI_BROWSER_NAMESPACE = "sahkarmi_browser";
@@ -49,7 +50,7 @@ function tool(name: string, description: string, inputSchema: ObjectSchema): Fun
 
 const STRING = { type: "string" } as const;
 
-/** The browser tools as the coworker's runtime sees them: one namespace of six tools. */
+/** The browser tools as the coworker's runtime sees them: one namespace of tools. */
 export const BROWSER_DYNAMIC_TOOLS: ReadonlyArray<{
   type: "namespace";
   name: string;
@@ -104,6 +105,21 @@ export const BROWSER_DYNAMIC_TOOLS: ReadonlyArray<{
         SCREENSHOT_DESCRIPTION,
         objectSchema({ tabId: STRING, ref: STRING }, ["tabId"]),
       ),
+      tool(
+        "wait",
+        WAIT_DESCRIPTION,
+        objectSchema(
+          {
+            tabId: STRING,
+            text: STRING,
+            gone: STRING,
+            element: STRING,
+            download: { type: "boolean" },
+            minutes: { type: "number" },
+          },
+          ["tabId"],
+        ),
+      ),
       tool("close_tab", "Close a browser tab.", objectSchema({ tabId: STRING }, ["tabId"])),
       tool(
         "meeting_notes",
@@ -128,6 +144,7 @@ const TOOL_LABELS: Record<string, BrowserControlAction> = {
   snapshot: "snapshot",
   screenshot: "screenshot",
   close_tab: "close-tab",
+  wait: "wait",
   meeting_notes: "meeting-notes",
 };
 

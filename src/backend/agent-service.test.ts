@@ -1637,6 +1637,37 @@ describe.sequential("AgentService", () => {
     expect(resumed?.text).toContain("Logged in, OTP done");
   });
 
+  it("any message of the owner to the coworker that waits is the hand-back (3q)", async () => {
+    process.env.SAHKARMI_FAKE_TOOL_CALL = JSON.stringify({
+      namespace: "sahkarmi",
+      tool: "request_browser_takeover",
+      arguments: { reason: "Sign in to the portal" },
+    });
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, quietBrowser());
+    await service.initialize();
+    await service.sendMessage({ botId: "asha-accounts", text: "File GSTR-1" });
+    await eventually(() => service?.getTakeover().requests.length === 1);
+    delete process.env.SAHKARMI_FAKE_TOOL_CALL;
+    service.takeOverBrowser();
+    // Another coworker's chat is no answer, and neither is a note of the app itself.
+    await service.sendMessage({ botId: "vikram-sales", text: "done" });
+    await service.sendMessage({ botId: "chief", text: "[Sahkarmi] x", origin: "system" });
+    expect(service.getTakeover()).toMatchObject({ humanInControl: true });
+    expect(service.getTakeover().requests).toHaveLength(1);
+
+    await service.sendMessage({ botId: "asha-accounts", text: "hoye geche, kaaj koro" });
+    expect(service.getTakeover()).toEqual({ humanInControl: false, requests: [] });
+    // The chat shows the owner's own words; the coworker also gets the app's line.
+    const shown = service.listQueue("asha-accounts").deliveries.at(-1);
+    expect(shown?.text).toBe("hoye geche, kaaj koro");
+    await eventually(async () =>
+      JSON.stringify(await codexTraffic()).includes(
+        "Sign in to the portal) and they wrote this message",
+      ),
+    );
+  });
+
   it("the owner's own work on the page hands it back, and only to who asked (3o G)", async () => {
     process.env.SAHKARMI_FAKE_TOOL_CALL = JSON.stringify({
       namespace: "sahkarmi",
@@ -1668,6 +1699,7 @@ describe.sequential("AgentService", () => {
   });
 
   /** The coworker looks at a tab, asks for help, then does `then` by itself, and its turn ends. */
+  let ownerHelp: (tabId: string, step: "began" | "seen" | "look") => void = () => undefined;
   async function askThenAct(
     ask: Record<string, unknown>,
     then: Record<string, unknown>,
@@ -1706,6 +1738,9 @@ describe.sequential("AgentService", () => {
         loading: false,
         ...((looks[tabId]?.length ?? 0) > 1 ? looks[tabId]?.shift() : looks[tabId]?.[0]),
       }),
+      onOwnerHelp: (listener: typeof ownerHelp) => {
+        ownerHelp = listener;
+      },
     } as unknown as BrowserHost;
     service = new AgentService(store, mailbox, browser);
     await service.initialize();
@@ -1723,6 +1758,77 @@ describe.sequential("AgentService", () => {
   };
   const click = (tabId: string) => ({ tabId, revision: 1, action: { type: "click", ref: "1:2" } });
   const signIn = { url: "https://tab-1.test/login", secret: true };
+
+  const plain = { namespace: "sahkarmi", tool: "list_agents", arguments: {} };
+
+  it("a turn that ends on a sign-in with nobody asked gets the request from the app (3q)", async () => {
+    const after = await askThenAct(plain, click("tab-1"), { "tab-1": [signIn] });
+    expect(after.getTakeover().requests).toEqual([
+      expect.objectContaining({ tabId: "tab-1", kind: "sign_in", byApp: true }),
+    ]);
+  });
+
+  it("no request from the app for an ordinary page", async () => {
+    const page = { url: "https://tab-1.test/news" };
+    const after = await askThenAct(plain, click("tab-1"), { "tab-1": [page] });
+    expect(after.getTakeover().requests).toEqual([]);
+    expect(after.listQueue("asha-accounts").deliveries).toHaveLength(1);
+  });
+
+  it("a turn that ends while its page is still at work goes on to wait, told once (3r)", async () => {
+    const page = { url: "https://tab-1.test/picture", busy: true };
+    const after = await askThenAct(plain, click("tab-1"), { "tab-1": [page] });
+    const notes = () =>
+      after
+        .listQueue("asha-accounts")
+        .deliveries.filter((one) => one.text.startsWith("[Continue] The page you worked on"));
+    expect(notes()).toHaveLength(1);
+    await eventually(() => notes()[0]?.status === "completed");
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(notes()).toHaveLength(1);
+  });
+
+  it("when the page does not tell, the coworker looks once and the request stays (3q)", async () => {
+    const ask = {
+      namespace: "sahkarmi",
+      tool: "request_browser_takeover",
+      arguments: { reason: "Accept the terms", kind: "consent" },
+    };
+    const page = { url: "https://tab-1.test/terms" };
+    const after = await askThenAct(ask, click("tab-2"), { "tab-1": [page], "tab-2": [page] });
+    expect(after.getTakeover().requests).toEqual([
+      expect.objectContaining({ tabId: "tab-1", kind: "consent" }),
+    ]);
+    const looks = () =>
+      after
+        .listQueue("asha-accounts")
+        .deliveries.filter((one) => one.text.includes("ONE snapshot"));
+    ownerHelp("tab-1", "began");
+    expect(after.getTakeover().humanInControl).toBe(true);
+    ownerHelp("tab-1", "seen");
+    expect(after.getTakeover().requests[0]?.seen).toBe(true);
+    ownerHelp("tab-1", "began");
+    expect(after.getTakeover().requests[0]?.seen).toBe(false);
+    ownerHelp("tab-1", "look");
+    await eventually(() => looks().length === 1);
+    expect(after.getTakeover().requests).toHaveLength(1);
+  });
+
+  it("a reason outside the list is not handed over (3q)", async () => {
+    process.env.SAHKARMI_FAKE_TOOL_CALL = JSON.stringify({
+      namespace: "sahkarmi",
+      tool: "request_browser_takeover",
+      arguments: { reason: "The page is hard", kind: "not_sure" },
+    });
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, quietBrowser());
+    await service.initialize();
+    await service.sendMessage({ botId: "asha-accounts", text: "Open the shop" });
+    await eventually(async () =>
+      JSON.stringify(await codexTraffic()).includes("the step is yours"),
+    );
+    expect(service.getTakeover().requests).toEqual([]);
+  });
 
   it("a password asked for stays asked for when the coworker clicks elsewhere (R1)", async () => {
     const after = await askThenAct(askPassword, click("tab-2"), {

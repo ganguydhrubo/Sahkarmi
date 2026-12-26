@@ -224,6 +224,42 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("help on a page (3q)", () => {
+  const asks = (more = {}) => ({
+    takeover: {
+      humanInControl: false,
+      requests: [
+        { id: "r1", botId: asha.id, reason: "Sign in", createdAt: "", kind: "sign_in", ...more },
+      ],
+    },
+  });
+
+  it("one button above the message box sends the ready line, and so does Tab", async () => {
+    const onSendMessage = vi.fn(async () => true);
+    mount({ ...asks(), onSendMessage });
+    fireEvent.click(screen.getByRole("button", { name: t("helpDoneSignIn") }));
+    await vi.waitFor(() => expect(onSendMessage).toHaveBeenCalledTimes(1));
+    const box = screen.getByRole("textbox", { name: new RegExp(asha.name) });
+    await vi.waitFor(() => expect(box).not.toHaveAttribute("aria-disabled", "true"));
+    fireEvent.keyDown(box, { key: "Tab" });
+    await vi.waitFor(() => expect(onSendMessage).toHaveBeenCalledTimes(2));
+    expect(onSendMessage.mock.calls[0]?.[0 as never]).toBe(
+      onSendMessage.mock.calls[1]?.[0 as never],
+    );
+  });
+
+  it("says that the step was seen instead of the button, and shows nothing for others", () => {
+    const { setState } = mount(asks({ seen: true }));
+    expect(screen.queryByRole("button", { name: t("helpDoneSignIn") })).toBeNull();
+    expect(document.querySelector(".help-done-row")).toHaveTextContent(
+      t("helpSeen", { name: asha.name }),
+    );
+    expect(document.querySelector(".composer-suggestion")).toBeNull();
+    setState("takeover", asks({ botId: "somebody-else" }).takeover);
+    expect(document.querySelector(".help-done-row")).toBeNull();
+  });
+});
+
 describe("Conversation frame", () => {
   it("is the main landmark and gives every side tab the same pane width (owner, 18 Dec)", () => {
     mount();

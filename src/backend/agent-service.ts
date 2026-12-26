@@ -189,6 +189,7 @@ import {
   SAHKARMI_BROWSER_NAMESPACE,
   wasNotDone,
 } from "./browser-host";
+import { waitMinutes } from "./browser-host/page-wait";
 import { browserPageDesk } from "./browser-page-desk";
 import { CHANGED_LIMITS_NOTE, ChangedLimits, claimsOldLimit } from "./changed-limits";
 import { ClaudeAgentClient, type ClaudePlanLimit } from "./claude-client";
@@ -266,6 +267,7 @@ import {
   pickPrewarmBots,
   unpackFolder,
 } from "./gemini-runtime";
+import { HELP_KINDS, type HelpKind, HelpMemory, isHelpKind } from "./help-memory";
 import { HiddenMessageStore } from "./hidden-messages";
 import { understandFirstPrompt } from "./home-brain";
 import type { ComposioClient } from "./integrations/composio-client";
@@ -289,7 +291,7 @@ import { MuseClient } from "./muse-client";
 import { officeDesk } from "./office/office-desk";
 import { type OutsideCall, outsideClick, outsideCommand, outsideTool } from "./outside-actions";
 import { jobMark, OutsideLedger } from "./outside-ledger";
-import { isSignInStep, pageOf } from "./owner-help-watch";
+import { type HelpHint, helpWaitFor, isSignInStep, pageOf } from "./owner-help-watch";
 import {
   classifyAcpTool,
   classifyBrowserAction,
@@ -376,7 +378,9 @@ import {
   decideContinuation,
   isAfterBreakNote,
   isContinuationText,
+  isStillBusyNote,
   isTaskNote,
+  STILL_BUSY_NOTE,
   taskOfNote,
 } from "./turn-continuation";
 import { TurnCosts } from "./turn-costs";
@@ -425,6 +429,8 @@ export interface RoutineHost {
 const MAX_REMEMBERED_FINISHED_TURNS = 500;
 /** One-shot fallback marks kept per session; older ones belong to long-finished deliveries. */
 const MAX_REMEMBERED_FALLBACKS = 500;
+/** How often a coworker looks by itself whether one step of the owner is done. */
+const MAX_HELP_LOOKS = 3;
 /** AI programs checked at the same time while Sahkarmi starts. */
 const PARALLEL_PROVIDER_STARTS = 1;
 /** The AI the owner used last and the default one start side by side, before the others. */
@@ -733,6 +739,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly #advised = new WeakSet<DynamicToolResult>();
   /** Messages from Home: the coworker's AI says what it understood before it works. */
   readonly #understandFirst = new Set<string>();
+  /** Messages of the owner that answered an open request for help in the browser (3q). */
+  readonly #answersHelp = new Map<string, string>();
   /** Ready jobs on sample data, by delivery, until their turn is written. */
   readonly #practiceJobs = new Map<string, PracticeJob>();
   /** Coworkers whose current turn is such a practice run (C1b): nothing leaves this PC. */
@@ -878,6 +886,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   ) {
     super();
     this.#store = store;
+    this.#helpMemory = new HelpMemory(store.userDataPath);
     this.#mailbox = mailbox;
     this.#browser = browser;
     this.#approvals = approvals;
@@ -910,14 +919,27 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     });
     // The owner's own work on a page a coworker asked about counts as taking over, and the
     // coworker goes on by itself once it is done (owner, 25 Dec: nobody should have to say so).
-    browser.onOwnerHelp?.((tabId, step) => {
+    browser.onOwnerHelp?.((tabId, step, signal) => {
       const asked = this.#takeover.requests.filter((request) => request.tabId === tabId);
       if (asked.length === 0) return;
       if (step === "began") {
         this.#ownerWorksOn = tabId;
+        for (const { id } of asked) {
+          this.#workedOnHelp.add(id);
+          this.#mayLook.delete(id);
+        }
+        // Back at the step after it had looked done: the button comes back.
+        this.#showHelpSeen(tabId, false);
         if (!this.#takeover.humanInControl) this.takeOverBrowser();
+      } else if (step === "seen") {
+        this.#showHelpSeen(tabId, true);
+      } else if (step === "look") {
+        for (const request of asked) void this.#lookAfterHelp(request);
       } else {
-        for (const { botId } of asked) void this.handBackBrowser(null, botId, step === "left");
+        for (const { id, botId } of asked) {
+          if (signal) this.#noteHelp(id, "ended", signal);
+          void this.handBackBrowser(null, botId, step === "left");
+        }
       }
     });
     browser.onHumanBrowserClosed?.(() => {
@@ -2396,8 +2418,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       return text;
     };
     if (!this.#browser.takeoverHoldsShownTabOnly) return refuse(waiting);
-    if (botId && this.#takeover.requests.some((request) => request.botId === botId)) {
-      return refuse(waiting);
+    const own = this.#takeover.requests.find((request) => request.botId === botId);
+    if (botId && own) {
+      if (!this.#mayLook.has(own.id)) return refuse(waiting);
+      // It looked and goes on: its request is answered by that.
+      if (params.tool === "act" || params.tool === "open") this.#endTakeover(botId);
+      return null;
     }
     const args = isRecord(params.arguments) ? params.arguments : {};
     const tabId = getString(args, "tabId");
@@ -2436,6 +2462,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       return own === undefined || own === workspaceId;
     };
     const left = requests.filter((one) => !here(one));
+    for (const { id } of requests.filter(here)) {
+      this.#mayLook.delete(id);
+      this.#lookedAfter.delete(id);
+    }
     // One coworker is answered, but the owner is at work on another's page: that goes on (R8).
     const goesOn =
       botId !== null &&
@@ -2455,6 +2485,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     /** The owner worked on the page and went away; nothing shows that the step is done. */
     left = false,
   ): Promise<BrowserTakeoverState> {
+    for (const { id, botId } of this.#takeover.requests) {
+      // Handed back with nothing done on the page: a sign that it was not needed there.
+      if (!left && (!only || only === botId) && !this.#workedOnHelp.has(id)) {
+        this.#noteHelp(id, "needless");
+      }
+    }
     const requests = this.#endTakeover(only);
     const told = new Set(requests.map((request) => request.botId));
     for (const botId of new Set(requests.map((request) => request.botId))) {
@@ -2474,6 +2510,68 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     }
     await this.#notifyRefusedCoworkers(told);
     return this.getTakeover();
+  }
+
+  /**
+   * Whatever the owner writes to a coworker that waits for help in the browser ends that wait, in
+   * any language: the coworker reads what they mean (owner, 26 Dec). No button is needed as well.
+   */
+  #messageAnswersHelp(botId: string, deliveryId: string): void {
+    if (!this.#takeover.requests.some((request) => request.botId === botId)) return;
+    const reasons = this.#endTakeover(botId).map((request) => request.reason);
+    if (this.#answersHelp.size >= MAX_REMEMBERED_FALLBACKS) this.#answersHelp.clear();
+    this.#answersHelp.set(
+      deliveryId,
+      `[Browser handed back] You had asked the owner for help in the browser (${reasons.join("; ")}) and they wrote this message meanwhile. If it means the step is done, take a fresh snapshot and go on from where you stopped; if the page still needs them, say in one line what is missing and ask for the takeover again. If the message is about something else, do that. Never ask them to press a button.`,
+    );
+    void this.#notifyRefusedCoworkers(new Set([botId]));
+  }
+
+  #withHelpNote(deliveryId: string, text: string): string {
+    const note = this.#answersHelp.get(deliveryId);
+    return note ? `${note}\n--- the owner's message ---\n${text}` : text;
+  }
+
+  /** Requests the owner worked on, and those whose page the coworker may look at once itself. */
+  readonly #workedOnHelp = new Set<string>();
+  readonly #mayLook = new Set<string>();
+  readonly #lookedAfter = new Map<string, number>();
+  readonly #helpHints = new Map<string, { url: string; hint: HelpHint }>();
+  readonly #helpMemory: HelpMemory;
+
+  #showHelpSeen(tabId: string, seen: boolean): void {
+    const change = (request: BrowserTakeoverRequest) =>
+      request.tabId === tabId && Boolean(request.seen) !== seen;
+    if (!this.#takeover.requests.some(change)) return;
+    const requests = this.#takeover.requests.map((request) =>
+      change(request) ? { ...request, seen } : request,
+    );
+    this.#takeover = { ...this.#takeover, requests };
+    this.#emitTakeover();
+  }
+
+  #noteHelp(requestId: string, what: "ended" | "needless", signal = ""): void {
+    const request = this.#takeover.requests.find((one) => one.id === requestId);
+    const url = this.#helpHints.get(requestId)?.url;
+    if (!request?.kind || !url) return;
+    void (what === "ended"
+      ? this.#helpMemory.ended(url, request.kind, signal)
+      : this.#helpMemory.needless(url, request.kind));
+  }
+
+  /**
+   * The owner is quiet and the page does not tell whether the step is done: the coworker takes
+   * one look itself. The request stays open until it goes on, so the button stays as well.
+   */
+  async #lookAfterHelp(request: BrowserTakeoverRequest): Promise<void> {
+    const looks = this.#lookedAfter.get(request.id) ?? 0;
+    if (looks >= MAX_HELP_LOOKS) return;
+    this.#lookedAfter.set(request.id, looks + 1);
+    this.#mayLook.add(request.id);
+    await this.#notifyBot(
+      request.botId,
+      `[Browser handed back] The owner worked on the page and is quiet now (${request.reason}). The app cannot tell whether the step is done. Take ONE snapshot. If your next step is possible now, go on from where you stopped, without doing again what was already sent, posted or paid. If the page still needs the owner, do nothing on it, do not ask for the takeover again (it is still open), and say in one line what is missing.`,
+    );
   }
 
   /** The owner says no to the coworkers' takeover requests; they must not carry on with that step. */
@@ -2723,6 +2821,69 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   /** The page as it was when the help was asked for. */
   readonly #helpPage = new Map<string, Promise<{ url: string; secret: boolean } | null>>();
 
+  /** Needless help asked for again: told once per task to try first. */
+  readonly #triedFirst = new Set<string>();
+
+  #openHelp(
+    botId: string,
+    tabId: string | undefined,
+    reason: string,
+    more: { kind?: HelpKind; waitFor?: unknown; url: string; byApp?: boolean },
+  ): void {
+    this.#asksForHelp(botId, tabId);
+    const id = randomUUID();
+    const { kind, url } = more;
+    const waitFor = helpWaitFor(more.waitFor);
+    const known = kind ? this.#helpMemory.knownSignal(url, kind) : null;
+    this.#helpHints.set(id, { url, hint: { ...(waitFor ? { waitFor } : {}), known } });
+    if (kind) void this.#helpMemory.asked(url, kind);
+    this.#takeover = {
+      ...this.#takeover,
+      requests: [
+        ...this.#takeover.requests.filter((request) => request.botId !== botId),
+        {
+          id,
+          botId,
+          reason,
+          createdAt: new Date().toISOString(),
+          ...(tabId ? { tabId } : {}),
+          ...(kind ? { kind } : {}),
+          ...(more.byApp ? { byApp: true } : {}),
+        },
+      ],
+    };
+    this.#emitTakeover();
+  }
+
+  /** The page each coworker worked on in its running turn, and whether it pressed anything there. */
+  readonly #turnPage = new Map<string, { turnId: string; tabId: string; acted: boolean }>();
+
+  /**
+   * The turn ends: is its page at a step only the owner can do, with nobody asked, or still at
+   * work on what the coworker started? Looked at before the task's pages close.
+   */
+  async #pageAtTurnEnd(botId: string, turnId: string): Promise<"help" | "busy" | null> {
+    const used = this.#turnPage.get(botId);
+    this.#turnPage.delete(botId);
+    if (used?.turnId !== turnId || this.#waitsForHelp(botId)) return null;
+    const delivery = this.#mailbox.findDeliveryByTurn(turnId)?.delivery;
+    if (delivery?.sender.kind !== "user") return null;
+    const page = await this.#lookForHelp(used.tabId);
+    if (!page) return null;
+    // On a page that is itself such a step; a form that merely has a check in it is no reason.
+    if ((page.captcha || page.secret) && isSignInStep(page.url)) {
+      this.#openHelp(botId, used.tabId, "Sign in, or pass the check on this page", {
+        kind: page.captcha ? "captcha" : "sign_in",
+        url: page.url,
+        byApp: true,
+      });
+      return "help";
+    }
+    const engineWaits = delivery.origin === "team-run" || delivery.origin === "routine";
+    if (!page.busy || !used.acted || engineWaits || isStillBusyNote(delivery.text)) return null;
+    return "busy";
+  }
+
   #asksForHelp(botId: string, tabId: string | undefined): void {
     this.#wentOnAlone.set(botId, new Map());
     this.#helpPage.set(botId, this.#lookForHelp(tabId));
@@ -2759,7 +2920,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     };
     const over = new Set<string>();
     for (const one of this.#takeover.requests) {
-      if (one.botId === botId && (await stepDone(one.tabId, false))) over.add(one.id);
+      if (one.botId === botId && (await stepDone(one.tabId, false))) {
+        over.add(one.id);
+        this.#noteHelp(one.id, "needless");
+      }
     }
     for (const { request } of [...this.#secureInputs.values()]) {
       if (request.botId === botId && (await stepDone(request.tabId, true))) over.add(request.id);
@@ -2777,8 +2941,20 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   #emitTakeover(): void {
+    const open = this.#takeover.requests;
+    for (const id of this.#helpHints.keys()) {
+      if (open.some((request) => request.id === id)) continue;
+      this.#helpHints.delete(id);
+      this.#workedOnHelp.delete(id);
+    }
     this.#browser.setAskedTabs?.(
-      this.#takeover.requests.flatMap((request) => (request.tabId ? [request.tabId] : [])),
+      open.flatMap((request) => (request.tabId ? [request.tabId] : [])),
+      Object.fromEntries(
+        open.flatMap((request) => {
+          const hint = this.#helpHints.get(request.id)?.hint;
+          return request.tabId && hint ? [[request.tabId, hint]] : [];
+        }),
+      ),
     );
     void this.#browser.setHumanControl?.(this.#takeover.humanInControl).catch((error) => {
       console.error("Unable to switch the browser for the takeover:", error);
@@ -3713,6 +3889,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       this.#understandFirst.add(context.delivery.id);
     }
     if (input.practice) this.#practiceJobs.set(context.delivery.id, input.practice);
+    if ((input.origin ?? "owner") === "owner") {
+      this.#messageAnswersHelp(botId, context.delivery.id);
+    }
     if (input.remote === true) {
       this.#remoteMessageIds.add(receipt.messageId);
       for (const oldest of this.#remoteMessageIds) {
@@ -3743,7 +3922,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     this.#emitConversation(snapshot);
     this.#emitQueue(botId);
 
-    if (input.steer === true && (await this.#steerActiveTurn(bot, context))) {
+    // An answer to a request for help joins the running turn: it never queues behind it (3q).
+    const steer = input.steer === true || this.#answersHelp.has(context.delivery.id);
+    if (steer && (await this.#steerActiveTurn(bot, context))) {
       this.#syncMailboxMessages(snapshot);
       this.#emitConversation(snapshot);
       this.#emitQueue(botId);
@@ -3795,7 +3976,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       threadId: bot.threadId,
       expectedTurnId: turnId,
       clientUserMessageId: delivery.id,
-      input: [{ type: "text", text }],
+      input: [{ type: "text", text: this.#withHelpNote(delivery.id, text) }],
     });
     const outcome = await steerOutcome(request, () =>
       this.#steerLanded(client, bot.threadId ?? "", turnId, delivery.id),
@@ -4226,6 +4407,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   /** Stop must also release a tool call parked on an approval, or the turn never ends. */
   async #cancelPausedToolCalls(botId: string): Promise<void> {
     this.#helpers.stop(botId);
+    this.#browser.stopWaits?.(botId);
     await this.#desktop?.stopFor(botId).catch(() => undefined);
     const pending = (this.#approvals?.list() ?? []).filter(
       (approval) =>
@@ -5948,6 +6130,32 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return advised;
   }
 
+  readonly #waitingOnPage = new Set<string>();
+
+  /** The wait step: a sign of life for the watchdog, and its place free for another coworker. */
+  async #waitOnPage(
+    botId: string,
+    provider: AgentProvider,
+    params: DynamicToolCallParams,
+  ): Promise<DynamicToolResult> {
+    const args = isRecord(params.arguments) ? params.arguments : {};
+    // Claude and Codex hold a call as long as it takes; other AIs reach the tools over HTTP and
+    // may give a silent call up after a minute, so they wait in short pieces.
+    this.#noteProgress(botId);
+    const patient = provider === "claude" || provider === "codex";
+    const minutes = patient ? waitMinutes(args.minutes) : Math.min(0.75, waitMinutes(args.minutes));
+    const alive = setInterval(() => this.#noteProgress(botId), 15_000);
+    alive.unref?.();
+    this.#waitingOnPage.add(botId);
+    this.#drainWaitingForSlot();
+    try {
+      return await this.#browser.handleDynamicTool({ ...params, arguments: { ...args, minutes } });
+    } finally {
+      clearInterval(alive);
+      this.#waitingOnPage.delete(botId);
+    }
+  }
+
   /** One `item/tool/call`, routed by its namespace. */
   async #answerToolCall(
     provider: AgentProvider,
@@ -5987,12 +6195,22 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         const click = this.#outsideClickOf(owned);
         const again = click ? this.#outside?.refusal(botId, click) : null;
         if (again) return toolAnswer(false, again);
-        const act = () => this.#browser.handleDynamicTool(owned);
+        const act = () =>
+          params.tool === "wait"
+            ? this.#waitOnPage(botId, provider, owned)
+            : this.#browser.handleDynamicTool(owned);
         const result =
           click && this.#outside
             ? await this.#outside.run(botId, click, act, toolText)
             : await act();
         const wentThrough = result.success && !wasNotDone(result);
+        const page = usedTab ?? openedTabId(result);
+        if (wentThrough && page && params.tool !== "close_tab") {
+          const before = this.#turnPage.get(botId);
+          const same = before?.turnId === params.turnId && before.tabId === page;
+          const acted = changesPage(owned) || (same && before.acted);
+          this.#turnPage.set(botId, { turnId: params.turnId, tabId: page, acted });
+        }
         if (wentThrough && this.#waitsForHelp(botId) && changesPage(owned)) {
           const actedOn = usedTab ?? this.#lastBrowserTab.get(botId);
           const steps = this.#wentOnAlone.get(botId);
@@ -6609,22 +6827,24 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       case "request_browser_takeover": {
         const asked = typeof args?.reason === "string" ? args.reason.trim() : "";
         const reason = asked ? shortenReason(asked) : "Needs your help in the browser";
+        const kind = args?.kind;
+        if (kind !== undefined && !isHelpKind(kind)) {
+          return toolAnswer(
+            false,
+            `Not asked. kind must be one of ${HELP_KINDS.join(", ")}. If none of them fits, the step is yours: try it, or try another way.`,
+          );
+        }
         const takeoverTab = this.#lastBrowserTab.get(senderBotId);
-        this.#asksForHelp(senderBotId, takeoverTab);
-        this.#takeover = {
-          ...this.#takeover,
-          requests: [
-            ...this.#takeover.requests.filter((request) => request.botId !== senderBotId),
-            {
-              id: randomUUID(),
-              botId: senderBotId,
-              reason,
-              createdAt: new Date().toISOString(),
-              ...(takeoverTab ? { tabId: takeoverTab } : {}),
-            },
-          ],
-        };
-        this.#emitTakeover();
+        const url = this.#browser.listTabs?.().find((tab) => tab.id === takeoverTab)?.url ?? "";
+        const once = `${params.turnId} ${kind ?? ""} ${url}`;
+        if (kind && !this.#triedFirst.has(once) && (await this.#helpMemory.tryFirst(url, kind))) {
+          this.#triedFirst.add(once);
+          return toolAnswer(
+            false,
+            "Not asked yet. The last time you handed over a step like this on this site, the owner had nothing to do there. Try the step yourself now. If it truly needs a human, call this tool again and it goes to the owner.",
+          );
+        }
+        this.#openHelp(senderBotId, takeoverTab, reason, { kind, waitFor: args?.waitFor, url });
         return toolAnswer(
           true,
           "Requested. The owner sees a 'Take over' prompt beside the browser. Tell them briefly what to do on the page, then end your turn. The app notices by itself when they are done and sends you a message: do not ask them to tell you, to reply or to press a button for that.",
@@ -7144,6 +7364,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   /** Coworkers that hold a place now. */
   #workingBotIds(): Set<string> {
     const working = this.#busyBotIds();
+    // One that only waits for a page uses no AI, so its place goes to another coworker (3r).
+    for (const botId of this.#waitingOnPage) working.delete(botId);
     for (const botId of this.#waitingForOwner()) working.delete(botId);
     return working;
   }
@@ -7787,6 +8009,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         delivery.text || "(The reply contains attachments only.)",
       ].join("\n");
     }
+    text = this.#withHelpNote(delivery.id, text);
     if (this.#understandFirst.delete(delivery.id) && fromOwner) {
       const ceo = this.#ceoOf(bot);
       text = understandFirstPrompt(text, { canHandOver: !ceo || ceo.id === bot.id });
@@ -8667,6 +8890,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     }
     await this.#turnAssociations.get(turnId)?.catch(() => undefined);
     const startedAt = this.#turnStartedAt.get(botId) ?? null;
+    const pageLeft =
+      normalizeCompletionStatus(status) === "completed"
+        ? await this.#pageAtTurnEnd(botId, turnId).catch(() => null)
+        : null;
     const compact = this.#reserveContextCompaction(botId, threadId);
     this.#helpers.stop(botId);
     this.#browser.endControl(threadId, turnId);
@@ -8676,7 +8903,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     // The task's pages close with it; with plan steps still open only the extra ones do.
     const planOpen = snapshot.plan?.steps.some((step) => step.status !== "completed") ?? false;
     void this.#browser
-      .tidyTabs?.(botId, planOpen ? null : startedAt)
+      .tidyTabs?.(botId, planOpen || pageLeft ? null : startedAt)
       .catch((error: unknown) => console.error("Unable to tidy browser tabs:", error));
     for (const message of snapshot.messages) {
       if (message.status !== "streaming") continue;
@@ -8820,8 +9047,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     void this.#undo.seal(botId, turnId).catch(() => undefined);
     if (outcome === "completed") await this.#settleHelp(botId);
     // A turn that ends with its request for help open is not "done and checked": it waits.
-    if (outcome === "completed" && this.#waitsForHelp(botId)) this.#proved.add(turnId);
-    else if (outcome === "completed" && delivery && !quiet) {
+    if (outcome === "completed" && (this.#waitsForHelp(botId) || pageLeft)) {
+      this.#proved.add(turnId);
+    } else if (outcome === "completed" && delivery && !quiet) {
       await this.#prove(botId, turnId, delivery.delivery.text, finalText, snapshot, outside);
     }
     this.#emit({ type: "turn-completed", botId, threadId, turnId, status, quiet });
@@ -8836,7 +9064,16 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       (await this.#repairBrokenFiles(botId, turnId, delivery.delivery));
     // Tools used and not a word said: with plan steps open that is a stop too.
     const wordless = !finalText && this.#usedTools(botId, turnId) && !this.#waitsForYes(botId);
-    if (delivery && outcome === "completed" && (finalText || wordless) && !repairing) {
+    if (delivery && pageLeft === "busy" && !this.#mailbox.nextQueued(botId)) {
+      await this.#mailbox.enqueue({
+        sender: { kind: "user" },
+        recipientBotIds: [botId],
+        text: STILL_BUSY_NOTE,
+        idempotencyKey: `still-busy-${turnId}`,
+      });
+      this.emit("log", `${botId} ended while its page was still at work; it waits for the result`);
+      this.#emitQueue(botId);
+    } else if (delivery && outcome === "completed" && (finalText || wordless) && !repairing) {
       await this.#continueIfStopped(
         botId,
         turnId,
@@ -11329,11 +11566,11 @@ function developerInstructions(
     "Approvals are mandatory. Before a payment, a message to a customer or vendor, publishing anything, submitting a government, tax, bank or marketplace form, deleting data or sharing personal data, call sahkarmi.request_approval and STOP. Write the request in everyday English: what you want to do, why, with which company or site, what happens once approved, and what is shared. Never work around a rejection.",
     `To attach a file on a page, use ${browser}.act with type "upload", the ref of the upload button or file input, and the file's full path in paths. Do not ask for a takeover just to pick a file. An upload has no size limit here; an older note that speaks of 200 MB is out of date.`,
     `To fill Google Sheets or another grid, select the cell first (click it, or type its address in the Name box with submit), then use ${browser}.act with type "paste" and tab-separated rows, or type "type" without a ref (a tab moves to the next cell, a new line to the next row). Take a screenshot to check. Never ask for a takeover just to type.`,
-    "Never type passwords, OTPs or card details yourself. For a password, OTP, PIN or a login ID you do not know, take a snapshot and call sahkarmi.request_secure_input with the field's ref, then end your turn. For a CAPTCHA, a payment page or anything only a human should do, call sahkarmi.request_browser_takeover with a short reason, then end your turn. Ask the owner yourself with these tools; never pass a sign-in request to a teammate.",
+    "Never type passwords, OTPs or card details yourself. For a password, OTP, PIN or a login ID you do not know, take a snapshot and call sahkarmi.request_secure_input with the field's ref, then end your turn. For a sign-in, a CAPTCHA, a payment page or another step only a human can or may do, call sahkarmi.request_browser_takeover with its kind, one line why a human is needed, and in waitFor what the page shows when it is done; then end your turn. Everything else on a page you do yourself, and try another way before you ask. Ask the owner yourself with these tools; never pass a sign-in request to a teammate.",
     ...teamInstructions(bot, ceo),
     "To work with coworkers use sahkarmi.list_agents and sahkarmi.send_message. When you answer a coworker's message, always set replyToMessageId. Replies are never forwarded automatically.",
     "For work of three or more steps, call sahkarmi.update_plan first, and again as each step starts and finishes.",
-    'Before you say a job is done, look at the result yourself: open the file you made, add up its totals again, load the page you changed and see the change. Correct what is wrong first. If you could not check something, say "not checked" and what. Never report as done what you did not see.',
+    'Before you say a job is done, look at the result yourself: open the file you made, add up its totals again, load the page you changed and see the change. Correct what is wrong first. Started is not finished: when something you started takes time (a picture, a file, an export, an answer of another AI on a page), wait for it with the browser\'s wait tool, check it, save it into your folder and show it, and only then say it is done. If you could not check something, say "not checked" and what. Never report as done what you did not see.',
     WAYS_RULE,
     DECISION_RULE,
     "When the owner asks you to create, recruit or assemble coworkers, use sahkarmi.create_coworker.",

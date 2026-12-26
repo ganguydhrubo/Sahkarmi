@@ -60,6 +60,38 @@
   display: none;
 }
 
+/* 3q: the one button while a coworker waits for the owner's help in the browser. */
+.composer-wrap > .help-done-row {
+  display: flex;
+  box-sizing: border-box;
+  width: min(760px, 100%);
+  margin-inline: auto;
+  margin-block-end: var(--space-2);
+}
+
+.composer-wrap
+  > .help-done-row
+  ~ :is(.memory-line, .free-ai-waking, .suggestion-chip, .feature-tip, .feature-tip-fold) {
+  display: none;
+}
+
+.help-done-row .help-seen {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+}
+
+.composer-wrap .help-done-button {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--accent);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .approval-dock .approval-more {
   margin: -2px 0 8px;
   color: var(--text-secondary);

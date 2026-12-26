@@ -55,6 +55,7 @@ import type { BotMessage, BotProfile } from "../data";
 import { errorText } from "../failure-note";
 import { featureOn } from "../features";
 import { frameWord } from "../frame-words";
+import { helpReadyLine } from "../help-line";
 import { type MessageKey, t } from "../i18n";
 import { markdownToPlainText } from "../markdown";
 import { memoryWord } from "../memory-words";
@@ -379,10 +380,11 @@ const BROWSER_ACTION_LABELS: Record<BrowserControlAction, string> = {
   screenshot: "Taking a screenshot…",
   "close-tab": "Closing a tab…",
   "meeting-notes": "Listening to the meeting…",
+  wait: "",
 };
 
 function browserActionLabel(action: BrowserControlAction): string {
-  return BROWSER_ACTION_LABELS[action];
+  return action === "wait" ? t("browserWaits") : BROWSER_ACTION_LABELS[action];
 }
 
 function ExpandIcon() {
@@ -1450,7 +1452,30 @@ export function Conversation(props: ConversationProps) {
     if (!current || (current !== "opencode" && !OTHER_AI_FIXES.has(fix ?? "ai-error"))) return null;
     return aiOfferFor(props.agentStatus.providers, current);
   };
+  /** This coworker waits for the owner's help in the browser. */
+  const helpAsked = () =>
+    scheduleMode()
+      ? undefined
+      : props.takeover.requests.find((request) => request.botId === props.bot?.id);
+  const helpIsSignIn = () => /^(sign_in|code)$/.test(helpAsked()?.kind ?? "");
+  const helpLine = createMemo(() =>
+    helpAsked()
+      ? helpReadyLine(
+          props.messages
+            .filter((message) => message.author === "you" && message.body.trim())
+            .slice(-5)
+            .map((message) => message.body)
+            .reverse(),
+          helpIsSignIn(),
+          { language: language(), line: t("takeoverDone") },
+        )
+      : "",
+  );
+  /** The button and the ready line are one act: this message, which is the hand-back (3q). */
+  const sayHelpDone = () => void submitMessage(helpLine());
   const shownSuggestion = () => {
+    // Once the app saw it done, nothing is left to say.
+    if (helpAsked()) return helpAsked()?.seen ? null : helpLine();
     const current = suggestion();
     return current && current.forId === lastAnswer()?.last.id && !agentActivity() && !failedLast()
       ? current.text
@@ -3912,6 +3937,22 @@ export function Conversation(props: ConversationProps) {
       <div class="composer-wrap">
         {/* What only informs: these lines, the suggestion and the tip show one at a time, the
             first of them (A18; the rule is in room.css). */}
+        <Show when={helpAsked()}>
+          <div class="help-done-row">
+            <Show
+              when={helpAsked()?.seen}
+              fallback={
+                <button type="button" class="help-done-button" onClick={sayHelpDone}>
+                  {helpIsSignIn() ? t("helpDoneSignIn") : t("takeoverDone")}
+                </button>
+              }
+            >
+              <p class="help-seen" role="status">
+                {t("helpSeen", { name: props.bot?.name ?? "" })}
+              </p>
+            </Show>
+          </div>
+        </Show>
         {props.memoryLine}
         {/* Point 19: the free AI starts when it is needed; while it wakes, one calm line (a message
             sent now waits for it and is sent once, never an error). */}
@@ -4174,13 +4215,22 @@ export function Conversation(props: ConversationProps) {
               ariaLabel={t("messagePlaceholder", { name: props.bot?.name ?? "" })}
               suggestion={shownSuggestion()}
               onAcceptSuggestion={() => {
+                if (helpAsked()) {
+                  sayHelpDone();
+                  return;
+                }
                 const text = shownSuggestion();
                 if (text) updateCurrentDraft({ text });
                 setStartKind("suggestion");
                 setSuggestion(null);
               }}
               onValueChange={(text) => updateCurrentDraft({ text })}
-              onSubmit={() => void submitMessage()}
+              onSubmit={() => {
+                const draft = currentDraft();
+                const empty = !draft.text.trim() && draft.attachments.length === 0;
+                if (empty && helpAsked() && !helpAsked()?.seen) sayHelpDone();
+                else void submitMessage();
+              }}
               onEscape={() => {
                 if (props.activeTurnId && !scheduleMode()) props.onStop();
               }}
@@ -4866,7 +4916,9 @@ export function Conversation(props: ConversationProps) {
                         title={`${request.bot?.name ?? request.botId} ${t("takeoverRequested")}: ${request.reason}`}
                       >
                         <strong>{request.bot?.name ?? request.botId}</strong>{" "}
-                        {t("takeoverRequested")}: {request.reason}
+                        {request.seen
+                          ? t("helpSeen", { name: request.bot?.name ?? "" })
+                          : `${t("takeoverRequested")}: ${request.byApp ? t("helpByApp") : request.reason}`}
                       </p>
                     )}
                   </For>

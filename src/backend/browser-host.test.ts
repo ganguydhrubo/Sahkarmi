@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { MEETING_NOTES_DESCRIPTION } from "./browser-host/meeting-notes";
+import { WAIT_DESCRIPTION } from "./browser-host/page-wait";
 import old from "./fixtures/data-0.42.json";
 
 // A small stand-in for the parts of Electron the built-in browser touches. Every page is a fake
@@ -283,7 +284,7 @@ describe("the sahkarmi_browser tool list", () => {
     additionalProperties: false,
   });
 
-  it("is one namespace with seven tools and exact argument schemas", () => {
+  it("is one namespace with eight tools and exact argument schemas", () => {
     expect(SAHKARMI_BROWSER_NAMESPACE).toBe("sahkarmi_browser");
     expect(BROWSER_DYNAMIC_TOOLS).toEqual([
       {
@@ -359,6 +360,22 @@ describe("the sahkarmi_browser tool list", () => {
             name: "screenshot",
             description: SCREENSHOT_DESCRIPTION,
             inputSchema: target({ tabId: { type: "string" }, ref: { type: "string" } }, ["tabId"]),
+          },
+          {
+            type: "function",
+            name: "wait",
+            description: WAIT_DESCRIPTION,
+            inputSchema: target(
+              {
+                tabId: { type: "string" },
+                text: { type: "string" },
+                gone: { type: "string" },
+                element: { type: "string" },
+                download: { type: "boolean" },
+                minutes: { type: "number" },
+              },
+              ["tabId"],
+            ),
           },
           {
             type: "function",
@@ -1606,6 +1623,36 @@ describe("the built-in browser", () => {
     first.emit("done");
     expect(download("re:port?.pdf").savePath).toBe(join(downloads, "re_port_.pdf"));
     expect(download("").savePath).toMatch(/download-\d+$/);
+  });
+
+  it("waits on a page until the result is there, and Stop ends it at once (3r)", async () => {
+    const { browser } = make();
+    const tab = await browser.open("https://pictures.test/", null, "maya");
+    let ready = false;
+    Object.assign(lastView().webContents, {
+      executeJavaScriptInIsolatedWorld: async () => ({ element: ready, busy: !ready }),
+    });
+    const call = (minutes: number) =>
+      browser.handleDynamicTool({
+        namespace: "sahkarmi_browser",
+        tool: "wait",
+        threadId: "t",
+        turnId: "u",
+        callId: "c",
+        botId: "maya",
+        arguments: { tabId: tab.id, element: "img.result", minutes },
+      });
+    const first = call(5);
+    setTimeout(() => {
+      ready = true;
+    }, 50);
+    expect(JSON.stringify(await first)).toContain('\\"done\\":true');
+    ready = false;
+    const second = call(5);
+    setTimeout(() => browser.stopWaits("maya"), 50);
+    const began = Date.now();
+    expect(JSON.stringify(await second)).toContain("The owner stopped the wait.");
+    expect(Date.now() - began).toBeLessThan(900);
   });
 
   it("ends the help when the owner closes the page they were helping on (F20)", async () => {

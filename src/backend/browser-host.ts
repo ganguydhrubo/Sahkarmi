@@ -71,6 +71,15 @@ import {
   snapshotScript,
 } from "./browser-host/page-script";
 import {
+  type PageWait,
+  type PageWaitResult,
+  parseWait,
+  readLook,
+  waitMinutes,
+  waitOnPage,
+  waitScript,
+} from "./browser-host/page-wait";
+import {
   DONE_AGAIN_NOTICE,
   isStaleError,
   NOT_DONE_NOTICE,
@@ -99,7 +108,14 @@ import { profileFolderName, profilePartition } from "./browser-profiles";
 import { persistentBrowserUrl } from "./browser-state";
 import { attachContextMenu } from "./context-menu";
 import { isSmallPc, readMemory } from "./memory-pressure";
-import { HELP_LOOK_SCRIPT, type HelpPage, OwnerHelpWatch } from "./owner-help-watch";
+import {
+  type HelpHint,
+  type HelpPage,
+  type HelpSignal,
+  type HelpStep,
+  helpLookScript,
+  OwnerHelpWatch,
+} from "./owner-help-watch";
 import type { DynamicToolCallParams, DynamicToolResult } from "./protocol";
 import { isRecord } from "./protocol";
 import {
@@ -977,16 +993,39 @@ export class BrowserHost implements CoworkerBrowser {
 
   /** Pages on which a coworker asked the owner for help, and who hears about it. */
   #askedTabs: ReadonlySet<string> = new Set();
-  #onOwnerHelp: ((tabId: string, step: "began" | "done" | "left") => void) | null = null;
-  #help: { tab: InternalTab; watch: OwnerHelpWatch; timer: NodeJS.Timeout } | null = null;
+  #onOwnerHelp: ((tabId: string, step: HelpStep, signal?: HelpSignal | null) => void) | null = null;
+  #help: {
+    tab: InternalTab;
+    watch: OwnerHelpWatch;
+    timer: NodeJS.Timeout;
+    seen: boolean;
+  } | null = null;
+  #helpHints: Readonly<Record<string, HelpHint>> = {};
+  /** The pages as they stood when help was asked for: what is gone from them later is done. */
+  readonly #askedLooks = new Map<string, HelpPage>();
 
   /** With help asked for on a page, the owner's own work there is enough: no button first. */
-  onOwnerHelp(listener: (tabId: string, step: "began" | "done" | "left") => void): void {
+  onOwnerHelp(listener: (tabId: string, step: HelpStep, signal?: HelpSignal | null) => void): void {
     this.#onOwnerHelp = listener;
   }
 
-  setAskedTabs(tabIds: readonly string[]): void {
+  setAskedTabs(tabIds: readonly string[], hints: Readonly<Record<string, HelpHint>> = {}): void {
+    const before = this.#askedTabs;
     this.#askedTabs = new Set(tabIds);
+    this.#helpHints = hints;
+    for (const id of this.#askedLooks.keys()) {
+      if (!this.#askedTabs.has(id)) this.#askedLooks.delete(id);
+    }
+    for (const id of this.#askedTabs) {
+      if (before.has(id)) continue;
+      const look = this.lookForHelp(id).catch(() => null);
+      void look.then((page) => {
+        // Only as long as the owner has not begun: later it is no "before" any more.
+        if (page && this.#askedTabs.has(id) && this.#help?.tab.id !== id) {
+          this.#askedLooks.set(id, { ...page, shown: true });
+        }
+      });
+    }
     if (this.#help && !this.#askedTabs.has(this.#help.tab.id)) this.#endHelp();
   }
 
@@ -1000,10 +1039,15 @@ export class BrowserHost implements CoworkerBrowser {
     if (!this.#onOwnerHelp || !this.#askedTabs.has(tab.id)) return;
     if (this.#help?.tab !== tab) {
       this.#endHelp();
-      const watch = new OwnerHelpWatch(currentTabUrl(tab), Date.now());
+      const watch = new OwnerHelpWatch(
+        currentTabUrl(tab),
+        Date.now(),
+        this.#askedLooks.get(tab.id),
+        this.#helpHints[tab.id]?.known,
+      );
       const timer = setInterval(() => void this.#lookAtHelp(), BrowserHost.HELP_LOOK_MS);
       timer.unref?.();
-      this.#help = { tab, watch, timer };
+      this.#help = { tab, watch, timer, seen: false };
       this.#onOwnerHelp(tab.id, "began");
     }
     this.#help.watch.input(key, Date.now());
@@ -1019,9 +1063,16 @@ export class BrowserHost implements CoworkerBrowser {
     if (!seen || this.#help !== help) return;
     const shown = this.#visible && this.#attachedView === help.tab.view;
     const step = help.watch.done({ ...seen, shown }, Date.now());
-    if (!step) return;
+    if (!step) {
+      // Said at the signal, before the quiet wait: the owner knows at once that it was seen.
+      if (help.watch.seen !== help.seen) {
+        this.#onOwnerHelp?.(help.tab.id, help.watch.seen ? "seen" : "began");
+      }
+      help.seen = help.watch.seen;
+      return;
+    }
     this.#endHelp();
-    this.#onOwnerHelp?.(help.tab.id, step);
+    this.#onOwnerHelp?.(help.tab.id, step, help.watch.signal);
   }
 
   /** What a page still asks of a person; null when it cannot be told. No value of a field. */
@@ -1029,7 +1080,9 @@ export class BrowserHost implements CoworkerBrowser {
     const contents = this.#tabs.get(tabId)?.view?.webContents;
     if (!contents || contents.isDestroyed()) return null;
     const seen = await withTimeout(
-      contents.executeJavaScriptInIsolatedWorld(HELP_WORLD_ID, [{ code: HELP_LOOK_SCRIPT }]),
+      contents.executeJavaScriptInIsolatedWorld(HELP_WORLD_ID, [
+        { code: helpLookScript(this.#helpHints[tabId]?.waitFor) },
+      ]),
       PAGE_CALL_LIMIT_MS,
       "The page did not answer.",
     ).catch(() => null);
@@ -1040,7 +1093,79 @@ export class BrowserHost implements CoworkerBrowser {
       waits: seen.waits === true,
       fileChosen: seen.fileChosen === true,
       loading: contents.isLoading(),
+      captcha: seen.captcha === true,
+      dialog: seen.dialog === true,
+      met: typeof seen.met === "boolean" ? seen.met : null,
+      busy: seen.busy === true || (this.#pageDownloads.get(tabId)?.running ?? 0) > 0,
     };
+  }
+
+  /** Downloads each page started: how many still run, and the files that are finished. */
+  readonly #pageDownloads = new Map<string, PageDownloads>();
+  readonly #waits = new Set<{ botId: string | null; stopped: boolean; wake: () => void }>();
+
+  /** Waits until a result is on the page (3r). Stop ends it at once; no AI works meanwhile. */
+  async waitOnPage(tabId: string, wait: PageWait, limitMs: number): Promise<PageWaitResult> {
+    const tab = this.#requireTab(tabId);
+    const live = () => {
+      const contents = tab.view?.webContents;
+      return this.#tabs.has(tabId) && contents && !contents.isDestroyed() ? contents : null;
+    };
+    await this.#wakeLoaded(tab);
+    // A file that finished a moment before the wait was called is what it waits for as well; one
+    // from an earlier job is not.
+    const since = Date.now() - 60_000;
+    const downloads = () => {
+      const { running = 0, files = [] } = this.#pageDownloads.get(tabId) ?? {};
+      return { running, files: files.filter((one) => one.at >= since).map((one) => one.path) };
+    };
+    const mine = { botId: tab.ownerBotId, stopped: false, wake: () => {} };
+    this.#waits.add(mine);
+    tab.busy += 1;
+    live()?.setBackgroundThrottling(false);
+    try {
+      const answer = await waitOnPage(wait, limitMs, {
+        look: async () =>
+          readLook(
+            await withTimeout(
+              live()?.executeJavaScriptInIsolatedWorld(HELP_WORLD_ID, [
+                { code: waitScript(wait) },
+              ]) ?? Promise.resolve(null),
+              PAGE_CALL_LIMIT_MS,
+              "The page did not answer.",
+            ).catch(() => null),
+          ),
+        loading: () => live()?.isLoading() ?? false,
+        open: () => live() !== null,
+        downloads,
+        stopped: () => mine.stopped,
+        now: () => Date.now(),
+        pause: (ms) =>
+          new Promise((resolve) => {
+            const timer = setTimeout(resolve, ms);
+            mine.wake = () => {
+              clearTimeout(timer);
+              resolve();
+            };
+            if (mine.stopped) mine.wake();
+          }),
+      });
+      if (wait.download && answer.done) this.#pageDownloads.delete(tabId);
+      return answer;
+    } finally {
+      this.#waits.delete(mine);
+      tab.busy -= 1;
+      tab.lastUsed = Date.now();
+      if (tab.busy === 0) live()?.setBackgroundThrottling(true);
+    }
+  }
+
+  stopWaits(botId: string): void {
+    for (const one of this.#waits) {
+      if (one.botId !== botId) continue;
+      one.stopped = true;
+      one.wake();
+    }
   }
 
   /** During a takeover the panel keeps showing the owner's tab, whatever coworkers open. */
@@ -1527,6 +1652,7 @@ export class BrowserHost implements CoworkerBrowser {
     if (!view) return false;
     if (this.#visible && this.#attachedView === view) return true;
     if ([...this.#needs.values()].includes(tab.id)) return true;
+    if (this.#askedTabs.has(tab.id)) return true;
     if (tab.busy > 0 || tab.ownerTyped || tab.coworkerTyped) return true;
     return livePage(view)?.isCurrentlyAudible() ?? false;
   }
@@ -2233,8 +2359,19 @@ export class BrowserHost implements CoworkerBrowser {
     if (contents && this.#pageSaves.get(contents)?.(item, savePath)) {
       this.#pageSaves.delete(contents);
     }
+    const counted: PageDownloads | null = tab
+      ? (this.#pageDownloads.get(tab.id) ?? { running: 0, files: [] })
+      : null;
+    if (tab && counted) {
+      counted.running += 1;
+      this.#pageDownloads.set(tab.id, counted);
+    }
     item.once("done", (_event, state) => {
       this.#reservedDownloadPaths.delete(savePath);
+      if (counted) {
+        counted.running -= 1;
+        if (state === "completed") counted.files.push({ path: savePath, at: Date.now() });
+      }
       if (state === "completed" && this.#ownerUses(contents)) {
         this.#noteStep({ kind: "file", did: "saved", name: basename(savePath) });
       }
@@ -2822,6 +2959,14 @@ export interface BrowserToolTarget {
   meetingNotes?(tabId: string, action: MeetingNotesAction): Promise<MeetingNotesReading>;
   /** Saves the file a tab shows into its coworker's downloads folder (the built-in browser). */
   savePage?(tabId: string): Promise<SavedPage>;
+  /** Waits for a result on a page (the built-in browser). */
+  waitOnPage?(tabId: string, wait: PageWait, limitMs: number): Promise<PageWaitResult>;
+}
+
+/** What a page downloads: how many still run, and what came, with the time it was finished. */
+interface PageDownloads {
+  running: number;
+  files: Array<{ path: string; at: number }>;
 }
 
 /** The coworker browser as the rest of the app sees it, whichever engine runs it. */
@@ -2898,9 +3043,11 @@ export interface CoworkerBrowser extends BrowserToolTarget {
   /** The owner takes over (true) or hands back (false); engines that need it switch modes. */
   setHumanControl?(humanInControl: boolean): Promise<void>;
   /** The built-in browser notices the owner's own work on a page a coworker asked about. */
-  setAskedTabs?(tabIds: readonly string[]): void;
+  setAskedTabs?(tabIds: readonly string[], hints?: Readonly<Record<string, HelpHint>>): void;
+  /** Ends every wait of this coworker at once (Stop). */
+  stopWaits?(botId: string): void;
   lookForHelp?(tabId: string): Promise<Omit<HelpPage, "shown"> | null>;
-  onOwnerHelp?(listener: (tabId: string, step: "began" | "done" | "left") => void): void;
+  onOwnerHelp?(listener: (tabId: string, step: HelpStep, signal?: HelpSignal | null) => void): void;
   /**
    * True when a takeover holds only the tab the owner is working in, so other coworkers keep
    * using their own tabs. False or missing: the whole browser is the owner's during a takeover.
@@ -3250,6 +3397,15 @@ export async function runBrowserTool(
         const ref = typeof args.ref === "string" && args.ref.trim() ? args.ref.trim() : undefined;
         const imageUrl = await browser.screenshot(tabId, ref);
         return { success: true, contentItems: [{ type: "inputImage", imageUrl }] };
+      }
+      case "wait": {
+        if (!browser.waitOnPage) {
+          throw new Error("Waiting works only in Sahkarmi's own browser. Take a snapshot instead.");
+        }
+        const minutes = waitMinutes(args.minutes);
+        return textResult(
+          await browser.waitOnPage(browserTabId(args), parseWait(args), minutes * 60_000),
+        );
       }
       case "close_tab":
         await browser.close(browserTabId(args));

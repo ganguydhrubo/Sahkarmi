@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HELP_LOOK_SCRIPT, type HelpPage, OwnerHelpWatch } from "./owner-help-watch";
+import { type HelpPage, helpLookScript, OwnerHelpWatch } from "./owner-help-watch";
 
 const page = (over: Partial<HelpPage> = {}): HelpPage => ({
   url: "https://site.test/upload",
@@ -14,10 +14,53 @@ const login = "https://site.test/login";
 const home = "https://site.test/home";
 
 describe("when the owner's help is done", () => {
-  it("time alone or a click alone is never enough", () => {
+  it("a click alone is never 'done': the coworker looks once the owner is quiet", () => {
     const watch = new OwnerHelpWatch("https://site.test/upload", 0);
     watch.input(false, 1_000);
-    expect(watch.done(page(), 600_000)).toBeNull();
+    expect(watch.done(page(), 15_000)).toBeNull();
+    expect(watch.done(page(), 22_000)).toBe("look");
+    expect(watch.seen).toBe(false);
+  });
+
+  it("no look while a field waits, a check is unsolved or the sign-in stands (3q)", () => {
+    const watch = new OwnerHelpWatch("https://site.test/upload", 0);
+    expect(watch.done(page({ waits: true }), 90_000)).toBeNull();
+    expect(watch.done(page({ captcha: true }), 90_000)).toBeNull();
+    expect(watch.done(page({ secret: true }), 90_000)).toBeNull();
+  });
+
+  it("a CAPTCHA solved without another address, also one solved before the first look (3q)", () => {
+    const before = page({ url: "https://site.test/challenge", captcha: true });
+    const watch = new OwnerHelpWatch(before.url, 0, before);
+    watch.input(false, 1_000);
+    expect(watch.done(page({ url: before.url }), 2_000)).toBeNull();
+    expect(watch.seen).toBe(true);
+    expect(watch.done(page({ url: before.url }), 10_000)).toBe("done");
+    expect(watch.signal).toBe("captcha");
+  });
+
+  it("a consent window that closed by one click (3q)", () => {
+    const watch = new OwnerHelpWatch("https://site.test/upload", 0, page({ dialog: true }));
+    expect(watch.done(page(), 9_000)).toBe("done");
+    expect(watch.signal).toBe("dialog");
+  });
+
+  it("what the coworker waits for ends it soon, but not if it was there from the start (3q)", () => {
+    const watch = new OwnerHelpWatch("https://site.test/upload", 0, page({ met: false }));
+    expect(watch.done(page({ met: true }), 1_000)).toBeNull();
+    expect(watch.done(page({ met: true }), 4_000)).toBe("done");
+    const always = new OwnerHelpWatch("https://site.test/upload", 0, page({ met: true }));
+    expect(always.done(page({ met: true }), 10_000)).toBeNull();
+  });
+
+  it("another page is seen at once and waits 3 seconds, not 8; typing still waits (3q)", () => {
+    const watch = new OwnerHelpWatch(login, 0);
+    watch.input(true, 1_000);
+    expect(watch.done(page({ url: home }), 1_500)).toBeNull();
+    expect(watch.seen).toBe(true);
+    expect(watch.done(page({ url: home }), 4_500)).toBe("done");
+    watch.input(true, 5_000);
+    expect(watch.done(page({ url: home }), 12_000)).toBeNull();
   });
 
   it("never in the middle of a password, however long the pause, also when they look away", () => {
@@ -67,7 +110,8 @@ describe("when the owner's help is done", () => {
 
   it("a changed #part or ?query is not another page", () => {
     const watch = new OwnerHelpWatch("https://site.test/upload", 0);
-    expect(watch.done(page({ url: "https://site.test/upload?step=2#top" }), 90_000)).toBeNull();
+    expect(watch.done(page({ url: "https://site.test/upload?step=2#top" }), 90_000)).toBe("look");
+    expect(watch.signal).toBeNull();
   });
 
   it("a code page that says nothing about itself: not while its field waits for the SMS (R2)", () => {
@@ -120,7 +164,7 @@ describe("what the look sees in a page", () => {
       "document",
       "HTMLInputElement",
       "getComputedStyle",
-      `return ${HELP_LOOK_SCRIPT}`,
+      `return ${helpLookScript()}`,
     );
     return run({}, document, HTMLInputElement, () => ({ visibility: "visible", display: "block" }));
   };
