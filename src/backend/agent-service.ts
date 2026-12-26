@@ -1708,6 +1708,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           )}. For any question about the owner's documents, policies, prices, contracts or reports, call sahkarmi.search_knowledge_base first and cite the anchors ([S1]) in your answer; say plainly when the documents do not cover it.`,
       );
     }
+    if (provider === "antigravity") extra.push(LARGE_FILE_RULE);
     return developerInstructions(
       bot,
       {
@@ -11816,6 +11817,10 @@ const DECISION_RULE =
 /** F11: the same order of ways everywhere, and the owner's own files stay theirs. */
 const WAYS_RULE =
   "To work in another program take the first way that can do the step: 1 the program's own connection, 2 a connected app, 3 reading or writing the file, 4 the page's own parts, 5 what a screen reader sees, 6 a picture of the screen only when the step needs it, 7 mouse and keys last. A report is a new file, never written over the owner's file; change something inside their file only when they ask for that. While someone signs in, wait; never get round a sign-in.";
+
+/** Gemini's own file reader breaks off on a video of 150 MB, and its answer then misses the task. */
+const LARGE_FILE_RULE =
+  "Never open a video, a sound file, an archive or another large binary file with view_file: it breaks off. Read its size and length with a command, and to see a video take a few single frames as pictures and open those.";
 
 /** The standing instructions every coworker thread starts with. */
 function developerInstructions(

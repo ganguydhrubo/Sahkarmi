@@ -1759,6 +1759,28 @@ describe.sequential("Gemini start-up, accounts and idle sleep", { timeout: 30_00
     }
   });
 
+  it("tells Gemini, and only Gemini, not to open a large binary file itself", async () => {
+    process.env.SAHKARMI_ANTIGRAVITY_PATH = process.env.SAHKARMI_OPENCODE_PATH;
+    const store = new BotStore(join(root, "user-data"), join(root, "home"));
+    const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
+    service = new AgentService(store, mailbox, fakeBrowser(), null, 30_000, "opencode");
+    await service.initialize();
+    const rows = () => service?.listQueue("meera-support").deliveries ?? [];
+    const told = async () =>
+      (await readLog())
+        .map((entry) => JSON.stringify(entry))
+        .filter((line) => line.includes("sahkarmi_coworker_instructions"));
+    await service.sendMessage({ botId: "meera-support", text: "hello" });
+    await waitFor(() => rows()[0]?.status === "completed");
+    const before = await told();
+    expect(before.length).toBeGreaterThan(0);
+    expect(before.join()).not.toContain("with view_file: it breaks off");
+    await service.updateBot({ botId: "meera-support", model: "antigravity-default" });
+    await service.sendMessage({ botId: "meera-support", text: "hello again" });
+    await waitFor(() => rows()[1]?.status === "completed");
+    expect((await told()).slice(before.length).join()).toContain("with view_file: it breaks off");
+  });
+
   it("the same line after the AI had gone on and answered changes nothing (audit 3a)", async () => {
     const store = new BotStore(join(root, "user-data"), join(root, "home"));
     const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
