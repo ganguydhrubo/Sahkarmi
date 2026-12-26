@@ -1834,6 +1834,37 @@ describe.sequential("AgentService", () => {
     }
   });
 
+  it.each([
+    ["the owner's time is over: open plan steps do not send it on (fault 40)", 2, false],
+    ["another wait is over: open plan steps send it on as before", 1, true],
+  ])("%s", async (_name, minutes, goesOn) => {
+    const page = { url: "https://tab-1.test/picture", busy: false };
+    const plan = {
+      namespace: "sahkarmi",
+      tool: "update_plan",
+      arguments: {
+        steps: [
+          { step: "Press Create", status: "completed" },
+          { step: "Save the picture", status: "in_progress" },
+        ],
+      },
+    };
+    const wait = {
+      namespace: "sahkarmi_browser",
+      tool: "wait",
+      arguments: { tabId: "tab-1", minutes },
+    };
+    toolAnswer = { done: false, seen: "The page is still at work.", limit: true, busy: true };
+    try {
+      const request = "Post the picture. Give it 2 minutes at most.";
+      const after = await askThenAct(plan, click("tab-1"), { "tab-1": [page] }, wait, request);
+      const { deliveries } = after.listQueue("asha-accounts");
+      expect(deliveries.some((one) => one.text.startsWith("[Continue] Your plan"))).toBe(goesOn);
+    } finally {
+      toolAnswer = null;
+    }
+  });
+
   it("a password card is over when the owner signs in on the page or says so (fault 39)", async () => {
     const news = [{ url: "https://tab-2.test/news" }];
     const looks = () => ({ "tab-1": [signIn], "tab-2": news });

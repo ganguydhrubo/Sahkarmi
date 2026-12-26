@@ -9145,6 +9145,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     }
     await this.#turnAssociations.get(turnId)?.catch(() => undefined);
     const startedAt = this.#turnStartedAt.get(botId) ?? null;
+    // It waited as long as the owner allowed and said so: no note of the app sends it on (40).
+    const page = this.#turnPage.get(botId);
+    const limitOver = page?.turnId === turnId && page.limitOver;
     const pageLeft =
       normalizeCompletionStatus(status) === "completed"
         ? await this.#pageAtTurnEnd(botId, turnId).catch(() => null)
@@ -9334,7 +9337,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       });
       this.emit("log", `${botId} ended while its page was still at work; it waits for the result`);
       this.#emitQueue(botId);
-    } else if (delivery && outcome === "completed" && (finalText || wordless) && !repairing) {
+    } else if (
+      delivery &&
+      outcome === "completed" &&
+      (finalText || wordless) &&
+      !repairing &&
+      !limitOver
+    ) {
       await this.#continueIfStopped(
         botId,
         turnId,
