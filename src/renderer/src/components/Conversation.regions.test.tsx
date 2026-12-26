@@ -331,6 +331,8 @@ describe("Conversation header", () => {
       return image;
     });
     expect(still.getAttribute("src")).toBe("data:image/jpeg;base64,c3RpbGw=");
+    // At the page's own size, not the small card picture (fault 34).
+    expect(bridge.browser.preview).toHaveBeenCalledWith("t1", true);
 
     // A second dialog on top, then Esc on it: the page stays hidden under the first one.
     setSecond(true);

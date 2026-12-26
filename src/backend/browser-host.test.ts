@@ -1039,6 +1039,27 @@ describe("the built-in browser", () => {
     return { browser, win, statePath, downloads };
   }
 
+  it("gives a card a small picture and a covered page its own size (fault 34)", async () => {
+    const { browser } = make();
+    const tab = await browser.open("https://example.com/");
+    const picture = (width: number) => ({
+      isEmpty: () => false,
+      getSize: () => ({ width, height: 900 }),
+      resize: (size: { width: number }) => picture(size.width),
+      toJPEG: () => Buffer.from(`${width} wide`),
+    });
+    const view = fake.state.views.at(-1) as unknown as {
+      setVisible: (on: boolean) => void;
+      webContents: { capturePage?: unknown };
+    };
+    view.webContents.capturePage = async () => picture(1900);
+    view.setVisible(true);
+    const seen = (data: string | null) =>
+      Buffer.from(data?.split(",")[1] ?? "", "base64").toString();
+    expect(seen(await browser.preview(tab.id))).toBe("480 wide");
+    expect(seen(await browser.preview(tab.id, true))).toBe("1900 wide");
+  });
+
   const saved = (path: string) => JSON.parse(readFileSync(path, "utf8"));
   const lastView = (): FakeViewT => fake.state.views[fake.state.views.length - 1] as FakeViewT;
   const sessionOf = (partition: string) => fake.state.sessions.get(partition) as FakeSessionT;

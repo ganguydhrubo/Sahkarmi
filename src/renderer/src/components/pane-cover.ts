@@ -37,7 +37,47 @@ function isDrawn(element: Element): boolean {
   );
 }
 
-/** True when anything lies over `area`. A dimming backdrop covers the whole window. */
+/** While it is on, layers the mouse passes through (tooltips) are found by a hit test too. */
+let everyLayer: CSSStyleSheet | undefined;
+function withEveryLayer<T>(look: () => T): T {
+  if (!everyLayer) {
+    everyLayer = new CSSStyleSheet();
+    everyLayer.replaceSync(`:is(${COVERS}) { pointer-events: auto !important; }`);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, everyLayer];
+  }
+  everyLayer.disabled = false;
+  try {
+    return look();
+  } finally {
+    everyLayer.disabled = true;
+  }
+}
+
+/** Where the boxes cross, is `cover` drawn above `area`? Nine points of the crossing are asked. */
+function liesAbove(cover: Element, area: Element, a: DOMRect, b: DOMRect): boolean {
+  if (typeof document.elementsFromPoint !== "function") return true;
+  const left = Math.max(a.left, b.left, 0) + 1;
+  const right = Math.min(a.right, b.right, window.innerWidth) - 1;
+  const top = Math.max(a.top, b.top, 0) + 1;
+  const bottom = Math.min(a.bottom, b.bottom, window.innerHeight) - 1;
+  const look = () => {
+    for (const x of [left, (left + right) / 2, right]) {
+      for (const y of [top, (top + bottom) / 2, bottom]) {
+        for (const element of document.elementsFromPoint(x, y)) {
+          if (cover.contains(element)) return true;
+          if (area.contains(element)) break;
+        }
+      }
+    }
+    return false;
+  };
+  return getComputedStyle(cover).pointerEvents === "none" ? withEveryLayer(look) : look();
+}
+
+/**
+ * True when anything lies over `area`. A dimming backdrop covers the whole window. What lies under
+ * it is no cover: the wide browser lies over the chat with all its menus and lists (fault 34).
+ */
 export function paneCovered(area: Element): boolean {
   const box = area.getBoundingClientRect();
   for (const element of document.querySelectorAll(COVERS)) {
@@ -50,7 +90,8 @@ export function paneCovered(area: Element): boolean {
       cover.left < box.right &&
       cover.right > box.left &&
       cover.top < box.bottom &&
-      cover.bottom > box.top
+      cover.bottom > box.top &&
+      liesAbove(element, area, cover, box)
     ) {
       return true;
     }

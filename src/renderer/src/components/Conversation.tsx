@@ -2615,6 +2615,8 @@ export function Conversation(props: ConversationProps) {
       setCovered(false);
       return;
     }
+    // Wide or narrow, other things lie over the page: look again.
+    browserFullscreen();
     onCleanup(
       watchPaneCover(() => setCovered(browserSurface ? paneCovered(browserSurface) : false)),
     );
@@ -2639,17 +2641,21 @@ export function Conversation(props: ConversationProps) {
     }
     let cancelled = false;
     const tabId = untrack(activeBrowserTab)?.id;
-    // A coworker's step can hold the page for a while: never let the dialog wait for it.
-    const picture = tabId
-      ? Promise.race([
-          Promise.resolve(window.sahkarmi.browser.preview(tabId)).catch(() => null),
-          new Promise<null>((resolve) => setTimeout(() => resolve(null), PANE_STILL_WAIT_MS)),
-        ])
+    // At the page's own size: the small card picture is a blur here (fault 34).
+    const sharp = tabId
+      ? Promise.resolve(window.sahkarmi.browser.preview(tabId, true)).catch(() => null)
       : Promise.resolve(null);
-    void picture.then((image) => {
-      if (cancelled || props.bot?.id !== botId) return;
+    const stale = () => cancelled || props.bot?.id !== botId;
+    // A coworker's step can hold the page for a while: never let the dialog wait for it.
+    const wait = new Promise<null>((resolve) =>
+      setTimeout(() => resolve(null), PANE_STILL_WAIT_MS),
+    );
+    void Promise.race([sharp, wait]).then((image) => {
+      if (stale()) return;
       setPaneStill(image ?? (tabId ? browserPreviews()[tabId] : undefined) ?? null);
       setPaneHidden(true);
+      // Came too late for the dialog: it takes the place of the small one.
+      if (!image) void sharp.then((late) => late && !stale() && setPaneStill(late));
     });
     onCleanup(() => {
       cancelled = true;

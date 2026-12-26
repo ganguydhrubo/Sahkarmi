@@ -316,7 +316,8 @@ const sahkarmiApi: SahkarmiDesktopApi = {
     teachCount: () => ipcRenderer.invoke(IPC_CHANNELS.browserTeachCount),
     declineTakeover: (note, botId) =>
       ipcRenderer.invoke(IPC_CHANNELS.browserDeclineTakeover, note ?? null, botId ?? null),
-    preview: (tabId) => ipcRenderer.invoke(IPC_CHANNELS.browserPreview, tabId),
+    preview: (tabId, fullSize) =>
+      ipcRenderer.invoke(IPC_CHANNELS.browserPreview, tabId, fullSize === true),
     recentlyClosed: (botId) => ipcRenderer.invoke(IPC_CHANNELS.browserRecentlyClosed, botId),
     tidiedSeen: () => ipcRenderer.invoke(IPC_CHANNELS.browserTidiedSeen),
     answerShow: (requestId, shown) =>

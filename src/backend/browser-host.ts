@@ -331,6 +331,8 @@ interface RefTab {
 const PREVIEW_PAINT_MS = 120;
 const PREVIEW_WIDTH = 480;
 const PREVIEW_JPEG_QUALITY = 70;
+/** The picture that stands in for the live page keeps its size: letters must stay sharp. */
+const STILL_JPEG_QUALITY = 90;
 /**
  * A coworker's screenshot: at most this wide, as JPEG. A full-size PNG of a large page took
  * a long encode on the main thread and several MB for the model to read.
@@ -361,10 +363,13 @@ const PREVIEW_PAINT_ATTEMPTS = 12;
 const FIRST_LOAD_WAIT_MS = 15_000;
 
 /** The page's picture, or null while it has not painted yet. */
-async function captureIfPainted(view: WebContentsView): Promise<string | null> {
+async function captureIfPainted(view: WebContentsView, fullSize: boolean): Promise<string | null> {
   try {
     const image = await withTimeout(view.webContents.capturePage(), 5_000, "Preview timed out.");
     if (image.isEmpty()) return null;
+    if (fullSize) {
+      return `data:image/jpeg;base64,${image.toJPEG(STILL_JPEG_QUALITY).toString("base64")}`;
+    }
     // A page card is small. A full-size PNG is encoded on the main thread and blocks the whole app.
     const small =
       image.getSize().width > PREVIEW_WIDTH ? image.resize({ width: PREVIEW_WIDTH }) : image;
@@ -2010,17 +2015,17 @@ export class BrowserHost implements CoworkerBrowser {
    * hidden page is shown for a moment with all but its corner pixel outside the window (nothing
    * covers the app), captured, and hidden again.
    */
-  async preview(tabId: string): Promise<string | null> {
+  async preview(tabId: string, fullSize = false): Promise<string | null> {
     return this.#enqueue(tabId, async (tab) => {
       const view = tab.view;
       // A sleeping tab has no picture, and a page card is no reason to wake it.
       if (!view) return null;
-      if (view.getVisible()) return captureIfPainted(view);
+      if (view.getVisible()) return captureIfPainted(view, fullSize);
       const restore = this.#showOutOfSight(view);
       try {
         for (let attempt = 0; attempt < PREVIEW_PAINT_ATTEMPTS; attempt += 1) {
           await delay(PREVIEW_PAINT_MS);
-          const image = await captureIfPainted(view);
+          const image = await captureIfPainted(view, fullSize);
           if (image) return image;
         }
         return null;
@@ -2888,7 +2893,7 @@ export interface CoworkerBrowser extends BrowserToolTarget {
   handleDynamicTool(params: DynamicToolCallParams): Promise<DynamicToolResult>;
   describeTarget(tabId: string, ref: string | null): { label: string; url: string };
   /** A picture of a page for the owner's page cards; null when it cannot be taken. */
-  preview(tabId: string): Promise<string | null>;
+  preview(tabId: string, fullSize?: boolean): Promise<string | null>;
   destroy(): Promise<void>;
   /** The owner takes over (true) or hands back (false); engines that need it switch modes. */
   setHumanControl?(humanInControl: boolean): Promise<void>;

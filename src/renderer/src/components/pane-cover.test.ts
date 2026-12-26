@@ -28,6 +28,29 @@ describe("what lies over the live browser page", () => {
     expect(paneCovered(page)).toBe(false);
   });
 
+  it("what lies under the wide browser is no cover; a menu above it is one (fault 34)", () => {
+    const page = area();
+    const choice = over();
+    choice.className = "ai-outcome-menu";
+    const inPage = document.createElement("img");
+    page.append(inPage);
+    // Drawn order at every asked point, topmost first.
+    let drawn: Element[] = [inPage, page, choice];
+    const doc = document as { elementsFromPoint?: unknown };
+    doc.elementsFromPoint = () => drawn;
+    try {
+      expect(paneCovered(page)).toBe(false);
+      drawn = [choice, inPage, page];
+      expect(paneCovered(page)).toBe(true);
+      const inMenu = document.createElement("button");
+      over("menu").append(inMenu);
+      drawn = [inMenu, inPage, page, choice];
+      expect(paneCovered(page)).toBe(true);
+    } finally {
+      delete doc.elementsFromPoint;
+    }
+  });
+
   it("an answer that is being written costs no look (R7)", async () => {
     const look = vi.fn();
     const stop = watchPaneCover(look);

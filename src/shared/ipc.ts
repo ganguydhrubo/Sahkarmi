@@ -3093,8 +3093,11 @@ export interface BrowserDesktopApi {
   teachCount?: () => Promise<number | null>;
   /** Says no to every pending "please take over" request; coworkers are told not to continue. */
   declineTakeover: (note?: string | null, botId?: string | null) => Promise<BrowserTakeoverState>;
-  /** A small picture of a tab for the compact browser card; null when it cannot be captured. */
-  preview: (tabId: string) => Promise<string | null>;
+  /**
+   * A small picture of a tab for the compact browser card; null when it cannot be captured.
+   * `fullSize`: at the page's own size, to stand in for the live page under a dialog.
+   */
+  preview: (tabId: string, fullSize?: boolean) => Promise<string | null>;
   /** "Recently closed" tabs of a coworker, newest first (built-in browser). */
   recentlyClosed?: (botId: string | null) => Promise<ClosedBrowserTabs>;
   /** The owner saw the line about tidied tabs. */

@@ -1510,10 +1510,10 @@ function registerIpcHandlers(
       typeof botId === "string" && botId ? botId : null,
     ),
   );
-  handleTrusted(IPC_CHANNELS.browserPreview, (tabId: unknown) =>
+  handleTrusted(IPC_CHANNELS.browserPreview, (tabId: unknown, fullSize: unknown) =>
     browser
-      .preview(requireString(tabId, "tabId"))
-      .then((image) => (image ? previewThumbnail(image) : null))
+      .preview(requireString(tabId, "tabId"), fullSize === true)
+      .then((image) => (image && fullSize !== true ? previewThumbnail(image) : image))
       .catch(() => null),
   );
   handleTrusted(IPC_CHANNELS.secureInputList, () => service.listSecureInputs());
