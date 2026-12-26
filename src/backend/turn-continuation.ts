@@ -163,7 +163,7 @@ export function afterHungStepNote(
   const [, ...rest] = afterBreakNote(task).split("\n");
   const name = step.replace(/\s+/g, " ").slice(0, 80);
   return [
-    `[Continue] The AI service broke off in the middle of your work: the step "${name}" gave no answer for ${minutes} minutes and was stopped.`,
+    `[Continue] The AI service broke off in the middle of your work: the step "${name}" gave no answer for ${minutes} minutes. Sahkarmi stopped it; the owner did not.`,
     ...rest,
     ...(went.length ? [`Already gone out, do not do it again: ${went.join("; ")}.`] : []),
     `The step "${name}" may or may not have gone through. Look at the page or the file first, before you do anything there.`,
