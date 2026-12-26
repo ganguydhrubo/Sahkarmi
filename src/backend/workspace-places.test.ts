@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdir, mkdtemp, rm, utimes, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
@@ -150,4 +150,27 @@ it("puts files sent to a coworker in its workspace, and only its team may open t
   // Its own message's file stays open to it wherever it lies.
   const own = (path: string) => mailbox.partiesOfTransfer(path)?.includes(a.id) ?? false;
   expect(store.crossing(a.id, [forA], "", true, own)).toBeNull();
+});
+
+it("0.42 opened on the same data loses no workspace its folder (37)", async () => {
+  const store = await open();
+  const tea = (await store.createWorkspace("Tea shop")).activeWorkspaceId;
+  const books = (await store.createWorkspace("Books")).activeWorkspaceId;
+  const a = await store.createBot(tea);
+  await store.renameWorkspace(tea, "Coffee shop");
+  await store.deleteWorkspace({ workspaceId: books, moveCoworkersTo: tea });
+  const before = store.sharedRootsOf(a.id);
+  expect(before).toHaveLength(2);
+  // What 0.42 does: it writes bots.json without the part that it does not know.
+  const file = join(root, "data", "bots.json");
+  const forget = async () => {
+    const { walls: _walls, ...rest } = JSON.parse(await readFile(file, "utf8"));
+    await writeFile(file, JSON.stringify(rest));
+  };
+  await forget();
+  expect((await open()).sharedRootsOf(a.id)).toEqual(before);
+  // Without the second copy as well (rc9 kept none): found by the end of the folder's name.
+  await forget();
+  await rm(join(root, "data", "workspace-places.json"));
+  expect((await open()).sharedRootsOf(a.id)[0]).toBe(before[0]);
 });

@@ -1,4 +1,4 @@
-import { statSync } from "node:fs";
+import { readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { insideAny } from "./permission-policy";
 
@@ -29,7 +29,21 @@ export function folderName(name: string, id: string): string {
     .replace(/[^\p{L}\p{N}]+/gu, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 30);
-  return `${plain || "workspace"}-${id.replace(/[^a-z0-9]/gi, "").slice(-6)}`;
+  return `${plain || "workspace"}${idEnd(id)}`;
+}
+
+const idEnd = (id: string) => `-${id.replace(/[^a-z0-9]/gi, "").slice(-6)}`;
+
+/** The folder this workspace has already, under whatever name it had then; the oldest of them. */
+export function standingFolder(appRoot: string, id: string): string | null {
+  const root = join(appRoot, "Workspaces");
+  try {
+    const born = (name: string) => statSync(join(root, name)).birthtimeMs;
+    const own = readdirSync(root).filter((name) => name.endsWith(idEnd(id)));
+    return own.sort((left, right) => born(left) - born(right))[0] ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export function placeAt(appRoot: string, folder: string | null): Place {

@@ -40,6 +40,7 @@ import {
   type PlaceState,
   placeAt,
   placeKeys,
+  standingFolder,
 } from "./workspace-places";
 
 /** A coworker as kept in bots.json; the same shape the renderer sees. */
@@ -171,6 +172,9 @@ const DIR_MODE = 0o700;
 
 export class BotStore {
   readonly #statePath: string;
+  /** The walls once more: 0.42 opened on this data drops them from bots.json. */
+  readonly #wallsPath: string;
+  #wallsKept = "";
   readonly #botsRoot: string;
   readonly #appRoot: string;
   readonly #sharedRoot: string;
@@ -183,6 +187,7 @@ export class BotStore {
     const appRoot = join(homePath, "Sahkarmi");
     this.#appRoot = appRoot;
     this.#statePath = join(userDataPath, "bots.json");
+    this.#wallsPath = join(userDataPath, "workspace-places.json");
     this.#botsRoot = join(appRoot, "Coworkers");
     this.#sharedRoot = join(appRoot, "Shared");
     this.#downloadsRoot = join(appRoot, "Downloads");
@@ -214,7 +219,9 @@ export class BotStore {
     };
     const walls = this.#state.walls;
     for (const { id, name } of this.#state.workspaces) {
-      if (id !== walls.home) walls.places[id] ??= { folder: folderName(name, id) };
+      if (id === walls.home || walls.places[id]) continue;
+      const folder = standingFolder(this.#appRoot, id) ?? folderName(name, id);
+      walls.places[id] = { folder };
     }
     return walls;
   }
@@ -763,19 +770,31 @@ export class BotStore {
       workspaces,
       folders,
       bots,
-      ...(isPlaceState(parsed.walls) ? { walls: parsed.walls } : {}),
+      ...(isPlaceState(parsed.walls) ? { walls: parsed.walls } : await this.#keptWalls()),
     };
+  }
+
+  /** What an older version did meanwhile lies in the one folder for all, so it counts as old. */
+  async #keptWalls(): Promise<{ walls?: PlaceState }> {
+    try {
+      const kept: unknown = JSON.parse(await readFile(this.#wallsPath, "utf8"));
+      return isPlaceState(kept) ? { walls: { ...kept, splitAt: Date.now() } } : {};
+    } catch {
+      return {};
+    }
   }
 
   /** Queues a write of the state as it is now; writes happen one after another. */
   #persist(): Promise<void> {
     const text = `${JSON.stringify(this.#state, null, 2)}\n`;
+    const walls = this.#state.walls ? JSON.stringify(this.#state.walls) : "";
     const write = this.#writeChain
       .catch(() => undefined)
       .then(async () => {
-        const temporaryPath = `${this.#statePath}.${process.pid}.${randomUUID()}.tmp`;
-        await writeFile(temporaryPath, text, { encoding: "utf8", mode: 0o600 });
-        await renameWithRetry(temporaryPath, this.#statePath);
+        await replaceFile(this.#statePath, text);
+        if (!walls || walls === this.#wallsKept) return;
+        await replaceFile(this.#wallsPath, walls);
+        this.#wallsKept = walls;
       });
     this.#writeChain = write;
     return write;
@@ -858,6 +877,12 @@ async function renameWithRetry(source: string, target: string): Promise<void> {
       await new Promise((resolve) => setTimeout(resolve, 50 * (attempt + 1)));
     }
   }
+}
+
+async function replaceFile(path: string, text: string): Promise<void> {
+  const temporaryPath = `${path}.${process.pid}.${randomUUID()}.tmp`;
+  await writeFile(temporaryPath, text, { encoding: "utf8", mode: 0o600 });
+  await renameWithRetry(temporaryPath, path);
 }
 
 function isPlaceState(value: unknown): value is PlaceState {
