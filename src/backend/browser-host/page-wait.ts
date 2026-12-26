@@ -23,6 +23,8 @@ export interface PageWaitResult {
   /** The page still shows that it is at work. */
   busy: boolean;
   files?: string[];
+  /** The time was over, nothing else ended it. */
+  limit?: true;
 }
 
 export const MAX_WAIT_MINUTES = 15;
@@ -59,6 +61,9 @@ export function waitMinutes(value: unknown): number {
   return Math.min(MAX_WAIT_MINUTES, Math.max(0.05, minutes));
 }
 
+/** A bar whose number stands still this long shows a state, no work. */
+const BAR_STILL_MS = 60_000;
+
 /** A visible mark that the page is at work: aria-busy, a progress bar, a "stop generating" button. */
 export const BUSY_SOURCE = `(() => {
   const shown = (node) => {
@@ -67,7 +72,16 @@ export const BUSY_SOURCE = `(() => {
     return box.width > 1 && box.height > 1 && style.visibility !== 'hidden' && style.display !== 'none';
   };
   const marks = '[aria-busy="true"], [role="progressbar"]:not([aria-valuenow="100"]), progress:not([value="100"])';
-  if ([...document.querySelectorAll(marks)].some(shown)) return true;
+  // A bar that shows a number is at work only while the number changes ("profile 35 % complete").
+  const bars = globalThis.sahkarmiBars ??= new WeakMap();
+  const moves = (node) => {
+    const value = node.getAttribute('aria-valuenow') ?? node.getAttribute('value');
+    if (value === null || node.getAttribute('aria-busy') === 'true') return true;
+    const before = bars.get(node);
+    if (!before || before.value !== value) bars.set(node, { value, at: Date.now() });
+    return !before || before.value !== value || Date.now() - before.at < ${BAR_STILL_MS};
+  };
+  if ([...document.querySelectorAll(marks)].some((node) => shown(node) && moves(node))) return true;
   const stop = /stop.?(generating|streaming|response|answering|creating)|stop-button|cancel (generation|upload|export)/i;
   if ([...document.querySelectorAll('button, [role="button"]')].some((node) =>
     stop.test([node.getAttribute('aria-label') || '', node.getAttribute('data-testid') || '',
@@ -143,6 +157,7 @@ export async function waitOnPage(
   const began = eyes.now();
   let busy = false;
   let calm = 0;
+  let first = true;
   const end = (done: boolean, seen: string): PageWaitResult => {
     const { files } = eyes.downloads();
     return {
@@ -161,20 +176,64 @@ export async function waitOnPage(
     const { running, files } = eyes.downloads();
     if (look?.badElement) return end(false, `"${wait.element}" is not a CSS selector.`);
     if (look) busy = look.busy || running > 0;
-    if (look?.text) return end(true, `The page shows "${wait.text}".`);
-    if (look?.gone && !eyes.loading()) return end(true, `"${wait.gone}" is gone from the page.`);
-    if (look?.element) return end(true, `"${wait.element}" is on the page.`);
+    const start = first
+      ? " It was so when the wait began: look whether this is the new result, or wait for something else."
+      : "";
+    if (look) first = false;
+    if (look?.text) return end(true, `The page shows "${wait.text}".${start}`);
+    if (look?.gone && !eyes.loading()) {
+      return end(true, `"${wait.gone}" is ${start ? "not on" : "gone from"} the page.${start}`);
+    }
+    if (look?.element) return end(true, `"${wait.element}" is on the page.${start}`);
     if (wait.download && running === 0 && files.length > 0) {
       return end(true, "The download is finished.");
     }
     calm = look && !busy && !eyes.loading() ? calm + 1 : 0;
     if (!named && calm >= CALM_LOOKS) return end(true, "The page no longer shows that it is busy.");
     if (eyes.now() - began >= limitMs) {
-      return end(
-        false,
-        busy ? "The page is still at work." : "What you waited for did not come; the page is calm.",
-      );
+      const seen = busy
+        ? "The page is still at work."
+        : "What you waited for did not come; the page is calm.";
+      return { ...end(false, seen), limit: true };
     }
     await eyes.pause(Math.min(LOOK_MS, Math.max(1, limitMs - (eyes.now() - began))));
+  }
+}
+
+/** The same wait called again this soon goes on; later it is a new one. */
+const PIECES_APART_MS = 120_000;
+
+/**
+ * An AI over HTTP waits in short pieces (a silent call is given up after a minute). The end of a
+ * piece is not the end of the wait: the AI is told to go on until the time it asked for is over.
+ */
+export class WaitPieces {
+  readonly #open = new Map<string, { what: string; began: number; ended: number }>();
+
+  /** What to tell instead of `answer`, or null when it stands: a result, or the time is over. */
+  tell(
+    botId: string,
+    args: Record<string, unknown>,
+    askedMinutes: number,
+    answer: string,
+    now: number,
+  ): string | null {
+    const before = this.#open.get(botId);
+    this.#open.delete(botId);
+    let seen: unknown = null;
+    try {
+      seen = JSON.parse(answer);
+    } catch {
+      // An answer in words stands as it is.
+    }
+    if (!isRecord(seen) || seen.done !== false || seen.limit !== true) return null;
+    const what = JSON.stringify([args.tabId, args.text, args.gone, args.element, args.download]);
+    const goesOn = before?.what === what && now - before.ended < PIECES_APART_MS;
+    const began = goesOn ? before.began : now - (Number(seen.waitedSeconds) || 0) * 1_000;
+    const minutes = (now - began) / 60_000;
+    if (minutes >= askedMinutes) return null;
+    this.#open.set(botId, { what, began, ended: now });
+    const text = `Not there yet: ${minutes.toFixed(1)} of ${askedMinutes} minutes have passed. The wait is not over. Call wait again now with the same arguments.`;
+    return JSON.stringify({ ...seen, seen: text });
   }
 }

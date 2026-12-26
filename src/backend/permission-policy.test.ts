@@ -667,6 +667,77 @@ describe("How much should coworkers ask? (A11 G2 layer 1)", () => {
     }
   });
 
+  it("Least: wiping a folder asks outside the coworker's own ones, never inside them (C11)", () => {
+    const own = ["C:\\Work\\Asha", "C:\\Work\\Shared"];
+    const says = (command: string) => {
+      const { category, paths, action } = classifyClaudeTool("Bash", { command });
+      const asked = { ...request(category, paths), action, detail: command };
+      return decide(least(), asked, own).effective;
+    };
+    for (const command of [
+      "del /f /s /q C:\\Users\\me\\Pictures",
+      "rd /q /s C:\\Users\\me\\Pictures",
+      'ri -r "C:\\Users\\me\\My Papers"',
+      "ri -Force -r $HOME\\Documents",
+      "Format-Volume -DriveLetter D",
+      "Clear-Disk -Number 1 -RemoveData",
+      "robocopy C:\\Work\\Asha\\empty C:\\Users\\me\\Documents /MIR",
+      "git -C C:\\Code\\shop clean -fdx",
+      "cd C:\\Code\\shop && git clean -fdx",
+      "cd C:\\Users\\me; del /q /s *.txt",
+    ]) {
+      expect(says(command), command).toBe("ask");
+    }
+    for (const command of [
+      "del /f /s /q C:\\Work\\Asha\\old",
+      "rd /q /s build",
+      "ri -r C:\\Work\\Shared\\draft",
+      "git clean -fdx",
+      "cd C:\\Work\\Asha\\site && git clean -fd",
+      "robocopy C:\\Users\\me\\Documents C:\\Work\\Asha\\copy /MIR",
+      "robocopy C:\\Work\\Asha C:\\Users\\me\\Documents /E",
+      "git clean -n",
+      "git -C C:\\Code\\shop status",
+      "ri C:\\Users\\me\\report-r.txt",
+    ]) {
+      expect(says(command), command).toBe("allow");
+    }
+  });
+
+  it("commands that write to a server, by their short switches too (C12)", () => {
+    for (const command of [
+      `curl -d'{"a":1}' https://api.shop.example/orders`,
+      "curl -d@order.json https://api.shop.example/orders",
+      "curl -sSd @order.json https://api.shop.example/orders",
+      "curl -F file=@a.png https://api.shop.example/up",
+      "gh repo delete me/shop --yes",
+      "gh api -X POST repos/me/x/issues",
+      "gh api repos/me/x/issues -f title=a",
+      "gh workflow run deploy.yml",
+      "aws s3 rm s3://b --recursive",
+      "aws s3 sync . s3://b --delete",
+      "scp a.txt me@host:/srv/",
+      "rsync -a site/ web.example:/srv && echo ok",
+    ]) {
+      expect(classifyCommand(command), command).toMatch(/business_actions|publication/);
+    }
+    for (const command of [
+      "curl -fsSL https://example.com/a.sh -o a.sh",
+      "curl -f https://example.com/a",
+      "curl -D head.txt https://example.com/a",
+      "curl -G -d q=tea https://example.com/search",
+      "gh api repos/me/x/issues",
+      "gh api -X GET search/issues -f q=bug",
+      "gh api graphql -f query='query { viewer { login } }'",
+      "gh repo view me/shop",
+      "aws s3 cp s3://b/a.csv a.csv",
+      "scp me@host:/srv/a.txt a.txt",
+      "scp me@host:/srv/a.txt C:\\Work\\a.txt",
+    ]) {
+      expect(classifyCommand(command), command).not.toMatch(/business_actions|publication/);
+    }
+  });
+
   it("More protection: each switch asks for its own kind and nothing else, and all start off", () => {
     const shell = (action: string) => ({ ...request("shell"), action });
     const outside = { ...shell("node build.js"), taint: { source: "a web page" } };

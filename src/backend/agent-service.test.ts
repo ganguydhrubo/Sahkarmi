@@ -1814,6 +1814,78 @@ describe.sequential("AgentService", () => {
     expect(after.getTakeover().requests).toHaveLength(1);
   });
 
+  it("a message about something else: the half-done page is let be, then asked again (C6)", async () => {
+    const ask = {
+      namespace: "sahkarmi",
+      tool: "request_browser_takeover",
+      arguments: { reason: "Sign in to the shop", kind: "sign_in" },
+    };
+    const looks = { "tab-1": [signIn], "tab-2": [{ url: "https://tab-2.test/news" }] };
+    const after = await askThenAct(ask, click("tab-2"), looks);
+    const [first] = after.getTakeover().requests;
+    expect(first).toMatchObject({ tabId: "tab-1", kind: "sign_in" });
+    const file = process.env.SAHKARMI_FAKE_TOOL_CALL_FILE ?? "";
+    const act = { namespace: "sahkarmi_browser", tool: "act", arguments: click("tab-1") };
+    await writeFile(file, JSON.stringify([act]));
+    await after.sendMessage({ botId: "asha-accounts", text: "What is the time in Tokyo?" });
+    expect(after.getTakeover().requests).toEqual([]);
+    await eventually(async () =>
+      JSON.stringify(await codexTraffic()).includes("half done. Do not act on it"),
+    );
+    await eventually(() => after.getTakeover().requests.length === 1);
+    const [again] = after.getTakeover().requests;
+    expect(again).toMatchObject({ tabId: "tab-1", reason: "Sign in to the shop", kind: "sign_in" });
+    expect(again?.id).not.toBe(first?.id);
+    // Done by the owner: the same message now lets it go on, and nothing opens again.
+    looks["tab-1"] = [{ url: "https://tab-1.test/home" }] as never;
+    await after.sendMessage({ botId: "asha-accounts", text: "hoye geche" });
+    await eventually(
+      () => after.listQueue("asha-accounts").deliveries.at(-1)?.status === "completed",
+    );
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(after.getTakeover().requests).toEqual([]);
+  });
+
+  it("a turn that ends, however it ends, ends its waits (C4)", async () => {
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Done.";
+    const { store, mailbox } = openStores();
+    const stopped: string[] = [];
+    const browser = {
+      ...quietBrowser(),
+      stopWaits: (botId: string) => stopped.push(botId),
+    } as unknown as BrowserHost;
+    service = new AgentService(store, mailbox, browser);
+    await service.initialize();
+    await service.sendMessage({ botId: "asha-accounts", text: "Make the picture" });
+    await eventually(() => stopped.includes("asha-accounts"));
+  });
+
+  it("a message sent again takes its files along, for that coworker only (C13)", async () => {
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, quietBrowser());
+    await service.initialize();
+    const bytes = new TextEncoder().encode("a,b");
+    const [draft] = await service.prepareImportedAttachments(
+      [],
+      [{ name: "sales.csv", mimeType: "text/csv", bytes }],
+    );
+    const sent = await service.sendMessage({
+      botId: "asha-accounts",
+      text: "Sum this up",
+      attachmentDraftIds: [draft.id],
+    });
+    const again = { text: "Sum this up", filesOf: sent.messageId };
+    await service.sendMessage({ botId: "asha-accounts", ...again });
+    await service.sendMessage({ botId: "vikram-sales", ...again });
+    const files = (botId: string) =>
+      service
+        ?.listQueue(botId)
+        .deliveries.at(-1)
+        ?.attachments.map((one) => one.name);
+    expect(files("asha-accounts")).toEqual(["sales.csv"]);
+    expect(files("vikram-sales")).toEqual([]);
+  });
+
   it("a reason outside the list is not handed over (3q)", async () => {
     process.env.SAHKARMI_FAKE_TOOL_CALL = JSON.stringify({
       namespace: "sahkarmi",

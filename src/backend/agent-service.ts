@@ -189,7 +189,7 @@ import {
   SAHKARMI_BROWSER_NAMESPACE,
   wasNotDone,
 } from "./browser-host";
-import { waitMinutes } from "./browser-host/page-wait";
+import { WaitPieces, waitMinutes } from "./browser-host/page-wait";
 import { browserPageDesk } from "./browser-page-desk";
 import { CHANGED_LIMITS_NOTE, ChangedLimits, claimsOldLimit } from "./changed-limits";
 import { ClaudeAgentClient, type ClaudePlanLimit } from "./claude-client";
@@ -2518,13 +2518,55 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
    */
   #messageAnswersHelp(botId: string, deliveryId: string): void {
     if (!this.#takeover.requests.some((request) => request.botId === botId)) return;
-    const reasons = this.#endTakeover(botId).map((request) => request.reason);
+    const hints = new Map(this.#helpHints);
+    const ended = this.#endTakeover(botId);
+    const reasons = ended.map((request) => request.reason);
+    const open = ended.find((request) => request.tabId);
+    if (open) this.#heldHelp.set(botId, { request: open, ...hints.get(open.id) });
     if (this.#answersHelp.size >= MAX_REMEMBERED_FALLBACKS) this.#answersHelp.clear();
     this.#answersHelp.set(
       deliveryId,
-      `[Browser handed back] You had asked the owner for help in the browser (${reasons.join("; ")}) and they wrote this message meanwhile. If it means the step is done, take a fresh snapshot and go on from where you stopped; if the page still needs them, say in one line what is missing and ask for the takeover again. If the message is about something else, do that. Never ask them to press a button.`,
+      `[Browser handed back] You had asked the owner for help in the browser (${reasons.join("; ")}) and they wrote this message meanwhile. If it means the step is done, take a fresh snapshot and go on from where you stopped; if the page still needs them, say in one line what is missing and ask for the takeover again. If the message is about something else, do that, leave that page as it is and ask for the takeover again before you end, when the step is still open. Never ask them to press a button.`,
     );
     void this.#notifyRefusedCoworkers(new Set([botId]));
+  }
+
+  /** Help the owner's message ended: it opens again when the page still needs them (C6). */
+  readonly #heldHelp = new Map<
+    string,
+    { request: BrowserTakeoverRequest; url?: string; hint?: HelpHint }
+  >();
+
+  /** The page itself shows that the step is only half done: a password, a check, a sign-in. */
+  async #stillNeedsOwner(tabId: string | undefined): Promise<boolean> {
+    const page = await this.#lookForHelp(tabId);
+    return page !== null && Boolean(page.secret || page.captcha || isSignInStep(page.url));
+  }
+
+  /** Why the coworker may not act on that half-done page meanwhile; opening another one is free. */
+  async #heldRefusal(botId: string, params: DynamicToolCallParams): Promise<string | null> {
+    const tabId = this.#heldHelp.get(botId)?.request.tabId;
+    const args = isRecord(params.arguments) ? params.arguments : {};
+    if (!tabId || getString(args, "tabId") !== tabId) return null;
+    if (params.tool !== "act" && params.tool !== "close_tab") return null;
+    if (!(await this.#stillNeedsOwner(tabId))) return null;
+    return "This page still shows the step that only the owner can do, half done. Do not act on it or close it. Do what the owner asked in another tab, or say in one line what is missing here; the app asks the owner again by itself.";
+  }
+
+  /** At the end of the turn: true when the request was opened again. */
+  async #reopenHelp(botId: string): Promise<boolean> {
+    const held = this.#heldHelp.get(botId);
+    this.#heldHelp.delete(botId);
+    if (!held?.request.tabId || this.#waitsForHelp(botId)) return false;
+    if (!(await this.#stillNeedsOwner(held.request.tabId))) return false;
+    const { request, hint, url = "" } = held;
+    this.#openHelp(botId, request.tabId, request.reason, {
+      ...(isHelpKind(request.kind) ? { kind: request.kind } : {}),
+      waitFor: hint?.waitFor,
+      url,
+      byApp: true,
+    });
+    return true;
   }
 
   #withHelpNote(deliveryId: string, text: string): string {
@@ -2835,7 +2877,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const { kind, url } = more;
     const waitFor = helpWaitFor(more.waitFor);
     const known = kind ? this.#helpMemory.knownSignal(url, kind) : null;
-    this.#helpHints.set(id, { url, hint: { ...(waitFor ? { waitFor } : {}), known } });
+    this.#helpHints.set(id, {
+      url,
+      hint: { ...(waitFor ? { waitFor } : {}), ...(kind ? { kind } : {}), known },
+    });
     if (kind) void this.#helpMemory.asked(url, kind);
     this.#takeover = {
       ...this.#takeover,
@@ -2865,6 +2910,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   async #pageAtTurnEnd(botId: string, turnId: string): Promise<"help" | "busy" | null> {
     const used = this.#turnPage.get(botId);
     this.#turnPage.delete(botId);
+    if (await this.#reopenHelp(botId)) return "help";
     if (used?.turnId !== turnId || this.#waitsForHelp(botId)) return null;
     const delivery = this.#mailbox.findDeliveryByTurn(turnId)?.delivery;
     if (delivery?.sender.kind !== "user") return null;
@@ -3878,6 +3924,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       recipientBotIds: [botId],
       text: input.text,
       draftIds: input.attachmentDraftIds ?? [],
+      sourcePaths: input.filesOf ? this.#mailbox.filesOf(input.filesOf, botId) : [],
       replyToMessageId: input.replyToMessageId ?? null,
     });
     const queuedId = receipt.deliveries[0]?.id;
@@ -6143,18 +6190,25 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     // may give a silent call up after a minute, so they wait in short pieces.
     this.#noteProgress(botId);
     const patient = provider === "claude" || provider === "codex";
-    const minutes = patient ? waitMinutes(args.minutes) : Math.min(0.75, waitMinutes(args.minutes));
+    const asked = waitMinutes(args.minutes);
+    const minutes = patient ? asked : Math.min(0.75, asked);
     const alive = setInterval(() => this.#noteProgress(botId), 15_000);
     alive.unref?.();
     this.#waitingOnPage.add(botId);
     this.#drainWaitingForSlot();
     try {
-      return await this.#browser.handleDynamicTool({ ...params, arguments: { ...args, minutes } });
+      const wait = { ...params, arguments: { ...args, minutes } };
+      const result = await this.#browser.handleDynamicTool(wait);
+      if (minutes >= asked || !result.success) return result;
+      const told = this.#waitPieces.tell(botId, args, asked, toolText(result).text, Date.now());
+      return told ? toolAnswer(true, told) : result;
     } finally {
       clearInterval(alive);
       this.#waitingOnPage.delete(botId);
     }
   }
+
+  readonly #waitPieces = new WaitPieces();
 
   /** One `item/tool/call`, routed by its namespace. */
   async #answerToolCall(
@@ -6187,7 +6241,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         const usedTab = getString(toolArgs, "tabId");
         if (usedTab) this.#lastBrowserTab.set(botId, usedTab);
         const refusal =
-          this.#takeoverRefusal(params) ?? (await this.#checkBrowserTool(provider, owned));
+          this.#takeoverRefusal(params) ??
+          (await this.#heldRefusal(botId, params)) ??
+          (await this.#checkBrowserTool(provider, owned));
         if (refusal) return toolAnswer(false, refusal);
         if (BROWSER_READ_TOOLS.has(params.tool)) {
           this.#markTaint(botId, webSource(this.#browserTabUrl(params)));
@@ -8896,6 +8952,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         : null;
     const compact = this.#reserveContextCompaction(botId, threadId);
     this.#helpers.stop(botId);
+    // However the turn ended (the AI broke off, too): nobody is left to hear what its wait saw.
+    this.#browser.stopWaits?.(botId);
     this.#browser.endControl(threadId, turnId);
     const snapshot = this.#ensureSnapshot(botId, threadId);
     snapshot.activeTurnId = null;

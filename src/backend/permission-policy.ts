@@ -108,7 +108,41 @@ export interface PermissionDecision {
 /** The effective decision for one request. Pure: the caller consumes grants it returns. */
 /** Commands that wipe, format or change the system: asked even in Least (A11 G2 layer 1). */
 const DANGEROUS_COMMAND =
-  /\b(?:format\s+[a-z]:|diskpart|cipher\s+\/w|bcdedit|reg\s+delete|vssadmin\s+delete|Set-MpPreference|Disable-WindowsOptionalFeature)|\b(?:rmdir|rd)\s+\/s\b|\bdel\s+\/[sq]\b|\brm\s+(?:-\S+\s+)*(?:-[a-z]*r[a-z]*|--recursive)\s+(?:-\S+\s+)*["']?(?:\/|~|[a-z]:|\$|%|\.\.|\*|\.\/?(?:["'\s]|$))|\bfind\s+["']?(?:\/|~|[a-z]:|\$|\.\.)[^\n]*-delete\b|\b(?:Remove-Item|ri|rm|del|rd|rmdir)\b[^\n]*-Rec(?:urse)?\b|\b(?:curl|wget|iwr|Invoke-WebRequest)\b[^\n|]*\|\s*(?:sh|bash|iex|Invoke-Expression)\b/i;
+  /\b(?:format\s+[a-z]:|Format-Volume|Clear-Disk|Initialize-Disk|Remove-Partition|diskpart|cipher\s+\/w|bcdedit|reg\s+delete|vssadmin\s+delete|Set-MpPreference|Disable-WindowsOptionalFeature)|\b(?:rmdir|rd)\s+\/s\b|\bdel\s+\/[sq]\b|\brm\s+(?:-\S+\s+)*(?:-[a-z]*r[a-z]*|--recursive)\s+(?:-\S+\s+)*["']?(?:\/|~|[a-z]:|\$|%|\.\.|\*|\.\/?(?:["'\s]|$))|\bfind\s+["']?(?:\/|~|[a-z]:|\$|\.\.)[^\n]*-delete\b|\b(?:Remove-Item|ri|rm|del|rd|rmdir)\b[^\n]*-Rec(?:urse)?\b|\b(?:curl|wget|iwr|Invoke-WebRequest)\b[^\n|]*\|\s*(?:sh|bash|iex|Invoke-Expression)\b/i;
+
+/** Other ways to delete a whole folder: the switches in any order, a mirror copy, a git clean. */
+const WIPES_FOLDER =
+  /^\s*(?:&\s*)?(?:(?:del|erase)\b(?=.*\s\/s\b)|(?:rd|rmdir)\b(?=.*\s\/s\b)|(?:Remove-Item|ri|rm|del|erase|rd|rmdir)\b(?=.*\s-r)|robocopy(?:\.exe)?\b(?=.*\s\/(?:mir|purge)\b)|git\b(?=.*\sclean\b)(?=.*\s-(?:\w*f|-force)))/i;
+
+/**
+ * Such a command that reaches a place the coworker does not own. Inside its own folders it goes
+ * on without a question, as `rm -rf node_modules` always did.
+ */
+function wipesElsewhere(command: string, roots: string[]): boolean {
+  let away = false;
+  for (const part of command.split(/&&|\|\||[;\n|&]/)) {
+    const words = (part.match(/"[^"]*"|'[^']*'|\S+/g) ?? []).map((word) =>
+      word.replace(/^["']|["']$/g, ""),
+    );
+    const places = words
+      .slice(1)
+      .filter((word) => /^(?:[a-z]:|~|\$|%|\.\.|\\\\|\/.*\/)/i.test(word));
+    const elsewhere = (path: string) =>
+      !/^(?:[a-z]:[\\/]|\/)/i.test(path) || !insideAny(path, roots);
+    // From here on a name without a folder means that folder.
+    if (/^(?:cd|chdir|pushd|Set-Location|sl)$/i.test(words[0] ?? "")) {
+      if (places.length > 0) away = places.some(elsewhere);
+      continue;
+    }
+    if (!WIPES_FOLDER.test(part)) continue;
+    // Robocopy deletes only in the second folder.
+    const copy = /^robocopy/i.test(words[0] ?? "");
+    const hit = copy ? words.slice(2, 3) : places;
+    const full = copy ? hit.filter((word) => places.includes(word)) : hit;
+    if (full.some(elsewhere) || (away && full.length === 0)) return true;
+  }
+  return false;
+}
 
 /** The computer's own folders, on Windows, Mac and Linux. */
 const SYSTEM_PATH =
@@ -181,7 +215,8 @@ export function decide(
     // `action` is cut short for the card: the whole command is looked at.
     if (
       (request.category === "shell" || request.category === "file_delete") &&
-      DANGEROUS_COMMAND.test(`${request.action}\n${request.detail ?? ""}`)
+      (DANGEROUS_COMMAND.test(`${request.action}\n${request.detail ?? ""}`) ||
+        wipesElsewhere(request.detail || request.action, workspaceRoots))
     ) {
       return {
         effective: "ask",

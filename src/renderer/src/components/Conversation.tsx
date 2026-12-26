@@ -2960,7 +2960,8 @@ export function Conversation(props: ConversationProps) {
     ),
   );
 
-  async function submitMessage(override?: string) {
+  /** `again`: the earlier message this one repeats; its files go with it. */
+  async function submitMessage(override?: string, again?: BotMessage) {
     const botId = props.bot?.id;
     if (!botId || submitting() || onboardingModelRequired()) return;
     const draft = currentDraft();
@@ -3000,6 +3001,7 @@ export function Conversation(props: ConversationProps) {
         {
           start: override === undefined ? startKind() : "suggestion",
           mode: modeOfModel(settingsModel(), props.agentStatus, props.modelOptions) ?? undefined,
+          ...(again?.attachments?.length ? { filesOf: again.id } : {}),
         },
       );
     } catch (error) {
@@ -3726,7 +3728,7 @@ export function Conversation(props: ConversationProps) {
                                 // One button for one fault: the note below has it (A18).
                                 BROKEN_OFF.has(message.status ?? "") && failureBelow(message.id)
                                   ? undefined
-                                  : (body) => void submitMessage(body)
+                                  : (body) => void submitMessage(body, message)
                               }
                               // Looked up only for a fault: a long chat must stay quick.
                               faultBelow={
@@ -3756,7 +3758,9 @@ export function Conversation(props: ConversationProps) {
                                 void props
                                   .onSwitchAi?.(botId, offer.provider)
                                   .then(() =>
-                                    last ? submitMessage(wayOn(message, last.body)) : undefined,
+                                    last
+                                      ? submitMessage(wayOn(message, last.body), last)
+                                      : undefined,
                                   )
                                   .catch(() => undefined);
                               }}
@@ -3766,7 +3770,8 @@ export function Conversation(props: ConversationProps) {
                                   const last = props.messages.findLast(
                                     (item) => item.author === "you" && item.body.trim(),
                                   );
-                                  if (last) void submitMessage(wayOn(message, last.body));
+                                  const again = message.resume ? undefined : last;
+                                  if (last) void submitMessage(wayOn(message, last.body), again);
                                   return;
                                 }
                                 setFixOpened((ids) => new Set(ids).add(message.id));

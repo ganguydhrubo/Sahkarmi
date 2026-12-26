@@ -2538,6 +2538,8 @@ export interface SendMessageInput {
   botId: string;
   text: string;
   attachmentDraftIds?: string[];
+  /** Sent again: the files of this earlier message go with it. */
+  filesOf?: string;
   replyToMessageId?: string | null;
   steer?: boolean;
   understandFirst?: boolean;

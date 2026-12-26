@@ -24,7 +24,8 @@ describe("when the owner's help is done", () => {
 
   it("no look while a field waits, a check is unsolved or the sign-in stands (3q)", () => {
     const watch = new OwnerHelpWatch("https://site.test/upload", 0);
-    expect(watch.done(page({ waits: true }), 90_000)).toBeNull();
+    expect(watch.done(page({ waits: true }), 15_000)).toBeNull();
+    expect(watch.done(page({ waits: true, captcha: true }), 90_000)).toBeNull();
     expect(watch.done(page({ captcha: true }), 90_000)).toBeNull();
     expect(watch.done(page({ secret: true }), 90_000)).toBeNull();
   });
@@ -119,11 +120,36 @@ describe("when the owner's help is done", () => {
     expect(watch.done(page({ url: login, secret: true }), 1_000)).toBeNull();
     watch.input(true, 2_000);
     const step = "https://site.test/step2";
-    expect(watch.done(page({ url: step, waits: true }), 90_000)).toBeNull();
+    expect(watch.done(page({ url: step, waits: true }), 21_000)).toBeNull();
+    // Whether that field is the owner's cannot be told: one look, and it is not called done.
+    expect(watch.done(page({ url: step, waits: true }), 90_000)).toBe("look");
+    expect(watch.seen).toBe(false);
     expect(watch.done(page({ url: step, waits: true, shown: false }), 120_000)).toBeNull();
     watch.input(true, 130_000);
     expect(watch.done(page({ url: home }), 131_000)).toBeNull();
     expect(watch.done(page({ url: home }), 139_000)).toBe("done");
+  });
+
+  it.each(["payment", "kept_for_owner", "owner_choice"])(
+    "%s: another page is no proof, only the thing asked for is (C1)",
+    (kind) => {
+      const pay = "https://shop.test/pay";
+      const watch = new OwnerHelpWatch("https://shop.test/checkout", 0, null, null, kind);
+      watch.input(false, 1_000);
+      expect(watch.done(page({ url: pay, met: false }), 15_000)).toBeNull();
+      expect(watch.done(page({ url: pay, met: false }), 22_000)).toBe("look");
+      expect(watch.done(page({ url: pay, met: true }), 40_000)).toBe("done");
+    },
+  );
+
+  it("the thing asked for ends it although the next page has the cursor in a field (C3)", () => {
+    const watch = new OwnerHelpWatch(login, 0, page({ url: login, met: false }));
+    watch.input(true, 1_000);
+    const next = page({ url: home, waits: true, met: true });
+    watch.done(next, 2_000);
+    expect(watch.seen).toBe(true);
+    expect(watch.done(next, 5_000)).toBe("done");
+    expect(watch.done(page({ url: home, met: true, secret: true }), 60_000)).toBeNull();
   });
 
   it("left with the step over is done, not only left", () => {

@@ -11,7 +11,7 @@ import { BUSY_SOURCE } from "./browser-host/page-wait";
  * on" button stays.
  *
  * Never done while a password or code field is on the page, while a field waits for the owner's
- * keys, on an address that is still a sign-in step, while the page loads, or shortly after a key
+ * keys (unless the thing asked for is there), on an address that is still a sign-in step, while the page loads, or shortly after a key
  * was pressed.
  */
 /** What the coworker waits for, said so that the app can check it. */
@@ -26,7 +26,12 @@ export interface HelpHint {
   waitFor?: HelpWaitFor;
   /** The signal that ended this kind of help on this site before. */
   known?: string | null;
+  /** What kind of help it is. */
+  kind?: string;
 }
+
+/** Another page is no proof here: a payment page with a QR code to scan is one too. */
+const ONLY_WHEN_MET = new Set(["payment", "kept_for_owner", "owner_choice"]);
 
 /** The coworker's own words for it, checked field by field. */
 export function helpWaitFor(value: unknown): HelpWaitFor | undefined {
@@ -114,16 +119,24 @@ export class OwnerHelpWatch {
   #sawDialog = false;
   #sawUnmet = false;
   readonly #known: string | null;
+  readonly #onlyMet: boolean;
   /** What showed that the step is over; null while nothing does. */
   signal: HelpSignal | null = null;
   /** The step is over as far as the page shows, whether or not the quiet wait has passed. */
   seen = false;
 
-  constructor(url: string, now: number, before?: HelpPage | null, known: string | null = null) {
+  constructor(
+    url: string,
+    now: number,
+    before?: HelpPage | null,
+    known: string | null = null,
+    kind?: string,
+  ) {
     this.#from = pageOf(before?.url || url);
     this.#page = pageOf(url);
     this.#lastInput = now;
     this.#known = known;
+    this.#onlyMet = kind !== undefined && ONLY_WHEN_MET.has(kind);
     if (before) this.#remember(before);
   }
 
@@ -136,6 +149,7 @@ export class OwnerHelpWatch {
 
   #signalOf(page: HelpPage): HelpSignal | null {
     if (this.#sawUnmet && page.met) return "met";
+    if (this.#onlyMet) return null;
     if (pageOf(page.url) !== this.#from) return "moved";
     if (this.#sawSecret && !page.secret) return "secret";
     if (this.#sawCaptcha && !page.captcha) return "captcha";
@@ -163,8 +177,14 @@ export class OwnerHelpWatch {
     if (this.signal) this.#signalAt ??= now;
     else this.#signalAt = null;
     this.seen = false;
-    if (page.secret || page.waits || page.loading) return null;
+    if (page.secret || page.loading) return null;
     const quiet = now - this.#lastInput;
+    // A field with the cursor may only be the next page's own: it holds back all but the thing
+    // asked for, and after a while the coworker looks once.
+    if (page.waits && this.signal !== "met") {
+      const unsure = page.shown && !page.captcha && !isSignInStep(page.url);
+      return unsure && quiet >= QUIET_LOOK_MS ? "look" : null;
+    }
     // A solved check or the thing asked for ends the step on whatever address it stood.
     const own = this.signal === "met" || this.signal === "captcha";
     const blocked = Boolean(page.captcha) && this.signal !== "met";

@@ -17,7 +17,11 @@ const OUTSIDE_CATEGORIES = new Set<PermissionCategory>([
 
 /** A command that writes to a server. */
 const OUTSIDE_COMMAND =
-  /\bgit\s+push\b|\bcurl\b[^\n|;]*(?:(?:-X|--request)[\s=]*["']?(?:POST|PUT|PATCH|DELETE)|\s--data\b|\s--data-\w+|\s--json\b|\s-d\s|\s-F\s|--form\b|\s-T\s|--upload-file\b)|\bwget\b[^\n|;]*--post-(?:data|file)\b|\b(?:Invoke-(?:RestMethod|WebRequest)|irm|iwr)\b[^\n;]*-Method\s+["']?(?:Post|Put|Patch|Delete)|\bgh\s+(?:pr|issue|release|gist)\s+(?:create|merge|comment|edit|close|delete|review)\b|\b(?:npm|bun|pnpm|yarn)\s+publish\b|\bSend-MailMessage\b|\bsmtplib\b|\bsendmail\b|\b(?:vercel|netlify|wrangler|firebase)\s+(?:deploy|publish)\b/i;
+  /\bgit\s+push\b|\bcurl\b[^\n|;]*(?:(?:-X|--request)[\s=]*["']?(?:POST|PUT|PATCH|DELETE)|\s--data\b|\s--data-\w+|\s--json\b|--form\b|--upload-file\b)|\bwget\b[^\n|;]*--post-(?:data|file)\b|\b(?:Invoke-(?:RestMethod|WebRequest)|irm|iwr)\b[^\n;]*-Method\s+["']?(?:Post|Put|Patch|Delete)|\bgh\s+(?:pr|issue|release|gist)\s+(?:create|merge|comment|edit|close|delete|review)\b|\bgh\s+repo\s+(?:delete|rename|archive)\b|\bgh\s+workflow\s+run\b|\bgh\s+api\b(?!\s+graphql\b(?![^\n|;]*\bmutation\b))[^\n|;]*(?:(?:-X|--method)[\s=]*["']?(?:POST|PUT|PATCH|DELETE)|\s--(?:raw-)?field\b|\s--input\b)|\baws\s+s3\s+(?:rm|mv)\b|\baws\s+s3\s+sync\b[^\n|;]*--delete\b|\b(?:scp|rsync)\b[^\n|;&]*\s["']?(?:[\w.-]+@)?[\w.-]{2,}:[^\s"']*["']?\s*(?:$|[\n|;&])|\b(?:npm|bun|pnpm|yarn)\s+publish\b|\bSend-MailMessage\b|\bsmtplib\b|\bsendmail\b|\b(?:vercel|netlify|wrangler|firebase)\s+(?:deploy|publish)\b/i;
+
+/** The short switches, where the case of the letter counts: `curl -d'…'` writes, `-D` and `-f` do not. */
+const OUTSIDE_SWITCH =
+  /\bcurl\b(?![^\n|;]*\s(?:-G|--get)\b)[^\n|;]*\s-[sSkLfiv]*[dFT](?=[\s"'@{\w])|\bgh\s+api\b(?!\s+graphql\b)(?![^\n|;]*(?:-X|--method)[\s=]*["']?GET)[^\n|;]*\s-[fF]\b/;
 
 const THIS_PC = /^(?:localhost|127\.\d+\.\d+\.\d+|0\.0\.0\.0|\[::1\])(?::\d+)?$/i;
 
@@ -45,7 +49,7 @@ export function outsideTool(tool: string, args: unknown): OutsideCall | null {
 }
 
 export function outsideCommand(command: string): OutsideCall | null {
-  const found = OUTSIDE_COMMAND.exec(command);
+  const found = OUTSIDE_COMMAND.exec(command) ?? OUTSIDE_SWITCH.exec(command);
   if (!found) return null;
   const hosts = [...command.matchAll(/\bhttps?:\/\/([^\s/"']+)/gi)].map((match) => match[1] ?? "");
   // A program the coworker tests on this PC is not outside.

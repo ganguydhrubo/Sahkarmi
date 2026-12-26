@@ -1044,6 +1044,7 @@ export class BrowserHost implements CoworkerBrowser {
         Date.now(),
         this.#askedLooks.get(tab.id),
         this.#helpHints[tab.id]?.known,
+        this.#helpHints[tab.id]?.kind,
       );
       const timer = setInterval(() => void this.#lookAtHelp(), BrowserHost.HELP_LOOK_MS);
       timer.unref?.();
@@ -1884,6 +1885,7 @@ export class BrowserHost implements CoworkerBrowser {
         });
       }
       this.#tabs.delete(tabId);
+      this.#pageDownloads.delete(tabId);
       this.#actionMemory.forget(tabId);
       for (const [botId, needed] of this.#needs) if (needed === tabId) this.#needs.delete(botId);
       const view = tab.view;

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { type PageLook, type PageWait, waitMinutes, waitOnPage } from "./page-wait";
+import {
+  BUSY_SOURCE,
+  type PageLook,
+  type PageWait,
+  WaitPieces,
+  waitMinutes,
+  waitOnPage,
+} from "./page-wait";
 
 const calm: PageLook = {
   text: false,
@@ -48,6 +55,62 @@ describe("waiting for a result on a page (3r)", () => {
     expect(busy).toMatchObject({ done: false, busy: true, waitedSeconds: 60 });
     const idle = await page(() => ({})).run({ text: "Ready" }, 60);
     expect(idle).toMatchObject({ done: false, busy: false });
+  });
+
+  it("says so when it was there, or not there, from the start (C5)", async () => {
+    const old = await page(() => ({ text: true })).run({ text: "Download" }, 60);
+    expect(old.seen).toContain("It was so when the wait began");
+    const never = await page(() => ({ gone: true })).run({ gone: "Creating" }, 60);
+    expect(never.seen).toContain('"Creating" is not on the page. It was so');
+    const fresh = await page((second) => ({ text: second > 3 })).run({ text: "Download" }, 60);
+    expect(fresh).toMatchObject({ done: true, seen: 'The page shows "Download".' });
+  });
+
+  it("a bar with a number is at work only while the number changes (C7)", () => {
+    const attributes: Record<string, string> = { "aria-valuenow": "35" };
+    const bar = {
+      getBoundingClientRect: () => ({ width: 90, height: 9 }),
+      getAttribute: (name: string) => attributes[name] ?? null,
+    };
+    let now = 0;
+    const look = new Function(
+      "globalThis",
+      "document",
+      "getComputedStyle",
+      "Date",
+      `return ${BUSY_SOURCE}`,
+    );
+    const world = {};
+    const document = {
+      querySelectorAll: (css: string) => (css.includes("progressbar") ? [bar] : []),
+    };
+    const busy = (at: number) => {
+      now = at;
+      return look(world, document, () => ({}), { now: () => now });
+    };
+    expect(busy(0)).toBe(true);
+    expect(busy(59_000)).toBe(true);
+    expect(busy(61_000)).toBe(false);
+    attributes["aria-valuenow"] = "36";
+    expect(busy(62_000)).toBe(true);
+    delete attributes["aria-valuenow"];
+    expect(busy(500_000)).toBe(true);
+  });
+
+  it("the end of a 45 s piece is not the end of the wait (C2)", async () => {
+    const piece = JSON.stringify(await page(() => ({})).run({ text: "Ready" }, 45));
+    const pieces = new WaitPieces();
+    const args = { tabId: "tab-1", text: "Ready", minutes: 2 };
+    const told = (at: number, answer = piece) => pieces.tell("maya", args, 2, answer, at * 1_000);
+    expect(told(1_000)).toContain("0.8 of 2 minutes have passed. The wait is not over");
+    expect(told(1_050)).toContain("1.6 of 2 minutes");
+    // The two minutes are over: the answer stands, and the next wait begins anew.
+    expect(told(1_100)).toBeNull();
+    expect(told(1_150)).toContain("0.8 of 2 minutes");
+    expect(told(1_160, JSON.stringify({ done: true, seen: "there" }))).toBeNull();
+    const stopped = { done: false, seen: "The owner stopped the wait.", busy: false };
+    expect(told(1_170, JSON.stringify(stopped))).toBeNull();
+    expect(told(1_180, "Error: no such tab")).toBeNull();
   });
 
   it("Stop ends it at once", async () => {

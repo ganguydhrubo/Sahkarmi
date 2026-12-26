@@ -722,6 +722,25 @@ describe("Message list", () => {
     expect(onFixFailure).toHaveBeenCalledWith("free-limit");
   });
 
+  it("sends the attached file along when a message is sent again (C13)", () => {
+    const file = { id: "f1", name: "sales.csv", size: 3, kind: "file", mimeType: "text/csv" };
+    const attachments = [{ ...file, previewKind: "none", previewUrl: "" }] as never;
+    const view = mount({
+      onFixFailure: vi.fn(),
+      messages: [
+        note("m1", "you", "Sum this up", { attachments }),
+        note("m2", "bot", "The connection dropped.", { status: "Error", fix: "network" }),
+      ],
+    });
+    fireEvent.click(screen.getByRole("button", { name: t("sendAgain") }));
+    expect(view.onSendMessage).toHaveBeenCalledWith(
+      "Sum this up",
+      [],
+      null,
+      expect.objectContaining({ filesOf: "m1" }),
+    );
+  });
+
   it("shows one line, one Send again and no tip for an AI that did not start answering (A18)", () => {
     const raw = "Google Antigravity did not start answering within 60 seconds. Try again.";
     const view = mount({

@@ -5,8 +5,8 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { afterEach, beforeEach, expect, it } from "vitest";
-import { databasesReady } from "./database-ready";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { databasesReady, openLater } from "./database-ready";
 
 let dir: string;
 let path: string;
@@ -88,4 +88,33 @@ it.runIf(process.platform === "win32")("gives up after its time and says so", as
   await databasesReady(dir, (line) => log.push(line), 300);
   letGo();
   expect(log[0]).toMatch(/proofs\.sqlite is still held: .*SQLite 1546/);
+});
+
+describe("a store that was held at the start (C10)", () => {
+  it("is opened a little later in the same run, and given up only after the last try", async () => {
+    let tries = 0;
+    const open = () => {
+      tries += 1;
+      if (tries < 3) throw new Error("disk I/O error");
+      return "store";
+    };
+    const used: string[] = [];
+    const told: boolean[] = [];
+    const late = await openLater(
+      open,
+      (store) => used.push(store),
+      (_error, again) => told.push(again),
+      [1, 1, 1],
+    );
+    expect([late, used, told]).toEqual([true, ["store"], [true, true]]);
+    tries = -9;
+    told.length = 0;
+    const never = await openLater(
+      open,
+      (store) => used.push(store),
+      (_error, again) => told.push(again),
+      [1],
+    );
+    expect([never, used, told]).toEqual([false, ["store"], [true, false]]);
+  });
 });

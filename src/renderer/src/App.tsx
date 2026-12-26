@@ -161,6 +161,7 @@ type SendExtra = {
   start?: "starter" | "typed" | "suggestion" | "voice";
   mode?: "quick" | "careful" | "free";
   practice?: PracticeJob;
+  filesOf?: string;
 };
 
 import { TopBar } from "./components/TopBar";
@@ -2101,6 +2102,7 @@ export function App() {
         ...(extra?.start ? { start: extra.start } : {}),
         ...(extra?.mode ? { mode: extra.mode } : {}),
         ...(extra?.practice ? { practice: extra.practice } : {}),
+        ...(extra?.filesOf ? { filesOf: extra.filesOf } : {}),
       });
       if (uiErrors()[botId]?.length) setUiErrors((current) => withoutBot(current, botId));
       // Goes in the same frame as the snapshot that brings the real message.

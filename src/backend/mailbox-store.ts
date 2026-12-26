@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { createReadStream, readdirSync, readFileSync } from "node:fs";
+import { createReadStream, existsSync, readdirSync, readFileSync } from "node:fs";
 import {
   appendFile,
   copyFile,
@@ -729,6 +729,15 @@ export class MailboxStore {
       if (!firstQueued && delivery.status === "queued") firstQueued = delivery;
     }
     return firstQueued ? this.#context(firstQueued) : null;
+  }
+
+  /** The files that came with a message to this coworker and are still there, to send it again. */
+  filesOf(messageId: string, botId: string): string[] {
+    const own = this.#state.deliveries.find(
+      (one) => one.messageId === messageId && one.recipientBotId === botId,
+    );
+    const files = own ? this.#context(own).managedAttachments : [];
+    return files.map((file) => file.path).filter((path) => existsSync(path));
   }
 
   getDelivery(id: string): DeliveryContext | null {

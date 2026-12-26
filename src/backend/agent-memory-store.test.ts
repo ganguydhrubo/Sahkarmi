@@ -1,8 +1,8 @@
-import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { AgentMemoryStore, AUTO_MEMORY_CHARS } from "./agent-memory-store";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AgentMemoryStore, AUTO_MEMORY_CHARS, OPEN_AGAIN_MS } from "./agent-memory-store";
 import { memoryContextLines } from "./memory/memory-context";
 
 let tempDir: string;
@@ -348,10 +348,48 @@ describe("Moving smriti-memory.json into SQLite", () => {
       JSON.parse(await readFile(join(tempDir, "smriti-memory.json.bak"), "utf8")),
     ).toHaveLength(4);
 
-    // A second start does not import again.
+    // A second start has nothing to import.
     store.close();
     const again = open({ workspaceOfBot: (id) => workspaces[id], activeWorkspace: () => "shop-b" });
     expect((await again.list("shop-a")).total).toBe(2);
+  });
+
+  it("what was saved while the database was held is kept, in that run and the next (C9)", async () => {
+    const save = (store: AgentMemoryStore, key: string, content: string) =>
+      store.save({ workspaceId: "shop-a", key, content });
+    const first = open();
+    await save(first, "Supplier", "Ravi");
+    first.close();
+    // Held: a folder stands where the database file should be.
+    const file = join(tempDir, "memory", "memory.sqlite");
+    await rename(file, `${file}.held`);
+    await mkdir(file);
+    const poor = open();
+    await save(poor, "Price", "450");
+    expect((await poor.list("shop-a")).total).toBe(1);
+    await rm(file, { recursive: true });
+    await rename(`${file}.held`, file);
+    const real = Date.now;
+    const later = vi.spyOn(Date, "now").mockImplementation(() => real() + OPEN_AGAIN_MS + 1);
+    const keys = async (store: AgentMemoryStore) =>
+      (await store.list("shop-a")).memories.map((one) => one.key).sort();
+    expect(await keys(poor)).toEqual(["Price", "Supplier"]);
+    later.mockRestore();
+    poor.close();
+    // Left by a run that ended before it could open the database again.
+    const left = { id: "9", category: "fact", tags: [], workspaceId: "shop-a" };
+    const at = (day: string) => ({ createdAt: day, updatedAt: day });
+    await writeFile(
+      join(tempDir, "smriti-memory.json"),
+      JSON.stringify([
+        { ...left, key: "Closed on", content: "Monday", ...at("2099-01-01T00:00:00Z") },
+        { ...left, id: "8", key: "Price", content: "300", ...at("2020-01-01T00:00:00Z") },
+      ]),
+    );
+    const next = open();
+    expect(await keys(next)).toEqual(["Closed on", "Price", "Supplier"]);
+    const price = (await next.list("shop-a")).memories.find((one) => one.key === "Price");
+    expect(price?.content).toBe("450");
   });
 
   it("leaves a damaged JSON file untouched and starts empty", async () => {

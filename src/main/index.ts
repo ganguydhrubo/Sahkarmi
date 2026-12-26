@@ -67,7 +67,7 @@ import { attachContextMenu } from "../backend/context-menu";
 import { MAX_INSTRUCTIONS_CHARS } from "../backend/coworker-instructions";
 import { CustomSkills, parseSkillMarkdown } from "../backend/custom-skills";
 import { databaseError } from "../backend/database-error";
-import { databasesReady } from "../backend/database-ready";
+import { databasesReady, openLater } from "../backend/database-ready";
 import { Desk } from "../backend/desk";
 import { DesktopHost, type DesktopHostLike } from "../backend/desktop/desktop-host";
 import { DesktopMacHost, type MacDesktopPermission } from "../backend/desktop/desktop-mac-host";
@@ -5263,8 +5263,7 @@ if (!hasSingleInstanceLock) {
           },
         }),
       );
-      try {
-        const proofs = new ProofStore(join(app.getPath("userData"), "proofs.sqlite"));
+      const startProofs = (proofs: ProofStore) => {
         checkedTurns = (since) => proofs.checkedSince(since);
         const leftOpen = proofs.closeLeftOpen();
         service.attachProofs(proofs, () => features.isEnabled("proof-of-work"));
@@ -5344,9 +5343,19 @@ if (!hasSingleInstanceLock) {
             if (went) proofs.end(action.id, "done");
           }
         };
-      } catch (error) {
-        appLog.write("error", "Proofs of finished work unavailable", databaseError(error));
-      }
+      };
+      void openLater(
+        () => new ProofStore(join(app.getPath("userData"), "proofs.sqlite")),
+        startProofs,
+        (error, again) => {
+          const what = `Proofs of finished work unavailable${again ? ", trying again" : ""}`;
+          appLog.write("error", what, databaseError(error));
+        },
+      )
+        .then((late) => {
+          if (late) void lookForMails?.();
+        })
+        .catch((error) => appLog.write("error", "Proofs of finished work", String(error)));
       const rulesReady = rules
         .initialize()
         .catch((error) => appLog.write("error", "automatic rules unreadable", String(error)));

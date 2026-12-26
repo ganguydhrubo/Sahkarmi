@@ -63,3 +63,32 @@ export async function databasesReady(
   const waited = Date.now() - from;
   if (waited >= 200) log(`waited ${waited} ms for the databases of the run before`);
 }
+
+/** Waits before each new try to open a store that the run before still held. */
+const OPEN_AGAIN_MS = [5_000, 15_000, 60_000, 300_000];
+
+/**
+ * Opens a store at once, or a little later in the same run when it is still held: without it the
+ * guard against doing a step twice would be off until the next start. True when it came late.
+ */
+export async function openLater<T>(
+  open: () => T,
+  use: (store: T) => void,
+  failed: (error: unknown, again: boolean) => void,
+  waits: readonly number[] = OPEN_AGAIN_MS,
+): Promise<boolean> {
+  for (let tries = 0; ; tries += 1) {
+    let store: T;
+    try {
+      store = open();
+    } catch (error) {
+      const wait = waits[tries];
+      failed(error, wait !== undefined);
+      if (wait === undefined) return false;
+      await new Promise((done) => setTimeout(done, wait).unref?.());
+      continue;
+    }
+    use(store);
+    return tries > 0;
+  }
+}

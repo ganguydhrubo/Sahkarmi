@@ -67,6 +67,7 @@ export function parseSendMessage(input: unknown): SendMessageInput {
     attachmentDraftIds: drafts as string[],
     replyToMessageId: reply?.trim() ? reply.trim() : null,
   };
+  if (typeof input.filesOf === "string" && input.filesOf) message.filesOf = input.filesOf;
   if (input.steer === true) message.steer = true;
   if (input.understandFirst === true) message.understandFirst = true;
   if (input.practice !== undefined) {

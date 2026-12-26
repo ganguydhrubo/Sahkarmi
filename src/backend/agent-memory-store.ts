@@ -50,6 +50,8 @@ const MEMORY_DB_FILE = "memory.sqlite";
 export const AUTO_MEMORY_LIMIT = 3;
 export const AUTO_MEMORY_CHARS = 1_500;
 export const MEMORY_PAGE_MAX = 50;
+/** While the old file stands in for the database, the database is tried again this often. */
+export const OPEN_AGAIN_MS = 30_000;
 
 export interface MemoryStoreOptions {
   /** The workspace a coworker belongs to (for the one-time move from JSON). */
@@ -288,15 +290,35 @@ export class AgentMemoryStore {
   }
 
   async #ready(): Promise<MemoryBackend> {
-    if (this.#backend) return this.#backend;
+    if (this.#backend) {
+      const poor = this.#backend.kind === "json" && this.#options.sqlite !== false;
+      if (!poor || Date.now() < this.#openAgainAt) return this.#backend;
+      // The database could not be opened before (held by the run that was cut off): try again.
+      this.#openAgainAt = Date.now() + OPEN_AGAIN_MS;
+      const found = await this.#openDatabase();
+      if (found && this.#backend) this.#backend = found;
+      else found?.close();
+      return this.#backend ?? this.#ready();
+    }
     this.#opening ??= this.#open().then((backend) => {
       this.#backend = backend;
+      if (backend.kind === "json") this.#openAgainAt = Date.now() + OPEN_AGAIN_MS;
       return backend;
     });
     return this.#opening;
   }
 
+  #openAgainAt = 0;
+
   async #open(): Promise<MemoryBackend> {
+    const jsonPath = join(this.#userDataPath, MEMORY_FILE_NAME);
+    return (
+      (await this.#openDatabase()) ??
+      JsonBackend.open(jsonPath, this.#options, (level, line) => this.#log(level, line))
+    );
+  }
+
+  async #openDatabase(): Promise<MemoryBackend | null> {
     const jsonPath = join(this.#userDataPath, MEMORY_FILE_NAME);
     if (this.#options.sqlite !== false) {
       try {
@@ -317,18 +339,21 @@ export class AgentMemoryStore {
         );
       }
     }
-    return JsonBackend.open(jsonPath, this.#options, (level, line) => this.#log(level, line));
+    return null;
   }
 
-  /** The one-time move of smriti-memory.json into SQLite. */
+  /**
+   * Moves smriti-memory.json into SQLite: once after the update, and again whenever a run without
+   * the database left memories there. What the database knows more recently stays.
+   */
   async #importJson(db: MemoryDb, jsonPath: string): Promise<void> {
-    if (db.getMeta("json-imported")) return;
+    const again = db.getMeta("json-imported") !== null;
     let raw: string;
     try {
       raw = await readFile(jsonPath, "utf8");
     } catch (error) {
       if (isRecord(error) && error.code === "ENOENT") {
-        db.setMeta("json-imported", new Date().toISOString());
+        if (!again) db.setMeta("json-imported", new Date().toISOString());
         return;
       }
       throw error;
@@ -348,12 +373,18 @@ export class AgentMemoryStore {
     db.transaction(() => {
       for (const item of entries) {
         const workspaceId =
+          item.workspaceId ??
           (item.authorBotId ? this.#options.workspaceOfBot?.(item.authorBotId) : undefined) ??
           this.#options.activeWorkspace?.() ??
           "default";
+        const known = again
+          ? db.findByKey(workspaceId, item.key.trim().slice(0, 120), scopeOf(item.more))
+          : null;
+        if (known && known.updatedAt >= String(item.updatedAt)) continue;
         db.upsert(
           {
             workspaceId,
+            ...(item.more ? { more: cleanMore(item.more) } : {}),
             key: item.key.trim().slice(0, 120) || "Note",
             content: item.content,
             category: memoryCategory(item.category),
