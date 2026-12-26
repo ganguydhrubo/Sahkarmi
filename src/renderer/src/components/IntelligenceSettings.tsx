@@ -17,6 +17,7 @@ import type {
 import type { OrchestratorRun } from "../../../shared/ipc";
 import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
+import { basisWord, plainOperations } from "../intel-words";
 import { language, speechLocale } from "../preferences";
 import { appNote } from "./app-note-words";
 import LearnedWeek from "./LearnedWeek";
@@ -639,7 +640,7 @@ export function IntelligenceSettings() {
                   </p>
                   <Show when={row.verificationReasons.length > 0}>
                     <details>
-                      <summary class="settings-meta">{row.labelBasis ?? row.status}</summary>
+                      <summary class="settings-meta">{basisWord(row)}</summary>
                       <ul class="intel-reasons">
                         <For each={row.verificationReasons}>{(reason) => <li>{reason}</li>}</For>
                       </ul>
@@ -916,7 +917,7 @@ export function IntelligenceSettings() {
               <Show when={current().operations.length > 0}>
                 <table class="performance-table intel-table">
                   <tbody>
-                    <For each={current().operations.slice(0, 12)}>
+                    <For each={plainOperations(current().operations)}>
                       {(op) => (
                         <tr>
                           <th scope="row">{op.name}</th>
