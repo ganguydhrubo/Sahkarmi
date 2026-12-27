@@ -47,6 +47,8 @@ export interface NextStepSignals {
   /** Messages in this chat. */
   chatLength?: number;
   coworkers?: number;
+  /** Keys of the requests that already run by a schedule. */
+  scheduled?: string[];
   /** Team runs (a lead giving parts to others) seen this week. */
   teamRuns: number;
   /** The newest of them ended just now, so "this task" in the offer is that one. */
@@ -107,7 +109,7 @@ const RULES: [OfferId, (s: NextStepSignals) => boolean][] = [
       const week = s.requests.filter((request) => s.now - request.at < WEEK_MS && request.key);
       const counts = new Map<string, number>();
       for (const request of week) counts.set(request.key, (counts.get(request.key) ?? 0) + 1);
-      return [...counts.values()].some((count) => count >= 3);
+      return [...counts].some(([key, count]) => count >= 3 && !s.scheduled?.includes(key));
     },
   ],
   ["workflow-team", (s) => s.teamRuns >= 2 && s.teamJustRan],

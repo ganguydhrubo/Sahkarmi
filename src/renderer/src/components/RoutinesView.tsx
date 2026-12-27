@@ -881,9 +881,14 @@ export function RoutinesView(props: {
                                   bots={props.bots}
                                   busy={busy()}
                                   onClose={() => setPicked(null)}
-                                  onMore={() => {
+                                  onMore={(patch) => {
+                                    // What was typed here goes along into the full editor.
+                                    const current = routine();
+                                    const steps = current.steps.map((entry) =>
+                                      entry.id === step.id ? { ...entry, ...patch } : entry,
+                                    );
                                     setPicked(null);
-                                    setDraft(draftFrom(routine(), props.bots));
+                                    setDraft(draftFrom({ ...current, steps }, props.bots));
                                   }}
                                   onSave={(patch) =>
                                     act(async () => {
@@ -1371,7 +1376,7 @@ function StepPanel(props: {
   bots: BotProfile[];
   busy: boolean;
   onSave: (patch: { botId: string; instruction: string }) => Promise<void> | void;
-  onMore: () => void;
+  onMore: (patch: { botId: string; instruction: string }) => void;
   onClose: () => void;
 }) {
   const [botId, setBotId] = createSignal(props.step.botId);
@@ -1418,7 +1423,11 @@ function StepPanel(props: {
         >
           {t("save")}
         </button>
-        <button type="button" class="link-button" onClick={props.onMore}>
+        <button
+          type="button"
+          class="link-button"
+          onClick={() => props.onMore({ botId: botId(), instruction: instruction() })}
+        >
           {t("routinePanelMore")}
         </button>
       </div>

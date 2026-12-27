@@ -62,4 +62,25 @@ describe("routine step panel", () => {
       "Write a two-line note",
     ]);
   });
+
+  it("typed words go along into the full editor (27 Dec)", () => {
+    (window as unknown as { sahkarmi: unknown }).sahkarmi = { routines: {} };
+    const none = async () => undefined;
+    render(() => (
+      <RoutinesView
+        {...{ state, bots, onSave: none, onDelete: none, onSetEnabled: none }}
+        onRunNow={none}
+        onRerunFrom={none}
+      />
+    ));
+    const nodes = document.querySelectorAll(".routine-node");
+    fireEvent.click(nodes[nodes.length - 1]?.querySelector(".routine-node-edit") as HTMLElement);
+    const panel = document.querySelector(".routine-step-panel") as HTMLElement;
+    fireEvent.input(panel.querySelector("textarea") as HTMLTextAreaElement, {
+      target: { value: "Write it in Hindi" },
+    });
+    fireEvent.click(panel.querySelector(".link-button") as HTMLElement);
+    const boxes = [...document.querySelectorAll("textarea")].map((box) => box.value);
+    expect(boxes).toContain("Write it in Hindi");
+  });
 });

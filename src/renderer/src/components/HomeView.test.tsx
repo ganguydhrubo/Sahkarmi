@@ -114,7 +114,7 @@ describe("Home", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
       vi.setSystemTime(new Date(2026, 11, 18, 23, 59));
-      show();
+      show({ bots: TEAM.map((bot) => ({ ...bot, threadId: `t-${bot.id}` })) });
       const header = document.querySelector(".home-header");
       expect(header?.querySelector(":scope > .sb-scene")).toBeNull();
       const title = header?.querySelector("#home-title");
@@ -132,6 +132,19 @@ describe("Home", () => {
       expect(header?.querySelector("#home-title")).toBe(title);
       expect(header?.querySelector("p:last-of-type")).toBe(summary);
       expect(document.querySelector("#home-ask-box")).toBe(composer);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a new owner's welcome is not under the season banner (27 Dec)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date(2026, 11, 27));
+      show({ workspaceName: "Studio" });
+      expect(await screen.findByText("Welcome to Studio. Your team is ready.")).toBeVisible();
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(document.querySelector(".home-header > .sb-scene")).toBeNull();
     } finally {
       vi.useRealTimers();
     }

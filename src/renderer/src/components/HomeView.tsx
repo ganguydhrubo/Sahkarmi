@@ -731,7 +731,8 @@ export function HomeView(props: {
               />
             </Show>
           </Show>
-          <Show when={seasonOn()}>
+          {/* The season lies over this header: a new owner's welcome and first steps go before it. */}
+          <Show when={seasonOn() && !guiding()}>
             <Suspense>
               <SeasonMount lang={language()} note={returning() ? summaryLine() : undefined} />
             </Suspense>

@@ -3509,7 +3509,7 @@ export function App() {
                   />
                 </Match>
                 <Match when={view() === "memory"}>
-                  <MemoryView workspaceId={workspaces().activeWorkspaceId} bots={botList()} />
+                  <MemoryView workspaceId={workspaces().activeWorkspaceId} bots={workspaceBots()} />
                 </Match>
                 <Match when={view() === "knowledge"}>
                   <KnowledgeView workspaceId={workspaces().activeWorkspaceId} bots={botList()} />
@@ -3839,6 +3839,7 @@ export function App() {
                                           ""
                                         }
                                         coworkers={workspaceBots().length}
+                                        scheduled={schedules().map((task) => task.text)}
                                         // A receipt or a learned line is no error: it held every offer back.
                                         errorShown={() =>
                                           coworkerStatuses()[target.botId] === "error"

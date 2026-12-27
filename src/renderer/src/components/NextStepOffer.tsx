@@ -16,6 +16,7 @@ import {
   writeMemory,
 } from "../next-steps";
 import { language } from "../preferences";
+import { requestKey } from "../request-key";
 import { momentWord } from "./moment-words";
 import { OFFER_TEXT } from "./next-step-offer-text";
 
@@ -53,6 +54,8 @@ export function NextStepOffer(props: {
   botId: string;
   botName?: string;
   coworkers?: number;
+  /** What already runs by a schedule: it is not offered to repeat by itself again. */
+  scheduled?: string[];
   taskId: string;
   away: boolean;
   statuses: () => Record<string, CoworkerStatus | undefined>;
@@ -92,6 +95,7 @@ export function NextStepOffer(props: {
     taskId: props.taskId,
     chatLength: props.messages().length,
     coworkers: props.coworkers ?? 1,
+    scheduled: (props.scheduled ?? []).map((text) => requestKey(text).key),
   });
   const say = (key: string) =>
     (OFFER_TEXT[language()] ?? OFFER_TEXT.en)?.[key] ?? OFFER_TEXT.en?.[key] ?? "";

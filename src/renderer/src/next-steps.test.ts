@@ -52,6 +52,16 @@ describe("next-step offers", () => {
         emptyMemory(),
       ),
     ).toBe("schedule-repeat");
+    // It already runs by a schedule: not offered again (27 Dec).
+    expect(
+      chooseOffer(
+        signals({
+          requests: [sent(same, NOW - 3 * DAY), sent(same, NOW - DAY), sent(same, NOW)],
+          scheduled: [requestKey(same).key],
+        }),
+        emptyMemory(),
+      ),
+    ).toBeNull();
     // Twice is not yet a habit; a week old does not count.
     expect(
       chooseOffer(
