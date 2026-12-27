@@ -149,6 +149,9 @@ export {
   withTimeout,
 };
 
+/** How long the window says that a link was not followed. */
+const REFUSED_SHOWN_MS = 10_000;
+
 /** Everything the host keeps about one tab, awake (with a page) or asleep (address only). */
 interface InternalTab {
   id: string;
@@ -181,6 +184,8 @@ interface InternalTab {
   loadFailed: boolean;
   /** Its last load brought no page at all, not even the site's own error page. */
   noPage: boolean;
+  /** When the page last asked for something that is not a web page (a mail, a phone call). */
+  refusedAt: number;
   lastAutoReload: number;
 }
 
@@ -2320,6 +2325,7 @@ export class BrowserHost implements CoworkerBrowser {
       coworkerTyped: false,
       loadFailed: false,
       noPage: false,
+      refusedAt: 0,
       lastAutoReload: 0,
     };
   }
@@ -2533,6 +2539,7 @@ export class BrowserHost implements CoworkerBrowser {
       tab.coworkerTyped = false;
       tab.loadFailed = httpResponseCode >= 400;
       tab.noPage = false;
+      tab.refusedAt = 0;
       followAddress(url);
     });
     contents.on("did-fail-load", (_event, errorCode, _description, _url, isMainFrame) => {
@@ -2546,10 +2553,15 @@ export class BrowserHost implements CoworkerBrowser {
       if (mine()) followAddress(url);
     });
     contents.on("will-navigate", (event, url) => {
-      if (!isAllowedMainUrl(url)) event.preventDefault();
+      if (isAllowedMainUrl(url)) return;
+      event.preventDefault();
+      this.#sayRefused(tab);
     });
     contents.setWindowOpenHandler(({ url, disposition, features }) => {
-      if (!isAllowedMainUrl(url)) return { action: "deny" };
+      if (!isAllowedMainUrl(url)) {
+        this.#sayRefused(tab);
+        return { action: "deny" };
+      }
       const popup = disposition === "new-window" || /popup|width=|height=/i.test(features);
       if (!popup) {
         const childId = randomUUID();
@@ -2844,6 +2856,18 @@ export class BrowserHost implements CoworkerBrowser {
       () => undefined,
     );
     return result;
+  }
+
+  /** A link to another program (mail, phone) is not followed; the window says so for a while. */
+  #sayRefused(tab: InternalTab): void {
+    const at = Date.now();
+    tab.refusedAt = at;
+    this.#emitChanged();
+    setTimeout(() => {
+      if (tab.refusedAt !== at) return;
+      tab.refusedAt = 0;
+      this.#emitChanged();
+    }, REFUSED_SHOWN_MS).unref?.();
   }
 
   /** Tells listeners at once, then at most once per window with the latest tabs. */
@@ -3640,6 +3664,7 @@ function toPublicTab(tab: InternalTab): BrowserTab {
     canGoForward: page?.navigationHistory.canGoForward() ?? false,
     ...(tab.view ? {} : { asleep: true }),
     ...(tab.view && tab.noPage ? { failed: true } : {}),
+    ...(tab.view && tab.refusedAt ? { refused: true } : {}),
   };
 }
 

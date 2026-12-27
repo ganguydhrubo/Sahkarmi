@@ -52,6 +52,7 @@ All notable changes to Sahkarmi are documented here. The project follows
 - The note about a failed task stands above the request that came after it.
 - Texts in another language read in their own direction, also in Arabic, Hebrew and Urdu.
 - Help names every button as it reads in your language.
+- A link in the built-in browser that opens another program (mail, phone) says that it was not opened.
 - Closing Sahkarmi ends the AI programs too, also after a crash; before, some kept running and
   held memory. Leftovers of an earlier run are closed at the next start.
 - Opened again right after a crash, Sahkarmi waits a moment for its records instead of running

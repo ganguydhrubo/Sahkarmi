@@ -1661,6 +1661,21 @@ describe("the built-in browser", () => {
     expect(saved(statePath).tabs[0].url).toBe("https://example.com/next");
   });
 
+  it("says that a link to another program was not followed, until the next page (34)", async () => {
+    const { browser } = make();
+    await browser.open("https://example.com/");
+    const contents = lastView().webContents;
+    const prevented = vi.fn();
+    contents.emit("will-navigate", { preventDefault: prevented }, "https://example.com/next");
+    expect(prevented).not.toHaveBeenCalled();
+    expect(browser.listTabs()[0]?.refused).toBeUndefined();
+    contents.emit("will-navigate", { preventDefault: prevented }, "mailto:shop@example.com");
+    expect(prevented).toHaveBeenCalledTimes(1);
+    expect(browser.listTabs()[0]?.refused).toBe(true);
+    contents.emit("did-navigate", {}, "https://example.com/next", 200);
+    expect(browser.listTabs()[0]?.refused).toBeUndefined();
+  });
+
   it("says when a page did not load at all, and stops saying it once a page is there (A20)", async () => {
     const { browser } = make();
     await browser.open("https://example.com/");

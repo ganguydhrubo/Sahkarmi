@@ -2935,6 +2935,8 @@ export interface BrowserTab {
   asleep?: boolean;
   /** The page did not load (no internet, a wrong address); what is shown is empty. */
   failed?: boolean;
+  /** A link on the page asked for another program and was not followed (for some seconds). */
+  refused?: boolean;
   /** A sign-in, a take-over or an approval on this page waits for the owner. */
   needsYou?: boolean;
 }

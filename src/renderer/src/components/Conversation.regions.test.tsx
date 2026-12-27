@@ -2126,6 +2126,18 @@ describe("Opening a long chat (A7)", () => {
 });
 
 describe("A web page that did not open (A20)", () => {
+  it("says in the same place that a link to another program was not opened (34)", () => {
+    const view = mount({
+      browserTabs: [{ ...page("t1"), refused: true }],
+      activeBrowserTabId: "t1",
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^(Open|Show) browser|^Browser$/ }));
+    const line = screen.getByText(/^This link opens another program/);
+    expect(within(line.parentElement as HTMLElement).queryByRole("button")).toBeNull();
+    view.setState("browserTabs", [page("t1")]);
+    expect(screen.queryByText(/^This link opens another program/)).toBeNull();
+  });
+
   it("says so once above the empty page, with one button that tries again", () => {
     const view = mount({
       browserTabs: [{ ...page("t1"), failed: true }],

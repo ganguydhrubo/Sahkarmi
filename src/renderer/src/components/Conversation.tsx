@@ -3116,6 +3116,7 @@ export function Conversation(props: ConversationProps) {
     const tab = activeBrowserTab();
     return tab?.failed === true && !tab.loading;
   };
+  const pageNote = () => pageFailed() || activeBrowserTab()?.refused === true;
   function navigateBrowser(action: "back" | "forward" | "reload") {
     const tab = activeBrowserTab();
     if (!tab) return;
@@ -4914,23 +4915,25 @@ export function Conversation(props: ConversationProps) {
               props.takeover.humanInControl ||
               takeoverRequests().length > 0 ||
               shownBrowserControl() ||
-              pageFailed()
+              pageNote()
             }
           >
             <div class="browser-status-slot">
               <Show
                 when={
-                  pageFailed() &&
+                  pageNote() &&
                   !props.takeover.humanInControl &&
                   takeoverRequests().length === 0 &&
                   !shownBrowserControl()
                 }
               >
                 <div class="browser-control-strip browser-failed-strip" role="alert">
-                  <span>{frameWord("page-failed")}</span>
-                  <button type="button" onClick={() => navigateBrowser("reload")}>
-                    {t("voiceTryAgain")}
-                  </button>
+                  <span>{frameWord(pageFailed() ? "page-failed" : "other-program")}</span>
+                  <Show when={pageFailed()}>
+                    <button type="button" onClick={() => navigateBrowser("reload")}>
+                      {t("voiceTryAgain")}
+                    </button>
+                  </Show>
                 </div>
               </Show>
               <Show
