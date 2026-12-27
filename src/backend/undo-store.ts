@@ -74,6 +74,8 @@ export class UndoStore {
   readonly #root: string;
   readonly #now: () => number;
   readonly #maxTotal: number;
+  /** The last time given out. */
+  #last = 0;
   /** Kept since the total was last looked at. */
   #sinceLook = 0;
 
@@ -87,6 +89,12 @@ export class UndoStore {
     this.#maxTotal = maxTotal;
   }
 
+  /** Two turns in one millisecond still have an order: the newer one is put back first (78). */
+  #stamp(): number {
+    this.#last = Math.max(this.#now(), this.#last + 1);
+    return this.#last;
+  }
+
   #turnDir(botId: string, turnId: string): string {
     return join(this.#root, encodeURIComponent(botId), encodeURIComponent(turnId));
   }
@@ -97,7 +105,7 @@ export class UndoStore {
         await readFile(join(this.#turnDir(botId, turnId), "manifest.json"), "utf8"),
       ) as Manifest;
     } catch {
-      return { botId, turnId, at: this.#now(), entries: [] };
+      return { botId, turnId, at: this.#stamp(), entries: [] };
     }
   }
 

@@ -66,8 +66,8 @@ describe("ready jobs for a line of work", () => {
         expect(bengali[index].title).not.toBe(job.title);
         expect(hindi[index].id).toBe(job.id);
       }
-      // A language with no words of its own reads English.
-      expect(starterJobs(trade, "de")[0].title).toBe(english[0].title);
+      // The other languages are in trade-job-words.ts.
+      expect(starterJobs(trade, "de")[0].title).not.toBe(english[0].title);
     }
   });
 

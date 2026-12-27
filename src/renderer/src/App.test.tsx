@@ -2769,6 +2769,8 @@ describe("layout and the coworker list", () => {
     await waitFor(() => expect(screen.queryAllByText("Sales Outbound")).toHaveLength(0));
     await waitFor(() => expect(rowFor(/Sales Outbound/)).toBeInTheDocument(), { timeout: 9_500 });
     expect(await screen.findByText(/Stop this coworker first\./)).toBeInTheDocument();
+    await tap("Close");
+    expect(screen.queryByText(/Stop this coworker first\./)).toBeNull();
   }, 15_000);
 });
 

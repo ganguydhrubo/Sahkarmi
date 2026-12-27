@@ -4,6 +4,7 @@ import { type ConnectorPreset, connectorsFor, fieldHint } from "../../../shared/
 import { CONNECTOR_MARKS } from "../connector-marks";
 import { t } from "../i18n";
 import { pressFailed } from "../press-failed";
+import { detailNote } from "./detail-words";
 
 /** The pinned version in plain form (no package names on cards). */
 export function pinnedVersion(preset: ConnectorPreset): string {
@@ -87,7 +88,8 @@ export function McpConnectorGallery(props: Props) {
   const shown = () => {
     const words = (props.query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
     return connectorsFor(platform()).filter((preset) => {
-      const text = `${preset.title} ${preset.summary}`.toLowerCase();
+      const text =
+        `${preset.title} ${preset.summary} ${detailNote(preset.title)} ${detailNote(preset.summary)}`.toLowerCase();
       return words.every((word) => text.includes(word));
     });
   };
@@ -137,9 +139,9 @@ export function McpConnectorGallery(props: Props) {
               <li class="mcp-card">
                 <h4 class="mcp-connector-title">
                   <ConnectorLogo id={preset.id} />
-                  {preset.title}
+                  {detailNote(preset.title)}
                 </h4>
-                <p class="settings-meta">{preset.summary}</p>
+                <p class="settings-meta">{detailNote(preset.summary)}</p>
                 <small class="settings-meta">
                   {t(
                     preset.runtime === "remote"

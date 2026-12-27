@@ -73,6 +73,22 @@ describe("InitialSetup first run", () => {
     expect(bridge.agent.probeProviders).toHaveBeenCalledOnce();
   });
 
+  it("goes back to the languages from the AI question", async () => {
+    render(() => (
+      <InitialSetup
+        state={noSetup}
+        agentStatus={status([provider("opencode", "available")])}
+        platform="win32"
+        onSave={vi.fn()}
+      />
+    ));
+    expect(document.querySelectorAll(".first-run-language-option")).toHaveLength(0);
+    const line = document.querySelector(".first-run-language-now") as HTMLElement;
+    expect(line).toHaveTextContent("English");
+    await fireEvent.click(within(line).getByRole("button"));
+    expect(document.querySelectorAll(".first-run-language-option")).toHaveLength(17);
+  });
+
   it("keeps provider selection and the existing save path", async () => {
     const save = vi.fn().mockResolvedValue(undefined);
     render(() => (

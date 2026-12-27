@@ -197,6 +197,40 @@ describe("WorkflowsView", () => {
     expect(screen.getByText("Write what to do or what to ask.")).toBeTruthy();
   });
 
+  it("offers a failed run once more when the app it missed is connected", async () => {
+    const failed = {
+      ...{ id: "r1", workflowId: "w1", workflowName: "Morning check", trigger: "manual" },
+      ...{ status: "failed", startedAt: "2026-12-10T09:00:00.000Z", finishedAt: null, steps: [] },
+    } as unknown as WorkflowRun;
+    const api = stub({ workflows: [graph()], runs: [failed] });
+    let missing = true;
+    const slack = { kind: "allow", id: "slack", name: "Slack", why: "named", resource: "app" };
+    Object.assign((window as unknown as { sahkarmi: object }).sahkarmi, {
+      suggest: { forSteps: vi.fn(async () => (missing ? [{ id: "a", found: slack }] : [])) },
+      assignments: {
+        overview: vi.fn(async () => [{ kind: "app", id: "slack", access: { botIds: [] } }]),
+        set: vi.fn(async () => {
+          missing = false;
+        }),
+      },
+    });
+    show();
+    await openMorningCheck();
+    const need = await screen.findByText("Still missing:", {}, { timeout: 3_000 });
+    expect(document.querySelectorAll(".suggestion-chip")).toHaveLength(1);
+    fireEvent.click(within(need.parentElement as HTMLElement).getByRole("button"));
+    const again = await waitFor(() => {
+      const chip = document.querySelector<HTMLElement>(".suggestion-chip:not(.work-needs)");
+      if (!chip) throw new Error("not offered");
+      return chip;
+    });
+    // It is only offered; nothing runs before the press.
+    expect(api.run).not.toHaveBeenCalled();
+    fireEvent.click(within(again).getAllByRole("button")[0] as HTMLElement);
+    await waitFor(() => expect(api.run).toHaveBeenCalledTimes(1));
+    expect(document.querySelector(".suggestion-chip")).toBeNull();
+  });
+
   it("shows a running workflow on its boxes, with Stop instead of Run", async () => {
     const run: WorkflowRun = {
       id: "r1",

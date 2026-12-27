@@ -620,8 +620,11 @@ describe("VoiceService on a Mac", () => {
     const phase = (id: string) =>
       service.getState().models.find((model) => model.id === id)?.phase ?? "";
     await service.install("indic-hi");
-    await service.install("indic-bn");
+    // The first is at the engine before the second comes; else either may fetch it.
     await vi.waitFor(() => expect(asked).toHaveLength(1));
+    await service.install("indic-bn");
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(asked).toHaveLength(1);
     await service.cancel("indic-hi");
     // The second one now fetches the engine by itself.
     await vi.waitFor(() => expect(asked).toHaveLength(2));

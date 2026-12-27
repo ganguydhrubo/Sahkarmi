@@ -12,6 +12,7 @@ import { showToast } from "../toast";
 import { appNote } from "./app-note-words";
 import { BudgetSettingsPanel } from "./BudgetSettingsPanel";
 import { EngineSettingsPanel } from "./EngineSettingsPanel";
+import { type FeatureText, featureWords } from "./feature-words";
 
 const CATEGORY_KEYS: Record<FeatureCategory, MessageKey> = {
   core: "featCore",
@@ -40,11 +41,12 @@ export function FeaturesSettings() {
   /** The design's four parts (features.png), one at a time. */
   const [part, setPart] = createSignal<FeaturesPart>("features");
   const [query, setQuery] = createSignal("");
-  const matches = (feature: { name: string; description: string }) => {
+  const matches = (feature: FeatureText) => {
     const words = query().trim().toLocaleLowerCase();
+    const shown = featureWords(feature);
     return (
       !words ||
-      `${feature.name} ${feature.description} ${appNote(feature.name)} ${appNote(feature.description)}`
+      `${feature.name} ${feature.description} ${shown.name} ${shown.description}`
         .toLocaleLowerCase()
         .includes(words)
     );
@@ -125,7 +127,7 @@ export function FeaturesSettings() {
                   {(feature) => (
                     <li class="feature-row">
                       <div>
-                        <strong>{appNote(feature.name)}</strong>
+                        <strong>{featureWords(feature).name}</strong>
                         {/* Only a feature that is not simply available says so (design). */}
                         <Show when={feature.availability !== "available"}>
                           <span
@@ -134,9 +136,9 @@ export function FeaturesSettings() {
                             {t(AVAILABILITY_KEYS[feature.availability])}
                           </span>
                         </Show>
-                        <p>{appNote(feature.description)}</p>
+                        <p>{featureWords(feature).description}</p>
                         <Show when={feature.reason}>
-                          <small>{feature.reason}</small>
+                          <small>{appNote(feature.reason ?? "")}</small>
                         </Show>
                       </div>
                       <Show
@@ -154,7 +156,7 @@ export function FeaturesSettings() {
                           role="switch"
                           class="feature-switch"
                           aria-checked={feature.enabled}
-                          aria-label={appNote(feature.name)}
+                          aria-label={featureWords(feature).name}
                           onClick={() => {
                             // The switch flips at once (P1-9); a failed save flips it back.
                             const before = features();
@@ -282,7 +284,7 @@ export function FeaturesSettings() {
                     <For each={value().ignored}>
                       {(item) => (
                         <li class="settings-meta">
-                          {item.id}: {item.reason}
+                          {item.id}: {appNote(item.reason)}
                         </li>
                       )}
                     </For>

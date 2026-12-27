@@ -20,6 +20,7 @@ import { t, tCount } from "../i18n";
 import { pressFailed } from "../press-failed";
 import { AgentAvatar } from "./AgentAvatar";
 import { TeamLimitNote } from "./AiBackupHealth";
+import { detailNote } from "./detail-words";
 import GoalCard from "./GoalCard";
 import { PerformanceView } from "./PerformanceView";
 import { ProviderModelPicker } from "./ProviderModelPicker";
@@ -532,7 +533,7 @@ export function OrchestratorView(props: {
                   {/* A failed project says why in one line (the full reason is on hover). */}
                   <Show when={run.status === "failed"}>
                     <div class="orch-run-why" title={run.error ?? undefined}>
-                      {run.error ? errorText(run.error) : t("teamFailedNoReason")}
+                      {run.error ? detailNote(errorText(run.error)) : t("teamFailedNoReason")}
                     </div>
                   </Show>
                 </button>
@@ -674,7 +675,9 @@ export function OrchestratorView(props: {
 
                 <Show when={run().status === "failed"}>
                   <div class="orch-failed">
-                    <p class="orch-start-error">{run().error ?? t("teamFailedNoReason")}</p>
+                    <p class="orch-start-error">
+                      {detailNote(run().error ?? "") || t("teamFailedNoReason")}
+                    </p>
                     <button
                       type="button"
                       class="button-secondary"
@@ -788,7 +791,7 @@ export function OrchestratorView(props: {
                                 </details>
                               </Show>
                               <Show when={task.error && task.status === "failed"}>
-                                <p class="orch-task-error">{errorText(task.error)}</p>
+                                <p class="orch-task-error">{detailNote(errorText(task.error))}</p>
                               </Show>
 
                               <Show
@@ -827,8 +830,7 @@ export function OrchestratorView(props: {
                         {(msg) => (
                           <div class="orch-msg">
                             <div>
-                              <span class="orch-msg-type">[{msg.type}]</span>{" "}
-                              <span>{msg.summary}</span>
+                              <span>{detailNote(msg.summary)}</span>
                             </div>
                             <span class="orch-msg-time">{formatTime(msg.createdAt)}</span>
                           </div>

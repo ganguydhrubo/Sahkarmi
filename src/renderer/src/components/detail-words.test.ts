@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import runs from "../../../backend/adaptive-orchestrator.ts?raw";
+import policy from "../../../backend/permission-policy.ts?raw";
+import engine from "../../../backend/team-run-engine.ts?raw";
+import voice from "../../../backend/voice/voice-service.ts?raw";
+import presets from "../../../shared/mcp-presets.ts?raw";
+import { LANGUAGE_OPTIONS } from "../i18n";
+import { DETAIL_KEYS, DETAIL_WORDS, detailNote } from "./detail-words";
+
+describe("short lines from the service in the owner's language", () => {
+  it("has every line in every other language, with its blanks", () => {
+    const codes = LANGUAGE_OPTIONS.map((item) => item.code).filter((code) => code !== "en");
+    expect(Object.keys(DETAIL_WORDS).sort()).toEqual([...codes].sort());
+    for (const [code, words] of Object.entries(DETAIL_WORDS)) {
+      const row = words.split("|");
+      expect(row, code).toHaveLength(DETAIL_KEYS.length);
+      for (const [index, key] of DETAIL_KEYS.entries())
+        for (const blank of key.match(/\{[ab]\}/g) ?? [])
+          expect(row[index], `${code} ${key}`).toContain(blank);
+    }
+  });
+
+  it("still knows the lines written today", () => {
+    const written = (runs + policy + engine + voice + presets)
+      .replaceAll("${basename(file.path)}", "{a}")
+      .replaceAll("${priorTask.title}", "{a}")
+      .replaceAll("${instance.botName}", "{b}");
+    for (const key of DETAIL_KEYS) expect(written, key).toContain(key);
+  });
+
+  it("fills the blanks and leaves an unknown line alone", () => {
+    const line = 'Handing off the result of "List" to Asha';
+    expect(detailNote(line, "de")).toBe('Ergebnis von "List" geht an Asha');
+    expect(detailNote(line, "en")).toBe(line);
+    expect(detailNote("Something else.", "de")).toBe("Something else.");
+  });
+});

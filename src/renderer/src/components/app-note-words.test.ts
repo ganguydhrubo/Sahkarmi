@@ -19,7 +19,10 @@ describe("the main process's English lines in the app's language", () => {
   });
 
   it("still knows the lines the main process writes today", () => {
-    const written = registry + usage + shortcut.replace("${accelerator}", "{a}");
+    const written = (registry + usage + shortcut).replace(
+      /\$\{(?:accelerator|label|requirement\.minimum|PROVIDER_LABELS\[provider\])\}/g,
+      "{a}",
+    );
     for (const [index, key] of APP_NOTE_KEYS.entries()) {
       if (index !== 4) expect(written, key).toContain(key);
       const line = key.replace("{a}", "7").replace("{b}", "8");

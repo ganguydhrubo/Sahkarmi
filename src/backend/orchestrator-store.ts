@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   appendFile,
   copyFile,
@@ -202,7 +203,7 @@ export class OrchestratorStore {
     this.#writeQueue = this.#writeQueue
       .catch(() => {})
       .then(async () => {
-        const tempPath = `${this.#statePath}.${process.pid}.${Date.now()}.tmp`;
+        const tempPath = `${this.#statePath}.${process.pid}.${randomUUID()}.tmp`;
         const serialized = JSON.stringify(this.#state, null, 2);
         await writeFile(tempPath, serialized, { encoding: "utf8" });
         await this.#safeRename(tempPath, this.#statePath);

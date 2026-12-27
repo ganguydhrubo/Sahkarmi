@@ -20,6 +20,7 @@ import { createLoad, Loaded } from "../load";
 import { speechLocale } from "../preferences";
 import { AgentAvatar } from "./AgentAvatar";
 import "./activity-view.css";
+import { detailNote } from "./detail-words";
 import { EmptyAction } from "./EmptyState";
 import { permissionCategoryLabel } from "./PermissionsSettings";
 
@@ -197,7 +198,7 @@ export function ActivityView(props: {
                   return (
                     <li
                       class="activity-row"
-                      title={[entry.reason, entry.provider].filter(Boolean).join(" · ")}
+                      title={[detailNote(entry.reason), entry.provider].filter(Boolean).join(" · ")}
                     >
                       <AgentAvatar bot={bot()} seed={entry.botId ?? "app"} />
                       <span class="activity-row-copy">

@@ -524,11 +524,6 @@
   font-size: var(--fs-sm);
 }
 
-.orch-msg-type {
-  color: var(--primary-ink);
-  font-weight: 700;
-}
-
 .orch-msg-time {
   flex-shrink: 0;
   color: var(--text-muted);

@@ -16,6 +16,7 @@ import { runCommand } from "../commands";
 import type { BotMessage, BotProfile } from "../data";
 import { frameWord } from "../frame-words";
 import { t } from "../i18n";
+import { refreshSiteNotes } from "../site-notes-store";
 import { Conversation, FIRST_LOOK } from "./Conversation";
 import { Dialog } from "./ui/Dialog";
 
@@ -609,6 +610,44 @@ describe("Requests waiting in the chat", () => {
     expect(screen.getByText("Send follow-up 0")).toBeInTheDocument();
     expect(screen.queryByText("Send follow-up 1")).toBeNull();
     expect(screen.getByText(t("taskMoreWaiting", { count: "11" }))).toBeInTheDocument();
+  });
+});
+
+describe("A long message of the owner's, and the Pro offer", () => {
+  it("is folded, opens whole on a press and folds again", () => {
+    mount({ messages: [note("m1", "you", "Count the kites. ".repeat(60))] });
+    const text = () => ofYou().querySelector(".message-copy") as HTMLElement;
+    expect(text()).toHaveClass("message-collapsed");
+    fireEvent.click(screen.getByRole("button", { name: `▾ ${t("msgShowFull")}` }));
+    expect(text()).not.toHaveClass("message-collapsed");
+    fireEvent.click(screen.getByRole("button", { name: `▴ ${t("msgFold")}` }));
+    expect(text()).toHaveClass("message-collapsed");
+  });
+
+  it("asks for the Pro page after a limit, only while the website has the offer on", async () => {
+    const pro = vi.fn(async () => undefined);
+    let offer: unknown = { on: true };
+    Object.assign(bridge, {
+      siteNotes: { pro, get: vi.fn(async () => ({ questions: [], pro: offer, notes: [] })) },
+    });
+    await refreshSiteNotes();
+    const opened = vi.fn();
+    window.addEventListener("sahkarmi:open-pro", opened);
+    mount({
+      messages: [
+        note("m1", "you", "Write it"),
+        note("m2", "bot", "The free limit is used up.", { status: "Error", fix: "free-limit" }),
+      ],
+      onFixFailure: vi.fn(),
+    });
+    const fixes = [...document.querySelectorAll<HTMLElement>(".message-fix")];
+    fireEvent.click(fixes.at(-1) as HTMLElement);
+    window.removeEventListener("sahkarmi:open-pro", opened);
+    expect(pro).toHaveBeenCalledWith("interest", "limit");
+    expect(opened).toHaveBeenCalledTimes(1);
+    offer = null;
+    await refreshSiteNotes();
+    expect(document.querySelectorAll(".message-fix")).toHaveLength(fixes.length - 1);
   });
 });
 
@@ -2009,6 +2048,17 @@ describe("One thing at a time above the message box (A18)", () => {
     expect(dock()).toHaveTextContent("Send the order");
     fireEvent.click(more());
     expect(dock()).toHaveTextContent("Which quarter should I close?");
+  });
+
+  it("opens the page with all requests when more than one waits", () => {
+    const onOpenView = vi.fn();
+    mount({
+      pendingApprovals: [request("a1", "Send the order"), request("a2", "Pay the bill")],
+      onDecideApproval: vi.fn(async () => undefined),
+      onOpenView,
+    } as Partial<ConversationArgs>);
+    fireEvent.click(within(dock()).getByRole("button", { name: t("showAll") }));
+    expect(onOpenView).toHaveBeenCalledWith("approvals");
   });
 
   it("keeps the card the person is typing in when a more urgent one arrives", () => {

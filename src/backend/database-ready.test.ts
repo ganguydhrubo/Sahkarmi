@@ -47,6 +47,9 @@ function hold(file: string): () => void {
   };
 }
 
+/** Some Windows (GitHub's Server machines) opens a held file all the same: nothing to wait for. */
+const NO_FAULT_HERE = "this Windows opens a database whose side file is held";
+
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "db-ready-"));
   path = join(dir, "proofs.sqlite");
@@ -62,7 +65,7 @@ it("does nothing after a proper Quit, and makes no file", async () => {
 
 it.runIf(process.platform === "win32")(
   "waits while the run before still holds a side file, then the database opens",
-  async () => {
+  async ({ skip }) => {
     leftByACrash();
     const letGo = hold(`${path}-shm`);
     const read = () => {
@@ -74,7 +77,15 @@ it.runIf(process.platform === "win32")(
       }
     };
     // The fault itself, as seen on 24 December.
-    expect(read).toThrow("disk I/O error");
+    let fault = "";
+    try {
+      read();
+    } catch (error) {
+      fault = String(error);
+    }
+    if (!fault) letGo();
+    skip(!fault, NO_FAULT_HERE);
+    expect(fault).toContain("disk I/O error");
     setTimeout(letGo, 700);
     await databasesReady(dir, (line) => log.push(line));
     expect(read()).toEqual({ n: 1 });
@@ -82,11 +93,12 @@ it.runIf(process.platform === "win32")(
   },
 );
 
-it.runIf(process.platform === "win32")("gives up after its time and says so", async () => {
+it.runIf(process.platform === "win32")("gives up after its time and says so", async ({ skip }) => {
   leftByACrash();
   const letGo = hold(`${path}-shm`);
   await databasesReady(dir, (line) => log.push(line), 300);
   letGo();
+  skip(log.length === 0, NO_FAULT_HERE);
   expect(log[0]).toMatch(/proofs\.sqlite is still held: .*SQLite 1546/);
 });
 

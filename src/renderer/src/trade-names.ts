@@ -32,7 +32,7 @@ export const TRADE_NAMES: Record<LanguageCode, string> = {
   zh: "商店或贸易|会计事务所|诊所或药店|学校或培训班|房产中介|其他",
 };
 
-/** The ready jobs are written in English, Hindi and Bengali; other languages read English. */
+/** trades.ts holds the ready jobs in English, Hindi and Bengali; see trade-job-words.ts for the rest. */
 export function wordsLanguage(language: LanguageCode): "en" | "hi" | "bn" {
   return language === "hi" || language === "bn" ? language : "en";
 }

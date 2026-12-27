@@ -1,9 +1,11 @@
 import type { LanguageCode } from "./preferences";
-import { type TradeId, wordsLanguage } from "./trade-names";
+import { tradeJobWords } from "./trade-job-words";
+import { TRADES, type TradeId, wordsLanguage } from "./trade-names";
 
 /**
- * Ready starter jobs for each line of work, in English, Hindi and Bengali. Only Home loads
- * this file, so the words for every trade stay out of the first screen's bundle.
+ * Ready starter jobs for each line of work, in English, Hindi and Bengali; the other languages
+ * are in trade-job-words.ts. Only Home loads these, so the words for every trade stay out of
+ * the first screen's bundle.
  */
 
 /** The kind of coworker a job suits best; Home sends the job to a coworker with that role. */
@@ -568,14 +570,17 @@ export function starterJobs(
   usedCounts: Record<string, number> = {},
 ): StarterJob[] {
   const words = wordsLanguage(language);
+  const before = TRADES.slice(0, TRADES.indexOf(trade)).reduce(
+    (sum, id) => sum + JOBS[id].length,
+    0,
+  );
   return JOBS[trade]
     .map((spec, index) => ({ spec, index, used: usedCounts[spec.id] ?? 0 }))
     .sort((left, right) => right.used - left.used || left.index - right.index)
-    .map(({ spec }) => ({
+    .map(({ spec, index }) => ({
       id: spec.id,
       role: spec.role,
-      title: spec.text[words].title,
-      prompt: spec.text[words].prompt,
+      ...(tradeJobWords(before + index, language) ?? spec.text[words]),
     }));
 }
 
@@ -752,14 +757,14 @@ export function powerJobs(
   usedCounts: Record<string, number> = {},
 ): PowerJob[] {
   const words = wordsLanguage(language);
+  const before = TRADES.reduce((sum, id) => sum + JOBS[id].length, 0);
   return POWER_JOBS.map((spec, index) => ({ spec, index, used: usedCounts[spec.id] ?? 0 }))
     .sort((left, right) => right.used - left.used || left.index - right.index)
-    .map(({ spec }) => ({
+    .map(({ spec, index }) => ({
       id: spec.id,
       role: spec.role,
       where: spec.where,
-      title: spec.text[words].title,
-      prompt: spec.text[words].prompt,
+      ...(tradeJobWords(before + index, language) ?? spec.text[words]),
     }));
 }
 const FIRST_JOB_KEY = "sahkarmi:first-job-done";

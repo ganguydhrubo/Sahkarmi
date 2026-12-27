@@ -111,6 +111,8 @@ export function routineNote(
   };
 }
 
+const TEAM_TASK = /^Team run: ([\s\S]*?)(?:\n\s*Your task: (.+)|$)/;
+
 /** One plain line for lists (Tasks, the queue): app notes read as words, not as raw prompts. */
 export function friendlyTaskText(text: string): string {
   const message = { author: "you" as const, body: text };
@@ -121,5 +123,7 @@ export function friendlyTaskText(text: string): string {
   const routine = routineNote(message);
   if (routine)
     return `${routine.name} · ${t("routineNoteStep", { step: routine.step, total: routine.total })}: ${routine.text}`;
-  return text;
+  // A step of a team's plan: the step, or the goal when the line was cut before it.
+  const team = TEAM_TASK.exec(text);
+  return team ? (team[2] ?? team[1] ?? text).trim() : text;
 }

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdir, mkdtemp, readFile, rm, utimes, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, symlink, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
@@ -59,6 +59,29 @@ it("keeps one workspace's files from the other, by path and inside a command", a
   // Skills are for everybody; what one team learnt is not.
   expect(store.crossing(b.id, [join(fromA, "Skills", "Learned", "x.md")])).not.toBeNull();
   expect(store.crossing(b.id, [join(fromA, "Skills", "x.md")])).toBeNull();
+});
+
+it("sees the other workspace's files through a folder link too (76)", async () => {
+  const store = await open();
+  const a = await store.createBot(store.workspaces().activeWorkspaceId);
+  const second = (await store.createWorkspace("Bakery")).activeWorkspaceId;
+  const b = await store.createBot(second);
+  const [fromA, fromB] = [store.placeOf(a.id).shared, store.placeOf(b.id).shared];
+  await writeFile(join(fromA, "prices.csv"), "1");
+  // A junction needs no admin rights on Windows; elsewhere the kind is not used.
+  const [other, byLink] = [join(root, "other-name"), join(root, "whole")];
+  await symlink(fromA, other, "junction");
+  expect(store.crossing(b.id, [join(other, "prices.csv")])).not.toBeNull();
+  expect(store.crossing(b.id, [join(other, "new", "not-there-yet.csv")])).not.toBeNull();
+  expect(store.crossing(a.id, [join(other, "prices.csv")])).toBeNull();
+  // The whole home folder reached by another name: the walls stand there as well.
+  await symlink(join(root, "home"), byLink, "junction");
+  const moved = new BotStore(join(root, "data"), byLink);
+  await moved.initialize();
+  expect(moved.crossing(a.id, [join(fromB, "x.csv")])).toBe("Bakery");
+  expect(moved.crossing(b.id, [join(fromA, "prices.csv")])).not.toBeNull();
+  expect(moved.crossing(b.id, [join(fromB, "x.csv")])).toBeNull();
+  expect(moved.crossing(b.id, [], `type "${join(fromA, "prices.csv")}"`)).not.toBeNull();
 });
 
 it("keeps files of before the split readable for all, and never writable from elsewhere", async () => {

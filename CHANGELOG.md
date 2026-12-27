@@ -69,6 +69,13 @@ All notable changes to Sahkarmi are documented here. The project follows
 - The first team project no longer freezes the window for some seconds.
 - A coworker that could not be deleted comes back in the list, with the reason.
 - The workflow picture shows its signs properly, and taking out an arrow raises no hidden error.
+- The English voice downloads again: its maker replaced the file on 26 December. When a maker
+  replaces a file, the app now says so.
+- The wall between workspaces also holds for a folder named by a short name or a link.
+- Names and descriptions in Settings > Features, the ready jobs, reasons, and lines in Activity,
+  Voice and Connections are said in your language.
+- A step of a team's plan is listed by its name, not by the whole message to the coworker.
+- Undo keeps the order of two tasks that ended in the same moment.
 - Home says Stopped, not "Couldn't finish", for a job you stopped.
 - A button that did not work says so in more places: links, teaching a job, the waiting list.
 - "Copy address" waits until there is an address, and says Copied.

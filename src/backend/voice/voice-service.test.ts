@@ -241,6 +241,28 @@ describe("VoiceService", () => {
     expect(fetched).toEqual([VOICE_ENGINE.native.url]);
   });
 
+  it("says that a file was replaced by its maker, without fetching all of it (77)", async () => {
+    const folder = await tempFolder();
+    const service = new VoiceService({
+      userDataPath: folder,
+      ...WINDOWS,
+      fetchImpl: (async () =>
+        new Response("a newer file", {
+          headers: { "content-length": String(VOICE_ENGINE.native.size + 9) },
+        })) as unknown as typeof fetch,
+    });
+    await service.initialize();
+    const finished = new Promise<void>((resolve) =>
+      service.on("state", (state: VoiceState) => {
+        if (state.models.find((model) => model.id === "indic-hi")?.phase === "failed") resolve();
+      }),
+    );
+    await service.install("indic-hi");
+    await finished;
+    const hindi = service.getState().models.find((model) => model.id === "indic-hi");
+    expect(hindi?.message).toMatch(/has replaced it\. Update Sahkarmi/);
+  });
+
   it("continues a download cut off earlier instead of starting again", async () => {
     const folder = await tempFolder();
     const partial = join(folder, "voice", "engine", `${SHERPA_VERSION}.partial`);

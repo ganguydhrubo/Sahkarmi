@@ -682,8 +682,9 @@ export const VOICE_MODELS: VoiceModel[] = [
     ],
     archive: {
       url: `${SHERPA_RELEASES}/tts-models/kokoro-int8-multi-lang-v1_0.tar.bz2`,
-      sha256: "72c347230107ef8a31098ec4d468a605244beef5f1ed00db97efa13518800653",
-      size: 132_353_410,
+      // Its maker replaced this file on 26 December 2026 (one more voice, the numbers unchanged).
+      sha256: "986f8279096a8feeba7debbb229c9d878cb52caed46ad53279b2a0557bf121d7",
+      size: 132_371_493,
       folder: "kokoro-int8-multi-lang-v1_0",
     },
   },

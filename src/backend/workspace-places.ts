@@ -1,5 +1,5 @@
-import { readdirSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { readdirSync, realpathSync, statSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
 import { insideAny } from "./permission-policy";
 
 /**
@@ -84,6 +84,26 @@ const isOld = (path: string, splitAt: number) => {
   }
 };
 
+/**
+ * A place as it is written, and as the disk knows it: a Windows short name (SAHKAR~1), a link or
+ * a moved folder names the same files another way. The part that does not exist yet stays as is.
+ */
+function spellings(path: string): [string, ...string[]] {
+  const plain = resolve(path);
+  let [at, rest] = [plain, ""];
+  for (;;) {
+    try {
+      const real = join(realpathSync.native(at), rest);
+      return real === plain ? [plain] : [plain, real];
+    } catch {
+      const up = dirname(at);
+      if (up === at) return [plain];
+      rest = join(basename(at), rest);
+      at = up;
+    }
+  }
+}
+
 /** Every place a command names under one of these folders, up to its quote or line end. */
 function namedIn(command: string, root: string): string[] {
   const text = command.replaceAll("\\\\", "\\").replaceAll("/", "\\");
@@ -119,15 +139,22 @@ export function crossing(
   mine: (path: string) => boolean = () => false,
 ): { workspaceId: string | null } | null {
   for (const other of otherPlaces(input.appRoot, input.state, input.workspaceId)) {
-    const skills = join(other.roots[0] ?? "", "Skills");
-    const learned = join(skills, "Learned");
+    const roots = other.roots.flatMap(spellings);
+    const skills = spellings(join(other.roots[0] ?? "", "Skills"));
+    const learned = skills.map((folder) => join(folder, "Learned"));
+    // Where it really lies decides: a link in Skills to another team's file is that file.
+    const really = (path: string) => spellings(path).at(-1) ?? path;
+    const isSkill = (path: string) => insideAny(path, skills) && !insideAny(path, learned);
     const fine = (path: string, reads: boolean) =>
-      (other.home && insideAny(path, [skills]) && !insideAny(path, [learned])) ||
+      (other.home && isSkill(really(path))) ||
       mine(path) ||
       (other.home && reads && isOld(path, input.state.splitAt));
-    const named = other.roots.flatMap((root) => namedIn(input.command ?? "", root));
+    const named = roots.flatMap((root) => namedIn(input.command ?? "", root));
     if (
-      input.paths.some((path) => insideAny(path, other.roots) && !fine(path, input.reads)) ||
+      input.paths.some(
+        (path) =>
+          spellings(path).some((spelt) => insideAny(spelt, roots)) && !fine(path, input.reads),
+      ) ||
       named.some((path) => !fine(path, true))
     ) {
       return { workspaceId: other.workspaceId };

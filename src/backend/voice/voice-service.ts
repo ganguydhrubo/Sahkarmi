@@ -603,6 +603,17 @@ export class VoiceService extends EventEmitter {
       throw new Error(`Download failed (${response.status}) for ${basename(file.path)}.`);
     }
     const resuming = have > 0 && response.status === 206;
+    // Another size than this version knows: the maker put a new file there. Trying again, and
+    // fetching all of it, would not help.
+    const told = Number(response.headers.get("content-length") ?? 0);
+    const wanted = resuming ? file.size - have : file.size;
+    if (told > 0 && told !== wanted && !response.headers.get("content-encoding")) {
+      await response.body.cancel().catch(() => undefined);
+      await rm(destination, { force: true });
+      throw new Error(
+        `The maker of ${basename(file.path)} has replaced it. Update Sahkarmi, then download it again.`,
+      );
+    }
     const hash = createHash("sha256");
     let received = 0;
     if (resuming) {

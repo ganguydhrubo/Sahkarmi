@@ -14,6 +14,7 @@ import {
   updateVoiceSettings,
   voiceState,
 } from "../voice-store";
+import { detailNote } from "./detail-words";
 import { lt } from "./live-text";
 
 const SUMMARY_KEYS: Record<string, MessageKey> = {
@@ -228,7 +229,7 @@ export function VoiceSettings() {
           </Show>
           <Show when={props.model.phase === "failed" && props.model.message}>
             <small class="voice-model-error" role="alert">
-              {props.model.message}
+              {detailNote(props.model.message ?? "")}
             </small>
           </Show>
         </div>
