@@ -103,7 +103,8 @@ export function EmailSettings(props: { bots: BotProfile[] }) {
             value={status()?.coworkerId ?? ""}
             onChange={(event) => {
               const botId = event.currentTarget.value;
-              if (botId) void run(() => api().setCoworker(botId));
+              // "" is the first choice: the CEO, or the first coworker (66).
+              void run(() => api().setCoworker(botId));
             }}
           >
             <option value="">{t("emailCoworkerAuto")}</option>

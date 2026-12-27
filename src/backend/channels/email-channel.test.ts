@@ -169,6 +169,15 @@ describe("EmailChannel: connecting", () => {
     await email.stop();
   });
 
+  it("goes back from a chosen coworker to the CEO, or the first one (66)", async () => {
+    const { email, agent } = await connected();
+    const first = agent.listBots()[0]?.id ?? "";
+    expect((await email.setCoworker(first)).coworkerId).toBe(first);
+    expect((await email.setCoworker("")).coworkerId).toBeNull();
+    await expect(email.setCoworker("nobody")).rejects.toThrow(/no longer exists/);
+    await email.stop();
+  });
+
   it("says plainly when the sign-in is refused, never echoing the password", async () => {
     root = await mkdtemp(join(tmpdir(), "sahkarmi-email-"));
     const server = new FakeMailServer();

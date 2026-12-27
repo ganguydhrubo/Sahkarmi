@@ -249,12 +249,13 @@ export class EmailChannel implements Channel {
     return this.#changed();
   }
 
+  /** "" gives the mail back to the CEO, or the first coworker. */
   async setCoworker(botId: string): Promise<EmailStatus> {
     if (!this.#state) throw new Error("Set up email first.");
-    if (!this.#agent.listBots().some((bot) => bot.id === botId)) {
+    if (botId && !this.#agent.listBots().some((bot) => bot.id === botId)) {
       throw new Error("That coworker no longer exists.");
     }
-    this.#state.coworkerId = botId;
+    this.#state.coworkerId = botId || null;
     await this.#save();
     return this.#changed();
   }

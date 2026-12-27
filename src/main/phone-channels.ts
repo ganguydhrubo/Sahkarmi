@@ -100,7 +100,7 @@ export function setUpPhoneChannels(input: {
   handleTrusted(IPC_CHANNELS.emailSetCoworker, (choice: unknown) => {
     const botId =
       choice && typeof choice === "object" ? (choice as { botId?: unknown }).botId : null;
-    if (typeof botId !== "string" || !botId) throw new Error("Choose a coworker.");
+    if (typeof botId !== "string") throw new Error("Choose a coworker.");
     return need().setCoworker(botId);
   });
   handleTrusted(IPC_CHANNELS.emailSetReaders, (readers: unknown) => {
