@@ -33,6 +33,17 @@ describe("a message that failed before the app was opened (55)", () => {
     expect(note).toMatchObject({ fix: "network", resume: true, body: t("workStopped") });
   });
 
+  it("stands above a request that came after it, not under that one's answer (81)", () => {
+    const answer: BotMessage = { ...mine("a2"), author: "bot", body: "Done." };
+    const fault: BotMessage = { ...mine("n1"), author: "bot", fix: "usage-limit", about: "m1" };
+    const ids = (notes: BotMessage[]) =>
+      withNotes([failed, mine("m2"), answer], notes).map((message) => message.id);
+    expect(ids([fault])).toEqual(["m1", "n1", "m2", "a2"]);
+    // Nothing to resume any more: the failed message has its own button.
+    expect(ids([{ ...fault, resume: true }])).toEqual(["m1", "m2", "a2"]);
+    expect(withNotes([failed], [fault]).map((message) => message.id)).toEqual(["m1", "n1"]);
+  });
+
   it("is quiet once the owner wrote again or a note of this run stands there", () => {
     expect(withNotes([failed, mine("m2")], [])).toHaveLength(2);
     const now: BotMessage = { ...mine("n1"), author: "bot", fix: "network" };

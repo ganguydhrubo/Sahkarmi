@@ -1144,6 +1144,11 @@
   unicode-bidi: plaintext;
 }
 
+/* One line in another language is cut at its end, and still stands beside its mark (fault 82). */
+[dir="rtl"] :is(.task-chip-title, .activity-primary, .activity-secondary, .workspace-copy strong) {
+  text-align: right;
+}
+
 /* A screen snapshot's line wraps instead of being cut. */
 .user-bubble .screen-snapshot > summary span {
   flex-wrap: wrap;

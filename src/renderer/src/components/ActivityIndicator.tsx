@@ -146,7 +146,11 @@ export function ActivityIndicator(props: {
           <span class="activity-primary-wrap">
             {/* Keyed by text so each new event fades in instead of swapping abruptly. */}
             <Show when={primary()} keyed>
-              {(text) => <span class="activity-primary">{text}</span>}
+              {(text) => (
+                <span class="activity-primary" dir="auto">
+                  {text}
+                </span>
+              )}
             </Show>
           </span>
           <Show when={elapsed()}>
@@ -156,10 +160,16 @@ export function ActivityIndicator(props: {
         <Show when={active() && !props.line && (secondary() || detail())}>
           <div class="activity-secondary-row" title={props.activity.detail ?? undefined}>
             <Show when={secondary()} keyed>
-              {(text) => <span class="activity-secondary">{text}</span>}
+              {(text) => (
+                <span class="activity-secondary" dir="auto">
+                  {text}
+                </span>
+              )}
             </Show>
             <Show when={detail()}>
-              <code class="activity-detail">{detail()}</code>
+              <code class="activity-detail" dir="auto">
+                {detail()}
+              </code>
             </Show>
           </div>
         </Show>

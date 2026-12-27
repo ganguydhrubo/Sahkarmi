@@ -1681,7 +1681,7 @@ export function Sidebar(props: SidebarProps) {
           </span>
           <span class="workspace-copy">
             <small>{t("workspace")}</small>
-            <strong>{activeWorkspace()?.name}</strong>
+            <strong dir="auto">{activeWorkspace()?.name}</strong>
           </span>
           <ChevronDownIcon />
         </button>

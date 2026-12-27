@@ -433,7 +433,7 @@ function TaskChip(props: {
       title={props.delivery.error ?? props.delivery.text.slice(0, 400)}
     >
       <span class="task-chip-dot" aria-hidden="true" />
-      <span class="task-chip-title">
+      <span class="task-chip-title" dir="auto">
         <Show when={props.state === "queued" && props.delivery.position}>
           <small>#{props.delivery.position} </small>
         </Show>

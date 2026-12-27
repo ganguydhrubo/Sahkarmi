@@ -52,6 +52,8 @@ export interface BotMessage {
   resume?: boolean;
   /** A note that Sahkarmi goes on by itself: the fault above it is no longer the last word. */
   goesOn?: boolean;
+  /** The owner's message this note is about: a newer request stands below the note, not above. */
+  about?: string;
   /** The raw error text, shown only under "Show details". */
   details?: string;
   /** Where this job usually stops for the owner's hands (C0c): one button opens it first. */

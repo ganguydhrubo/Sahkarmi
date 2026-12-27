@@ -1,6 +1,7 @@
 import type { BotMessage } from "./data";
 import { failureNote } from "./failure-note";
 import { t } from "./i18n";
+import { isSystemNote } from "./message-display";
 
 /** "Done in 2 min · 6 steps · 2 files · 1 approval": only the parts that are not zero. */
 export function receiptText(done: {
@@ -31,12 +32,22 @@ export function receiptText(done: {
  * The chat with the app's own notes: the line of a finished task stands after that task's last
  * message, the other notes at the end. Tasks can follow each other without a new message of the
  * owner (an approval, a routine, a phone message), so the lines would pile up at the end.
+ * A fault stands above the request that came after it (fault 81).
  */
 export function withNotes(messages: BotMessage[], notes: BotMessage[]): BotMessage[] {
   const chat = withOldFault(messages, notes);
   const lines = new Map<number, BotMessage[]>();
   const rest: BotMessage[] = [];
   for (const note of notes) {
+    const asked = note.about ? chat.findIndex((message) => message.id === note.about) : -1;
+    const newer = asked < 0 ? [] : chat.slice(asked + 1).filter((item) => item.author === "you");
+    if (newer[0]) {
+      // "Press Resume" is no use above newer work: the message itself offers "Send again".
+      if (note.resume && newer.some((item) => !isSystemNote(item))) continue;
+      const before = chat.indexOf(newer[0]) - 1;
+      lines.set(before, [...(lines.get(before) ?? []), note]);
+      continue;
+    }
     const turnId = note.receipt && /^receipt-(.+)$/.exec(note.id)?.[1];
     const at = turnId ? chat.findLastIndex((message) => message.turnId === turnId) : -1;
     if (at < 0) rest.push(note);

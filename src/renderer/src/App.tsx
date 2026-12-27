@@ -2455,7 +2455,13 @@ export function App() {
     });
   }
 
-  function addChatNote(botId: string, note: BotMessage) {
+  function addChatNote(botId: string, added: BotMessage) {
+    // A request that waits has no turn yet: the fault is of the one before it.
+    const about =
+      added.fix || added.goesOn
+        ? liveMessages()[botId]?.findLast((item) => item.author === "you" && item.turnId)?.id
+        : undefined;
+    const note = about ? { ...added, about } : added;
     setUiErrors((current) => ({ ...current, [botId]: [...(current[botId] ?? []), note] }));
   }
 
