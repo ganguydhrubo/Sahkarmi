@@ -1,7 +1,7 @@
 import { execFile, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync, readFileSync, realpathSync } from "node:fs";
-import { mkdir, readFile, rm, stat, statfs, writeFile } from "node:fs/promises";
+import { existsSync, readFileSync } from "node:fs";
+import { mkdir, readFile, realpath, rm, stat, statfs, writeFile } from "node:fs/promises";
 import { homedir, release as osRelease, totalmem } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import {
@@ -166,6 +166,7 @@ import {
   workflowFileName,
 } from "../backend/workflow-export";
 import { WorkflowGraphStore } from "../backend/workflow-graph-store";
+import { withKnownPlaces } from "../backend/workspace-places";
 import { agentBrief, findAgentTemplate } from "../shared/agent-catalog";
 import { addDays, cleanMore, type MemoryAct, memoryCategory } from "../shared/agent-memory";
 import { isBoardColumn } from "../shared/board";
@@ -5252,14 +5253,21 @@ if (!hasSingleInstanceLock) {
           folder: (botId) =>
             service.listBots().find((bot) => bot.id === botId)?.workspacePath ??
             store.placeIn().shared,
-          mayRead: (botId, path) => {
+          mayRead: async (botId, path) => {
             const own = service.listBots().find((bot) => bot.id === botId)?.workspacePath;
             try {
-              const real = realpathSync(path);
-              if (store.crossing(botId, [real])) return false;
-              return [own, ...store.sharedRootsOf(botId), store.sharedRoot].some((root) => {
+              // A slow or missing drive must not hold the window (R7).
+              const real = await realpath(path);
+              const seen = await withKnownPlaces(
+                () => store.crossing(botId, [real]) !== null,
+                store.sharedRoot,
+              );
+              if (!seen || seen.value) return false;
+              const roots = [own, ...store.sharedRootsOf(botId), store.sharedRoot];
+              const found = roots.map((root) => (root ? realpath(root).catch(() => null) : null));
+              return (await Promise.all(found)).some((root) => {
                 if (!root) return false;
-                const inside = relative(realpathSync(root), real);
+                const inside = relative(root, real);
                 return inside !== "" && !inside.startsWith("..") && !isAbsolute(inside);
               });
             } catch {

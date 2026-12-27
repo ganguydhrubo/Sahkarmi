@@ -18,7 +18,7 @@ interface BusinessDeskPort {
     choices: TableChoice[],
   ) => Promise<{ added: number; known: number; skipped: number }>;
   /** The coworker may read this file: it lies in its own folder or the shared one. */
-  mayRead: (botId: string, path: string) => boolean;
+  mayRead: (botId: string, path: string) => boolean | Promise<boolean>;
   folder: (botId: string) => string;
 }
 
@@ -107,7 +107,7 @@ export function businessDesk(port: BusinessDeskPort): DeskGroup {
         const given = typeof input.path === "string" ? input.path.trim() : "";
         if (!given) throw new Error("Give the path of the file.");
         const path = isAbsolute(given) ? resolve(given) : resolve(port.folder(botId), given);
-        if (!port.mayRead(botId, path)) {
+        if (!(await port.mayRead(botId, path))) {
           throw new Error("Only a file in your own folder or the shared folder can be added.");
         }
         const proposal = await port.look(workspaceId, path);
