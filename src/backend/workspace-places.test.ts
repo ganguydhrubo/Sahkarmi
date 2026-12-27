@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 import { BotStore } from "./bot-store";
 import { MailboxStore } from "./mailbox-store";
 import { LearnedSkills, learnedSkillNames } from "./skill-library";
+import { disk, spellings, withKnownPlaces } from "./workspace-places";
 
 let root: string;
 beforeEach(async () => {
@@ -199,4 +200,46 @@ it("0.42 opened on the same data loses no workspace its folder (37)", async () =
   await forget();
   await rm(join(root, "data", "workspace-places.json"));
   expect((await open()).sharedRootsOf(a.id)[0]).toBe(before[0]);
+});
+
+it("sees through a link and every other name of the folder on this disk (R2)", async () => {
+  const store = await open();
+  const a = await store.createBot(store.workspaces().activeWorkspaceId);
+  const b = await store.createBot((await store.createWorkspace("Bakery")).activeWorkspaceId);
+  const folder = store.placeOf(a.id).shared;
+  await writeFile(join(folder, "prices.csv"), "1");
+  const mine = store.list().find((bot) => bot.id === b.id)?.workspacePath ?? "";
+  await mkdir(mine, { recursive: true });
+  await symlink(folder, join(mine, "way"), "junction");
+  const old = new Date(Date.now() - 1);
+  await utimes(join(folder, "prices.csv"), old, new Date(Date.now() + 5_000));
+  expect(store.crossing(b.id, [], "type way\\prices.csv".replaceAll("\\", "/"))).not.toBeNull();
+  expect(store.crossing(b.id, ["way/prices.csv"])).not.toBeNull();
+  expect(store.crossing(b.id, [], "type notes.txt")).toBeNull();
+});
+
+it("a drive that does not answer holds nobody, and nothing is let through (R7)", async () => {
+  const real = { ...disk };
+  // As Windows does with a drive that went away: no answer for long, then an error.
+  let givesUp: () => void = () => undefined;
+  const gone = new Promise<never>((_, reject) => {
+    givesUp = () => reject(new Error("The network path was not found."));
+  });
+  gone.catch(() => undefined);
+  const dead = () => gone;
+  try {
+    Object.assign(disk, { realpath: dead, stat: dead });
+    let ticks = 0;
+    const clock = setInterval(() => (ticks += 1), 10);
+    const seen = await withKnownPlaces(() => spellings(join(root, "x")), root, 300);
+    clearInterval(clock);
+    expect(seen).toBeNull();
+    expect(ticks).toBeGreaterThan(5);
+  } finally {
+    Object.assign(disk, real);
+    givesUp();
+    await new Promise((done) => setTimeout(done, 10));
+  }
+  const seen = await withKnownPlaces(() => spellings(join(root, "x")), root, 4_000);
+  expect(seen?.value.length).toBeGreaterThan(0);
 });

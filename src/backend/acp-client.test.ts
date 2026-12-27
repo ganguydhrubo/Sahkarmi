@@ -28,6 +28,7 @@ import { GeminiAccountStore } from "./gemini-accounts";
 import { MailboxStore } from "./mailbox-store";
 import { setMemoryProbe } from "./memory-pressure";
 import { PermissionService } from "./permission-service";
+import { ProofStore } from "./proof-store";
 
 let root: string;
 let service: AgentService | null = null;
@@ -341,6 +342,35 @@ describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () 
       permissionCategory: "external_messages",
       covers: { receivers: ["a@b.example"] },
     });
+  });
+
+  it("a send of the free AI's own tool is written down with the yes, once (R6)", async () => {
+    process.env.SAHKARMI_FAKE_ACP_TOOL = JSON.stringify({
+      toolCallId: "t1",
+      kind: "execute",
+      title: "Push the site",
+      rawInput: { command: "git push origin main" },
+    });
+    const store = new BotStore(join(root, "user-data"), join(root, "home"));
+    const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
+    service = new AgentService(store, mailbox, fakeBrowser(), null, 30_000, "codex");
+    const proofs = new ProofStore(":memory:");
+    service.attachProofs(proofs, () => true);
+    const begun: string[] = [];
+    const [begin, end] = [proofs.begin.bind(proofs), proofs.end.bind(proofs)];
+    proofs.begin = (action) => {
+      begun.push(`begin ${action.name}`);
+      return begin(action);
+    };
+    proofs.end = (id, status) => {
+      begun.push(`end ${status}`);
+      end(id, status);
+    };
+    await service.initialize();
+    await service.sendMessage({ botId: "asha-accounts", text: "Publish the site" });
+    await waitFor(async () => begun.length >= 2);
+    // The step itself was only ever reported as "Read invoices.csv": the yes is what was noted.
+    expect(begun).toEqual(["begin git push", "end done"]);
   });
 
   it("does not load a chat again that the AI cannot close", async () => {

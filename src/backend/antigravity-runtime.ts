@@ -178,8 +178,33 @@ export interface DownloadAntigravityOptions {
   termsAccepted: boolean;
   platform?: NodeJS.Platform;
   arch?: string;
+  /** How long the line may be silent (tests). */
+  silentMs?: number;
   fetchImpl?: typeof fetch;
   onProgress?: (progress: number) => void;
+}
+
+/** No new piece for this long: the download is over, and the next Connect starts a new one (R8). */
+const SILENT_DOWNLOAD_MS = 60_000;
+
+/** The answer of `work`, or an error in plain words when it stays away for too long. */
+async function beforeSilence<T>(work: Promise<T>, ms: number, stop: () => void): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const silent = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(
+        new Error(
+          "The Google Antigravity download stopped: nothing more came. Check your connection and press Connect again.",
+        ),
+      );
+      stop();
+    }, ms);
+  });
+  try {
+    return await Promise.race([work, silent]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** One download for each folder: a second press of Connect waits for the first (58). */
@@ -221,7 +246,10 @@ async function fetchAndUnpack(
   executablePath: string,
 ): Promise<string> {
   const fetchImpl = options.fetchImpl ?? fetch;
-  const response = await fetchImpl(pin.url);
+  const ms = options.silentMs ?? SILENT_DOWNLOAD_MS;
+  const line = new AbortController();
+  const stop = () => line.abort();
+  const response = await beforeSilence(fetchImpl(pin.url, { signal: line.signal }), ms, stop);
   if (!response.ok || !response.body) {
     throw new Error(`Could not download Google Antigravity (${response.status}).`);
   }
@@ -237,7 +265,7 @@ async function fetchAndUnpack(
     try {
       const reader = response.body.getReader();
       for (;;) {
-        const { done, value } = await reader.read();
+        const { done, value } = await beforeSilence(reader.read(), ms, stop);
         if (done) break;
         hash.update(value);
         await saved.writeFile(value);

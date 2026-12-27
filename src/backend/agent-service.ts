@@ -393,6 +393,7 @@ import type { UsageService } from "./usage-service";
 import { approvalLines } from "./work-notes";
 import { workRegionRule } from "./work-region";
 import { hideSecrets } from "./workflow-export";
+import { reaching, withKnownPlaces } from "./workspace-places";
 
 /** Short lessons from earlier work for one message (Intelligence Core). Never throws. */
 type LessonsPort = (input: { botId: string; text: string; deliveryId: string }) => string[];
@@ -1710,7 +1711,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           )}. For any question about the owner's documents, policies, prices, contracts or reports, call sahkarmi.search_knowledge_base first and cite the anchors ([S1]) in your answer; say plainly when the documents do not cover it.`,
       );
     }
-    if (provider === "antigravity") extra.push(LARGE_FILE_RULE);
+    if (provider === "antigravity") extra.push(LARGE_FILE_RULE, OUTSIDE_BY_COMMAND_RULE);
     return developerInstructions(
       bot,
       {
@@ -2519,11 +2520,23 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     // Given back from the pane of a coworker that asked nothing: only the control ends. What
     // others ask stays open; nobody is told that a step is done (63).
     if (only && !this.#takeover.requests.some((request) => request.botId === only)) {
-      if (!this.#takeover.humanInControl) return this.getTakeover();
+      const inControl = this.#takeover.humanInControl;
+      if (!inControl && !note?.trim()) return this.getTakeover();
       this.#ownerWorksOn = null;
-      this.#takeover = { ...this.#takeover, humanInControl: false };
-      this.#emitTakeover();
-      await this.#notifyRefusedCoworkers(new Set());
+      if (inControl) {
+        this.#takeover = { ...this.#takeover, humanInControl: false };
+        this.#emitTakeover();
+      }
+      // It asked for nothing, but what the owner wrote is for it (R9).
+      const told = new Set<string>();
+      if (note?.trim() && this.#store.list().some((bot) => bot.id === only)) {
+        told.add(only);
+        await this.#notifyBot(
+          only,
+          `[Browser handed back] The owner worked in the browser and gave it back.\nOwner's note: ${note.trim().slice(0, 2_000)}\nTake a fresh snapshot of the page before you go on with it.`,
+        );
+      }
+      if (inControl) await this.#notifyRefusedCoworkers(told);
       return this.getTakeover();
     }
     for (const { id, botId } of this.#takeover.requests) {
@@ -5721,9 +5734,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const own = store.list().find((bot) => bot.id === botId)?.workspaceId;
     const team = new Set(store.list().flatMap((bot) => (bot.workspaceId === own ? [bot.id] : [])));
     const others = store.list().filter((bot) => !team.has(bot.id));
-    const stranger = others.find((bot) =>
-      paths.some((path) => insideAny(path, [bot.workspacePath])),
-    );
+    const stranger = others.find((bot) => this.#reaches(botId, bot, paths, action));
     if (stranger) return this.#workspaceOf(stranger.workspaceId)?.name ?? "another workspace";
     return store.crossing(
       botId,
@@ -5734,15 +5745,57 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     );
   }
 
+  /** For one file; a drive that gives no answer counts as another's. */
+  async #ofAnotherWorkspace(botId: string, path: string): Promise<boolean> {
+    const seen = await withKnownPlaces(
+      () => this.#otherWorkspaceIn(botId, [path]),
+      this.#store.sharedRoot,
+    );
+    return !seen || seen.value !== null;
+  }
+
+  /** Whether these paths or this command reach into another coworker's own folder. */
+  #reaches(botId: string, other: BotSummary, paths: readonly string[], command: string): boolean {
+    const cwd = this.#store.list().find((bot) => bot.id === botId)?.workspacePath;
+    const found = reaching({ paths, command, cwd: cwd ?? this.#store.sharedRoot }, [
+      other.workspacePath,
+    ]);
+    return found.paths.length > 0 || found.named.length > 0;
+  }
+
   /** The name of the colleague whose private folder this touches, if any. */
-  #colleagueFolderIn(botId: string, paths: string[], action = ""): string | null {
-    const command = action.replaceAll("\\", "/").toLowerCase();
-    for (const bot of this.#store.list()) {
-      if (bot.id === botId) continue;
-      if (paths.some((path) => insideAny(path, [bot.workspacePath]))) return bot.name;
-      if (command.includes(bot.workspacePath.replaceAll("\\", "/").toLowerCase())) return bot.name;
+  #colleagueFolderIn(botId: string, paths: readonly string[], action = ""): string | null {
+    const others = this.#store.list().filter((bot) => bot.id !== botId);
+    return others.find((bot) => this.#reaches(botId, bot, paths, action))?.name ?? null;
+  }
+
+  /**
+   * Whose files these are when they are not the coworker's own, as an answer for it, or null. The
+   * disk is asked beside the app: a slow or missing drive never holds the window (R7).
+   */
+  async #strayed(
+    botId: string,
+    paths: readonly string[],
+    action = "",
+    reads = true,
+  ): Promise<string | null> {
+    const seen = await withKnownPlaces(
+      () => ({
+        colleague: this.#colleagueFolderIn(botId, paths, action),
+        elsewhere: this.#otherWorkspaceIn(botId, paths, action, reads),
+      }),
+      this.#store.sharedRoot,
+    );
+    if (!seen) {
+      return "The drive with the Sahkarmi folder does not answer right now, so this was not done. Try it once more in a minute; if it still fails, tell the owner that the drive is slow or not connected.";
     }
-    return null;
+    const { colleague, elsewhere } = seen.value;
+    if (colleague) {
+      return `That is ${colleague}'s private folder. Ask them for what you need, or use the Shared folder.`;
+    }
+    if (!elsewhere) return null;
+    const own = this.#store.placeOf(botId).shared;
+    return `That belongs to the workspace "${elsewhere}", and each workspace keeps its files to itself. Your Shared folder is ${own}. If you need that file, tell the owner; they can copy it there.`;
   }
 
   async #authorize(
@@ -5755,28 +5808,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (threadId && owner) return this.#helperMay(owner, threadId, provider, request);
     const botId =
       (threadId ? (this.#threadToBot.get(threadId) ?? null) : null) ?? options.botId ?? null;
-    const colleague = botId ? this.#colleagueFolderIn(botId, request.paths, request.action) : null;
-    if (colleague) {
-      return {
-        allowed: false,
-        reason: `That is ${colleague}'s private folder. Ask them for what you need, or use the Shared folder.`,
-      };
-    }
-    const elsewhere = botId
-      ? this.#otherWorkspaceIn(
-          botId,
-          request.paths,
-          request.action,
-          request.category === "file_read" || request.paths.length === 0,
-        )
-      : null;
-    if (elsewhere) {
-      const own = this.#store.placeOf(botId).shared;
-      return {
-        allowed: false,
-        reason: `That belongs to the workspace "${elsewhere}", and each workspace keeps its files to itself. Your Shared folder is ${own}. If you need that file, tell the owner; they can copy it there.`,
-      };
-    }
+    const looks = request.category === "file_read" || request.paths.length === 0;
+    // The shown action is cut short for a long command; the detail has all of it.
+    const command = request.detail ? `${request.action}\n${request.detail}` : request.action;
+    const strayed = botId ? await this.#strayed(botId, request.paths, command, looks) : null;
+    if (strayed) return { allowed: false, reason: strayed };
     if (botId && this.#practising.has(botId) && !allowedInPractice(request)) {
       return { allowed: false, reason: PRACTICE_REFUSAL };
     }
@@ -6237,6 +6273,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       { category, paths, action: command ?? title, ...(args ? { args } : {}) },
       { command: kind === "execute" },
     );
+    // Written down with the yes: the program may send and Sahkarmi be closed before the step itself
+    // is reported, and after the restart it would go out a second time (R6).
+    const itemId = getString(params, "itemId");
+    const outward = command ? outsideCommand(command) : sends;
+    if (verdict.allowed && botId && itemId && outward) {
+      this.#outside?.seen(itemId, botId, outward, null);
+    }
     if (verdict.allowed && botId && kind === "fetch") {
       this.#markTaint(botId, webSource(getString(rawInput, "url")));
     }
@@ -7335,10 +7378,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const given = args.paths ?? [];
     if (!isStringList(given)) throw new Error("paths must be an array of local file paths.");
     const paths = given.map((path) => agentPath(path));
-    const colleague = this.#colleagueFolderIn(senderBotId, paths);
-    if (colleague) throw new Error(`Those files are in ${colleague}'s private folder.`);
-    const elsewhere = this.#otherWorkspaceIn(senderBotId, paths);
-    if (elsewhere) throw new Error(`Those files belong to the workspace "${elsewhere}".`);
+    const strayed = await this.#strayed(senderBotId, paths);
+    if (strayed) throw new Error(strayed);
     const home = sender.workspacePath;
     for (const path of paths) {
       // Too large for a copy, it is handed over where it lies, and a colleague may not read there.
@@ -8621,7 +8662,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       // By itself it only goes on: how far the turn had come is not known any more.
       text:
         automatic && context.delivery.turnId
-          ? afterBreakNote(context.delivery.text)
+          ? afterBreakNote(context.delivery.text, "closed")
           : context.delivery.text,
       sourcePaths: context.managedAttachments.map((attachment) => attachment.path),
       replyToMessageId: context.delivery.replyToMessageId,
@@ -10104,18 +10145,16 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   /** A helper looks as far as its coworker may without a question, and writes in its folder. */
-  #helperMay(
+  async #helperMay(
     owner: string,
     threadId: string,
     provider: string,
     request: Omit<PermissionRequest, "botId" | "provider">,
-  ): { allowed: boolean; reason: string } {
+  ): Promise<{ allowed: boolean; reason: string }> {
     const own = this.#helpers.mayDo(threadId, request);
-    const colleague = this.#colleagueFolderIn(owner, request.paths, request.action);
     const roots = this.#workspaceRoots(owner);
     const allowed =
-      !colleague &&
-      !this.#otherWorkspaceIn(owner, request.paths, request.action) &&
+      !(await this.#strayed(owner, request.paths, request.action)) &&
       (own ??
         (!this.#permissions ||
           this.#permissions.evaluate({ ...request, botId: owner, provider }, roots).effective ===
@@ -11099,7 +11138,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       // A coworker's own learned skill is a note for itself, never the answer (A13 point 37).
       const kept: string[] = [];
       for (const path of files) {
-        if (this.#otherWorkspaceIn(botId, [path])) continue;
+        if (await this.#ofAnotherWorkspace(botId, path)) continue;
         if (!(await isLearnedSkillFile(path))) kept.push(path);
       }
       files = kept;
@@ -11768,7 +11807,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         ...this.#store.sharedRootsOf(botId),
         ...(bot?.workspacePath ? [bot.workspacePath] : []),
       ]) || this.isResultFile(file);
-    if (!own || this.#otherWorkspaceIn(botId, [file])) {
+    if (!own || (await this.#ofAnotherWorkspace(botId, file))) {
       const since = this.#turnStartedAt.get(botId);
       const made = since === undefined ? [] : await namedResultFiles(`[x](<${path}>)`, since);
       if (made.length === 0) {
@@ -11873,6 +11912,14 @@ const DECISION_RULE =
 const WAYS_RULE =
   "To work in another program take the first way that can do the step: 1 the program's own connection, 2 a connected app, 3 reading or writing the file, 4 the page's own parts, 5 what a screen reader sees, 6 a picture of the screen only when the step needs it, 7 mouse and keys last. A report is a new file, never written over the owner's file; change something inside their file only when they ask for that. While someone signs in, wait; never get round a sign-in.";
 
+/** R1: the same request had three answers, because two AIs refused before Sahkarmi was asked. */
+const OWNERS_PLACES_RULE =
+  "When the owner names a file or folder elsewhere on this computer (Documents, Desktop, another drive), work there: read it, or create and change what they asked for, at exactly that place. Never decide yourself that it is not allowed. Try it: Sahkarmi checks every step and allows it, asks the owner, or tells you no. Only after such a no say that it was not allowed, and why.";
+
+/** Google's own file tools refuse everything outside the coworker's folder without asking. */
+const OUTSIDE_BY_COMMAND_RULE =
+  "Your file tools (view_file, create_file, edit_file and the like) open only your own working directory. For a file or folder anywhere else, the Shared folder included, use a command at once: on Windows PowerShell's Get-Content, Set-Content -Encoding utf8 or New-Item, elsewhere cat or tee. A refusal by a pre-tool hook is only this limit of the tool, not the owner's no: do the step with a command.";
+
 /** Gemini's own file reader breaks off on a video of 150 MB, and its answer then misses the task. */
 const LARGE_FILE_RULE =
   "Never open a video, a sound file, an archive or another large binary file with view_file: it breaks off. Read its size and length with a command, and to see a video take a few single frames as pictures and open those.";
@@ -11906,6 +11953,7 @@ function developerInstructions(
     INSTRUCTIONS_FORMAT_RULE,
     `The Shared folder is ${shared.own}. Put finished deliverables there.`,
     "You have local computer, filesystem, command and network access, as the owner requested.",
+    OWNERS_PLACES_RULE,
     `For every browser task use ${browser} directly: it is the embedded browser the owner sees beside this chat. Never use another browser plugin.`,
     "Approvals are mandatory. Before a payment, a message to a customer or vendor, publishing anything, submitting a government, tax, bank or marketplace form, deleting data or sharing personal data, call sahkarmi.request_approval and STOP. Write the request in everyday English: what you want to do, why, with which company or site, what happens once approved, and what is shared. Never work around a rejection.",
     `To attach a file on a page, use ${browser}.act with type "upload", the ref of the upload button or file input, and the file's full path in paths. Do not ask for a takeover just to pick a file. An upload has no size limit here; an older note that speaks of 200 MB is out of date.`,

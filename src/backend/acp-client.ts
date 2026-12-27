@@ -2067,6 +2067,11 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       const verdict = await this.#callServerRequest("sahkarmi/permission", {
         threadId: session?.threadId ?? null,
         source: "acp",
+        // The number its step is shown and noted under.
+        itemId:
+          session?.activeTurn && getString(toolCall, "toolCallId")
+            ? `tool:${session.activeTurn.id}:${getString(toolCall, "toolCallId")}`
+            : null,
         kind: getString(toolCall, "kind"),
         title: getString(toolCall, "title") ?? "Tool call",
         rawInput: toolCall.rawInput ?? null,

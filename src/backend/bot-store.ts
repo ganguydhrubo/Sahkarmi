@@ -287,6 +287,7 @@ export class BotStore {
       {
         ...{ appRoot: this.#appRoot, state: this.#walls(), paths, command, reads },
         workspaceId: this.#workspaceIdOf(botId),
+        cwd: this.#state.bots.find((bot) => bot.id === botId)?.workspacePath,
       },
       mine,
     );

@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { TurnPlan } from "../shared/ipc";
 import {
+  afterBreakNote,
+  afterOutsideNote,
   asksToContinue,
   continuationNote,
   decideContinuation,
   endsOnUndoneStep,
+  isAfterBreakNote,
+  isTaskNote,
   MAX_NEXT_STEP_CONTINUATIONS,
   MAX_PLAN_CONTINUATIONS,
+  taskOfNote,
 } from "./turn-continuation";
 
 const plan = (turnId: string, ...steps: Array<[string, "pending" | "completed"]>): TurnPlan => ({
@@ -110,6 +115,17 @@ describe("the decision", () => {
         previous: null,
       }),
     ).toBeNull();
+  });
+
+  it("says that Sahkarmi was closed, not that the AI broke off, and stays one kind of note", () => {
+    const closed = afterBreakNote("Post the offer", "closed");
+    expect(closed).toContain("Sahkarmi was closed");
+    expect(closed).not.toContain("broke off");
+    for (const note of [closed, afterBreakNote("Post the offer")]) {
+      expect([isAfterBreakNote(note), isTaskNote(note)]).toEqual([true, true]);
+      expect(taskOfNote(note)).toBe("Post the offer");
+      expect(taskOfNote(afterOutsideNote(note, ["a mail"]))).toBe("Post the offer");
+    }
   });
 
   it("writes a note that approves nothing", () => {

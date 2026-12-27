@@ -117,6 +117,26 @@ describe("antigravity-runtime", () => {
     expect(asked).toBe(2);
   });
 
+  it("a line that goes silent ends the download, and the next Connect starts anew (R8)", async () => {
+    let calls = 0;
+    const silent = async () => {
+      calls += 1;
+      if (calls === 1) return new Promise<Response>(() => undefined);
+      return new Response(
+        new ReadableStream({ start: (line) => line.enqueue(new Uint8Array([1, 2, 3])) }),
+      );
+    };
+    const connect = () =>
+      downloadAntigravity({
+        ...{ runtimeDirectory: tmp, termsAccepted: true, platform: "win32", arch: "x64" },
+        ...{ silentMs: 40, fetchImpl: silent as unknown as typeof fetch },
+      });
+    // Silent before the first word, then silent in the middle.
+    await expect(connect()).rejects.toThrow(/press Connect again/);
+    await expect(connect()).rejects.toThrow(/press Connect again/);
+    expect(calls).toBe(2);
+  });
+
   it("unpacks deflated and stored entries from a real archive layout", async () => {
     const zip = buildZip([
       { name: "agy_acp_server.exe", data: Buffer.from("server bytes") },

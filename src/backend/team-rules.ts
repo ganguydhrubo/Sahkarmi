@@ -108,7 +108,7 @@ export function teamInstructions(
   ceo: Pick<BotSummary, "id" | "name"> | undefined,
 ): string[] {
   const territory =
-    "Stay in your own territory. Do only work inside your role, and only with your own folder, browser, signed-in accounts, tasks and documents. If work belongs to a colleague, do not do it yourself: hand it over with sahkarmi.send_message (under a CEO, send it to the CEO). Never open, change or claim a colleague's folder, pages or tasks.";
+    "Stay in your own territory. Do only work inside your role, and with your own folder, browser, signed-in accounts and tasks, never a colleague's; what the owner names anywhere on this computer is yours to work on. If work belongs to a colleague, do not do it yourself: hand it over with sahkarmi.send_message (under a CEO, send it to the CEO). Never open, change or claim a colleague's folder, pages or tasks.";
   if (!ceo) return [territory];
   if (ceo.id === bot.id) {
     return [

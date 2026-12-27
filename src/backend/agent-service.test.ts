@@ -2137,6 +2137,19 @@ describe.sequential("AgentService", () => {
     expect(service.getTakeover().humanInControl).toBe(false);
   });
 
+  it("a note given with the browser reaches a coworker that had asked for nothing (R9)", async () => {
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, quietBrowser());
+    await service.initialize();
+    await service.handBackBrowser(null, "asha-accounts");
+    expect(service.listQueue("asha-accounts").deliveries).toHaveLength(0);
+    await service.handBackBrowser("The list is on page 2", "asha-accounts");
+    const told = service.listQueue("asha-accounts").deliveries.at(-1)?.text;
+    expect(told).toContain("[Browser handed back]");
+    expect(told).toContain("The list is on page 2");
+    expect(service.listQueue("vikram-sales").deliveries).toHaveLength(0);
+  });
+
   it("a page the owner only left is not called finished (R2)", async () => {
     process.env.SAHKARMI_FAKE_TOOL_CALL = JSON.stringify({
       namespace: "sahkarmi",
@@ -5156,7 +5169,7 @@ describe("AgentService team, authority and accounts", () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
       said = await answer();
     }
-    expect(said).toContain("belong to the workspace");
+    expect(said).toContain("belongs to the workspace");
     expect(target.listQueue(two.id).deliveries).toHaveLength(0);
     // Its instructions name its own workspace's Shared folder.
     const started = JSON.stringify((await codexTraffic()).find((m) => m.method === "thread/start"));

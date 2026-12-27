@@ -73,6 +73,11 @@ jobs:
             for want in latest.yml "Sahkarmi-$VERSION-x64.exe" latest-mac.yml; do
               grep -qxF "$want" <<< "$names" || complete=false
             done
+            # Some files, but not all: building anew would swap files people may already have.
+            if [ "$complete" = false ] && [ -n "$names" ]; then
+              echo "::error::$TAG already has files, but not all of them. Nothing is built or replaced. Add the missing files to the release, or take its files away, and run this again." >&2
+              exit 1
+            fi
           fi
           echo "complete=$complete"
           echo "complete=$complete" >> "$GITHUB_OUTPUT"
@@ -379,7 +384,6 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       RELEASE_TAG: ${{ needs.validate.outputs.release_tag }}
-      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
     steps:
       - name: Download Mac files
         continue-on-error: true
@@ -413,7 +417,7 @@ jobs:
           shopt -s nullglob
           files=(release-assets/macos/* release-assets/windows/* release-assets/linux/* release-assets/SHA256SUMS.txt)
           if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"
+            gh release upload "$RELEASE_TAG" "${files[@]}" --repo "$GITHUB_REPOSITORY"
             gh release edit "$RELEASE_TAG" --draft=false --latest --repo "$GITHUB_REPOSITORY"
           else
             gh release create "$RELEASE_TAG" "${files[@]}" \
@@ -431,6 +435,20 @@ jobs:
         continue-on-error: true
         run: gh workflow run mac-build.yml --ref main -f release_tag="$RELEASE_TAG" --repo "$GITHUB_REPOSITORY"
 
+  # Its own job: a release that came as a checked draft builds nothing, and winget still wants it.
+  winget:
+    name: Submit the update to winget
+    needs: [validate, publish]
+    if: >-
+      always() && needs.validate.result == 'success' &&
+      (needs.publish.result == 'success' || needs.validate.outputs.complete == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+    steps:
       - name: Submit the update to winget
         if: env.WINGET_TOKEN != ''
         continue-on-error: true
@@ -444,4 +462,4 @@ jobs:
 
       - name: Note when winget was skipped
         if: env.WINGET_TOKEN == ''
-        run: echo "::notice::winget was not updated. Add a WINGET_TOKEN repository secret to publish there automatically."
+        run: echo "::warning::winget was not updated. Add a WINGET_TOKEN repository secret to publish there automatically."

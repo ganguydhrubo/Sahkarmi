@@ -142,9 +142,11 @@ export function brokenFilesNote(names: readonly string[]): string {
  * After the AI's service broke off a task that had already begun (A9 point 4): the coworker goes
  * on from where it was, once. The task itself is not sent again, so nothing starts from zero.
  */
-export function afterBreakNote(task: string): string {
+export function afterBreakNote(task: string, why: "ai" | "closed" = "ai"): string {
   return [
-    "[Continue] The AI service broke off in the middle of your work.",
+    why === "closed"
+      ? "[Continue] Sahkarmi was closed in the middle of your work and is open again."
+      : "[Continue] The AI service broke off in the middle of your work.",
     // Named, so that the records know it is the same work and refuse a second send.
     `The task was:\n${taskOfNote(task)}`,
     "Carry on from where you were. Look first at what is already done, and do not do it again.",
@@ -177,7 +179,7 @@ const TASK_LIMIT = 6_000;
 /** The task inside such a note, or the text itself. */
 export function taskOfNote(text: string): string {
   const found =
-    /^\[Continue\] (?:Your work was cut off|The AI service broke off)[^\n]*\nThe task was:\n([\s\S]*?)\n(?:Already gone out, |Carry on from where you were\.)/.exec(
+    /^\[Continue\] (?:Your work was cut off|The AI service broke off|Sahkarmi was closed)[^\n]*\nThe task was:\n([\s\S]*?)\n(?:Already gone out, |Carry on from where you were\.)/.exec(
       text,
     );
   return (found?.[1] ?? text).slice(0, TASK_LIMIT).trim();
@@ -206,7 +208,7 @@ export const isStillBusyNote = (text: string): boolean => text === STILL_BUSY_NO
 
 /** The after-break note: work it started is not taken up once more by itself. */
 export function isAfterBreakNote(text: string): boolean {
-  return text.startsWith("[Continue] The AI service broke off");
+  return /^\[Continue\] (?:The AI service broke off|Sahkarmi was closed)/.test(text);
 }
 
 /** One of the two notes that carry their task in them: cut off, they can be run again. */

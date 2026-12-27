@@ -1,5 +1,7 @@
 import { readdirSync, realpathSync, statSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import { realpath, stat } from "node:fs/promises";
+import { basename, dirname, join, parse, resolve } from "node:path";
+import { placesIn, plainPlace, starReaches } from "./command-places";
 import { insideAny } from "./permission-policy";
 
 /**
@@ -76,45 +78,183 @@ export function otherPlaces(
 }
 
 const isOld = (path: string, splitAt: number) => {
-  try {
-    const at = statSync(path);
-    return at.isFile() && at.birthtimeMs <= splitAt && at.mtimeMs <= splitAt;
-  } catch {
-    return false;
-  }
+  const times = timesOf(path);
+  return times !== null && times.born <= splitAt && times.changed <= splitAt;
 };
+
+type Spellings = [string, ...string[]];
+type Times = { born: number; changed: number } | null;
+
+/** What one check already asked the disk; the rest is noted as missing and asked for afterwards. */
+interface Known {
+  real: Map<string, string | null>;
+  times: Map<string, Times>;
+  missing: { real: Set<string>; times: Set<string> };
+}
+/** Set only while a check inside `withKnownPlaces` runs, which is in one go. */
+let known: Known | null = null;
+
+const fileTimes = (at: { isFile(): boolean; birthtimeMs: number; mtimeMs: number }): Times =>
+  at.isFile() ? { born: at.birthtimeMs, changed: at.mtimeMs } : null;
+
+function timesOf(path: string): Times {
+  if (known) {
+    const times = known.times.get(path);
+    if (times === undefined) known.missing.times.add(path);
+    return times ?? null;
+  }
+  try {
+    return fileTimes(statSync(path));
+  } catch {
+    return null;
+  }
+}
+
+/** The real name of a place that exists, or null. */
+function realOf(path: string): string | null {
+  if (known) {
+    const real = known.real.get(path);
+    if (real === undefined) known.missing.real.add(path);
+    return real ?? null;
+  }
+  try {
+    return realpathSync.native(path);
+  } catch {
+    return null;
+  }
+}
 
 /**
  * A place as it is written, and as the disk knows it: a Windows short name (SAHKAR~1), a link or
  * a moved folder names the same files another way. The part that does not exist yet stays as is.
  */
-export function spellings(path: string): [string, ...string[]] {
+export function spellings(path: string): Spellings {
   const plain = resolve(path);
   let [at, rest] = [plain, ""];
   for (;;) {
-    try {
-      const real = join(realpathSync.native(at), rest);
+    const found = realOf(at);
+    if (found !== null) {
+      const real = join(found, rest);
       return real === plain ? [plain] : [plain, real];
-    } catch {
-      const up = dirname(at);
-      if (up === at) return [plain];
-      rest = join(basename(at), rest);
-      at = up;
+    }
+    const up = dirname(at);
+    if (up === at) return [plain];
+    rest = join(basename(at), rest);
+    at = up;
+  }
+}
+
+/**
+ * Questions to the disk without an answer yet. A disconnected drive answers none for a long time,
+ * and each one holds a worker of the app: the same is never asked twice at once.
+ */
+const asked = new Map<string, Promise<unknown>>();
+/** The disk; a test puts a slow one here. */
+export const disk = {
+  realpath: (path: string) => realpath(path),
+  stat: (path: string) => stat(path),
+};
+
+function askOnce<T>(key: string, ask: () => Promise<T>): Promise<T | null> {
+  const open = asked.get(key) as Promise<T | null> | undefined;
+  if (open) return open;
+  const question = ask()
+    .catch(() => null)
+    .finally(() => asked.delete(key));
+  asked.set(key, question);
+  return question;
+}
+
+function inTime<T>(work: Promise<T>, until: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((done) => {
+    timer = setTimeout(() => done(null), Math.max(0, until - Date.now()));
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
+/**
+ * Runs a check that looks at files, without ever holding the app (R7): what it needs from the disk
+ * is asked for beside it, and the check runs again when that is known. `home` is the drive with
+ * the coworkers' folders: when it gives no answer in time the result is null. Another drive that
+ * is silent is taken as it is written; the step itself will find it silent, too.
+ */
+export async function withKnownPlaces<T>(
+  check: () => T,
+  home: string,
+  ms = 4_000,
+): Promise<{ value: T } | null> {
+  const until = Date.now() + ms;
+  const mine: Known = {
+    ...{ real: new Map(), times: new Map() },
+    missing: { real: new Set(), times: new Set() },
+  };
+  for (;;) {
+    known = mine;
+    let value: T;
+    try {
+      value = check();
+    } finally {
+      known = null;
+    }
+    const { real, times } = mine.missing;
+    if (real.size === 0 && times.size === 0) return { value };
+    mine.missing = { real: new Set(), times: new Set() };
+    const learn = async (path: string) => {
+      const name = real.has(path) ? await askOnce(`real ${path}`, () => disk.realpath(path)) : null;
+      const at = times.has(path) ? await askOnce(`times ${path}`, () => disk.stat(path)) : null;
+      // An answer that comes after its time is not mixed into a decision already made.
+      return () => {
+        if (real.has(path)) mine.real.set(path, name);
+        if (times.has(path)) mine.times.set(path, at && fileTimes(at));
+      };
+    };
+    const silent = new Set<string>();
+    for (const path of new Set([...real, ...times])) {
+      const drive = parse(path).root;
+      const there =
+        !silent.has(drive) &&
+        (await inTime(
+          askOnce(`drive ${drive}`, () => disk.stat(drive)).then(() => true),
+          until,
+        )) &&
+        (await inTime(learn(path), until));
+      if (there) {
+        there();
+        continue;
+      }
+      if (drive.toLowerCase() === parse(resolve(home)).root.toLowerCase()) return null;
+      silent.add(drive);
+      if (real.has(path)) mine.real.set(path, null);
+      if (times.has(path)) mine.times.set(path, null);
     }
   }
 }
 
-/** The full paths a command names, where the disk knows them by another name than is written. */
-function otherNamesIn(command: string): string[] {
-  const found = command
-    .replaceAll("\\\\", "\\")
-    .matchAll(/(["'])((?:[a-z]:[\\/]|\/).+?)\1|(?<![\w:.~/\\])(?:[a-z]:[\\/]|\/)[^\s"'<>|;&]+/gi);
-  const real: string[] = [];
-  for (const match of [...found].slice(0, 40)) {
-    const other = spellings(match[2] ?? match[0])[1];
-    if (other) real.push(other);
-  }
-  return real;
+/**
+ * Whether these paths or this command reach into one of the folders, under any of their names.
+ * `cwd` is where the command starts. Gives back what was named there, as full paths.
+ */
+export function reaching(
+  input: { paths: readonly string[]; command?: string; cwd: string },
+  folders: readonly string[],
+): { paths: string[]; named: string[] } {
+  const roots = folders.flatMap(spellings);
+  const inside = (path: string, look: boolean) =>
+    (look ? spellings(path) : [path]).some(
+      (name) => insideAny(name, roots) || roots.some((root) => starReaches(name, root)),
+    );
+  const { named, written } = placesIn(input.command ?? "", { cwd: input.cwd });
+  const looked = new Set(written);
+  return {
+    paths: input.paths
+      .map((path) => plainPlace(path, { cwd: input.cwd })?.path ?? path)
+      .filter((path) => inside(path, true)),
+    named: [
+      ...roots.flatMap((root) => namedIn(input.command ?? "", root)),
+      ...named.filter((path) => inside(path, looked.has(path))),
+    ],
+  };
 }
 
 /** Every place a command names under one of these folders, up to its quote or line end. */
@@ -146,14 +286,14 @@ export function crossing(
     workspaceId: string;
     paths: readonly string[];
     command?: string;
+    /** The folder a command starts in: the coworker's own. */
+    cwd?: string;
     /** Only looking: files of before the split may be read. */
     reads: boolean;
   },
   mine: (path: string) => boolean = () => false,
 ): { workspaceId: string | null } | null {
-  const renamed = otherNamesIn(input.command ?? "");
   for (const other of otherPlaces(input.appRoot, input.state, input.workspaceId)) {
-    const roots = other.roots.flatMap(spellings);
     const skills = spellings(join(other.roots[0] ?? "", "Skills"));
     const learned = skills.map((folder) => join(folder, "Learned"));
     // Where it really lies decides: a link in Skills to another team's file is that file.
@@ -163,17 +303,9 @@ export function crossing(
       (other.home && isSkill(really(path))) ||
       mine(path) ||
       (other.home && reads && isOld(path, input.state.splitAt));
-    const named = [
-      ...roots.flatMap((root) => namedIn(input.command ?? "", root)),
-      ...renamed.filter((path) => insideAny(path, roots)),
-    ];
-    if (
-      input.paths.some(
-        (path) =>
-          spellings(path).some((spelt) => insideAny(spelt, roots)) && !fine(path, input.reads),
-      ) ||
-      named.some((path) => !fine(path, true))
-    ) {
+    const cwd = input.cwd ?? input.appRoot;
+    const { paths, named } = reaching({ ...input, cwd }, other.roots);
+    if (paths.some((path) => !fine(path, input.reads)) || named.some((path) => !fine(path, true))) {
       return { workspaceId: other.workspaceId };
     }
   }

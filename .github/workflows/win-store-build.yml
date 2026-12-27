@@ -120,7 +120,15 @@ jobs:
           if ($installers.Count -ne 1) { throw "Wanted one installer in dist, found $($installers.Count)." }
           if (-not (Test-Path dist/latest.yml)) { throw "dist/latest.yml is missing." }
           $installer = $installers[0]
-          Write-Host "Signature status: $((Get-AuthenticodeSignature $installer.FullName).Status)"
+          $signature = (Get-AuthenticodeSignature $installer.FullName).Status
+          Write-Host "Signature status: $signature"
+          "Signature of $($installer.Name): **$signature**" | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          "$signature" | Out-File dist/SIGNATURE-windows.txt -Encoding ascii
+          if ($signature -ne 'Valid') {
+            Write-Host "::warning title=The installer is NOT signed::Signature status $signature. Windows calls it an unknown publisher."
+            # With signing set up, an unsigned file is a fault, not a choice.
+            if ($env:SIGNPATH_API_TOKEN -and $env:SIGNPATH_ORGANIZATION_ID) { throw "SignPath is set up, but the installer has signature status $signature." }
+          }
           $metadata = Get-Content dist/latest.yml -Raw
           $bytes = [System.IO.File]::ReadAllBytes($installer.FullName)
           $hasher = [System.Security.Cryptography.SHA512]::Create()
@@ -161,6 +169,7 @@ jobs:
             dist/latest.yml
             dist/*.spdx.json
             dist/SHA256SUMS-windows.txt
+            dist/SIGNATURE-windows.txt
           if-no-files-found: error
           retention-days: 7
 
@@ -195,6 +204,9 @@ jobs:
           bun run build
           bun run fetch:opencode
           bunx electron-builder --win appx --x64 --publish never --config electron-builder.appx.yml
+
+      - name: Look inside the Store package
+        run: bun scripts/verify-store-package.ts
 
       - name: One package, and its checksum
         shell: pwsh
