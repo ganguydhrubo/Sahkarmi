@@ -5,7 +5,7 @@ All notable changes to Sahkarmi are documented here. The project follows
 
 ## [Unreleased]
 
-Draft for 0.43.0. Written from the code; to be checked against the packaged app before release.
+## [0.43.0] - 2026-12-27
 
 ### Added
 
@@ -46,6 +46,8 @@ Draft for 0.43.0. Written from the code; to be checked against the packaged app 
 - The window answers better while many coworkers write at once.
 - Handed-over files are found by coworkers on Gemini.
 - A Windows shutdown no longer counts as a crash.
+- A task cut off by closing the app goes on at the next start, with every AI.
+- After a restart a failed task still says why it failed.
 - Closing Sahkarmi ends the AI programs too, also after a crash; before, some kept running and
   held memory. Leftovers of an earlier run are closed at the next start.
 - Opened again right after a crash, Sahkarmi waits a moment for its records instead of running
