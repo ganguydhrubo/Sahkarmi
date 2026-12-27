@@ -333,12 +333,9 @@ it("Team project: another one is picked, its report copied, a running one cancel
     },
     () => (
       <OrchestratorView
-        {...({
-          workspaceId: "w1",
-          bots,
-          approvals: [],
-          onOpenCoworker: vi.fn(),
-        } as object as never)}
+        bots={bots}
+        onOpenCoworker={vi.fn()}
+        {...({ workspaceId: "w1", approvals: [] } as Record<string, unknown>)}
       />
     ),
   );

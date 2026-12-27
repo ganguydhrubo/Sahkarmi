@@ -1939,7 +1939,7 @@ export function App() {
     const earlier = pendingDelete();
     if (earlier) {
       clearTimeout(earlier.timer);
-      void commitDeleteBot(earlier.bot.id);
+      void commitDeleteBot(earlier.bot);
     }
     const remaining = botList().filter((candidate) => candidate.id !== botId);
     setBotList(remaining);
@@ -1947,7 +1947,7 @@ export function App() {
     setSettingsRequest((current) => (current?.botId === botId ? null : current));
     const timer = setTimeout(() => {
       setPendingDelete(null);
-      void commitDeleteBot(botId);
+      void commitDeleteBot(bot);
     }, 8000);
     setPendingDelete({ bot, timer });
     showToast({ text: t("deletedCoworker", { name: bot.name }), undo: undoDeleteBot }, 8000);
@@ -1967,20 +1967,21 @@ export function App() {
     selectBot(pending.bot.id);
   }
 
-  /** The real delete, after the Undo window. The backend refuses while the coworker works. */
-  async function commitDeleteBot(botId: string): Promise<void> {
+  /**
+   * The real delete, after the Undo window. The backend refuses while the coworker works: then
+   * the coworker comes back to the list and the owner is told why.
+   */
+  async function commitDeleteBot(bot: BotProfile): Promise<void> {
+    const botId = bot.id;
     try {
       await window.sahkarmi.agent.deleteBot(botId);
     } catch (error) {
-      const pending = pendingDelete();
-      setPendingDelete(null);
-      if (pending) {
-        setBotList((current) =>
-          current.some((bot) => bot.id === pending.bot.id) ? current : [pending.bot, ...current],
-        );
-      }
+      setBotList((current) =>
+        current.some((candidate) => candidate.id === botId) ? current : [bot, ...current],
+      );
       appendUiError(botId, error, vocab().ERROR_TITLES.delete);
-      throw error;
+      showToast({ text: errorText(error), tone: "error" });
+      return;
     }
     batch(() => {
       const remaining = botList().filter((bot) => bot.id !== botId);

@@ -2757,6 +2757,19 @@ describe("layout and the coworker list", () => {
       timeout: 9_500,
     });
   }, 15_000);
+
+  it("brings a coworker back, and says why, when it cannot be deleted while it works (71)", async () => {
+    mountApp();
+    await chiefOpen();
+    const remove = vi.mocked(window.sahkarmi.agent.deleteBot);
+    remove.mockRejectedValueOnce(new Error("Stop this coworker first."));
+    await fireEvent.contextMenu(rowFor(/Sales Outbound/), { clientX: 120, clientY: 90 });
+    await fireEvent.click(screen.getByRole("menuitem", { name: "Delete coworker" }));
+    await tap("Delete");
+    await waitFor(() => expect(screen.queryAllByText("Sales Outbound")).toHaveLength(0));
+    await waitFor(() => expect(rowFor(/Sales Outbound/)).toBeInTheDocument(), { timeout: 9_500 });
+    expect(await screen.findByText(/Stop this coworker first\./)).toBeInTheDocument();
+  }, 15_000);
 });
 
 describe("embedded browser", () => {
