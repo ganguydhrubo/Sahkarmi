@@ -3283,6 +3283,7 @@ function createWindow(): BrowserWindow {
       answer({ cancel: true });
     },
   );
+  window.webContents.on("did-navigate", () => agentService?.pageStarted());
   // A repeated crash ends at a small recovery page instead of a blank window.
   window.webContents.on("render-process-gone", (_event, details) => {
     appLog.write("error", "window page stopped", details);

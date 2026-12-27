@@ -260,9 +260,7 @@ export class MailboxStore {
       ),
     );
     this.#state = await this.#readStateFile();
-    for (const { id, status, error } of this.#state.deliveries) {
-      if (status === "failed" && error) this.#failedBefore.set(id, error);
-    }
+    this.noteOldFailures();
     this.#rebuildIndexes();
     if (this.#state.drafts.length > 0) {
       // Drafts never outlive the session that chose them.
@@ -554,7 +552,14 @@ export class MailboxStore {
     };
   }
 
-  /** The stored error of a message that had failed before this start of the app. */
+  /** At a start of the app, or of its page alone after a crash: these notes are gone (56). */
+  noteOldFailures(): void {
+    for (const { id, status, error } of this.#state.deliveries) {
+      if (status === "failed" && error) this.#failedBefore.set(id, error);
+    }
+  }
+
+  /** The stored error of a message that had failed before the page was opened. */
   failedBefore(deliveryId: string): string | null {
     return this.#failedBefore.get(deliveryId) ?? null;
   }

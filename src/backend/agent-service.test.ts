@@ -7232,6 +7232,9 @@ describe.sequential("AgentService wire protocol, queue and recovery", () => {
       (await target.readConversation("chief")).messages.find((item) => item.author === "user")
         ?.failedFor;
     expect(await failedFor(first.target)).toBeUndefined();
+    // The page alone started again, after a crash of the window (56).
+    first.target.pageStarted();
+    expect(await failedFor(first.target)).toBe("sign-in");
     await first.target.stop();
     const again = await readyService();
     expect(await failedFor(again.target)).toBe("sign-in");

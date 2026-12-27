@@ -3659,6 +3659,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   /** The coworker whose chat is open while the window is in front; null otherwise. */
   #onScreenBot: string | null = null;
 
+  /** The window's page starts anew, its notes of failed messages are gone (fault 56). */
+  pageStarted(): void {
+    this.#mailbox.noteOldFailures();
+  }
+
   /**
    * The open chat (A17 point 5): its AI stays up while the window is in front, starts again
    * before the owner types if it had stopped, and its waiting message is served first (A16).
