@@ -190,6 +190,18 @@ describe("the money page", () => {
   });
 });
 
+it("a page that could not be read is tried again", async () => {
+  const leaks = vi.fn(async (): Promise<LeakReport> => {
+    throw new Error("made-up fault");
+  });
+  show({ leaks });
+  const again = (await screen.findByRole("alert")).parentElement?.querySelector("button");
+  leaks.mockImplementation(async () => report());
+  await fireEvent.click(again as HTMLElement);
+  expect((await screen.findAllByText("€150")).length).toBe(2);
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
 describe("chances and warnings", () => {
   const card: BusinessCard = {
     id: "chance|quiet|p||2026-11-15",
@@ -264,6 +276,27 @@ describe("chances and warnings", () => {
       answer: { say: "never" },
     });
     expect(await screen.findByText("Nothing to say right now.")).toBeInTheDocument();
+  });
+
+  it("opens a chance's file, shows the left-out customers and more than fifty", async () => {
+    const calls = {
+      ...extra(),
+      cards: vi.fn(async () =>
+        cards({ cards: Array.from({ length: 101 }, (_, at) => ({ ...card, id: `c${at}` })) }),
+      ),
+      cardNever: vi.fn(async () => [{ id: "q", name: "Quiet Foods" }]),
+    };
+    const { records } = show(calls);
+    await fireEvent.click(screen.getByRole("tab", { name: "Chances" }));
+    const line = (await screen.findByText(/Quiet Foods/)).closest("details") as HTMLDetailsElement;
+    await fireEvent.click(line.querySelector("summary") as HTMLElement);
+    expect(line.open).toBe(true);
+    const places = () => screen.getAllByText("bills.xlsx · May · D14");
+    expect(places()).toHaveLength(50);
+    await fireEvent.click(places()[0] as HTMLElement);
+    expect(records.open).toHaveBeenCalledWith({ workspaceId: "w1", file: source.file });
+    await fireEvent.click(screen.getByRole("button", { name: "Show more" }));
+    expect(places()).toHaveLength(101);
   });
 
   it("shows how many forecasts came true, with the sum of each warning", async () => {
@@ -366,6 +399,18 @@ describe("the value page", () => {
     expect(calls.records.open).toHaveBeenCalled();
     await fireEvent.click(screen.getByRole("button", { name: "Leave out", hidden: true }));
     expect(changed(calls)).toEqual({ do: "line", id: line.id, line: { say: "out" } });
+  });
+
+  it("opens a line, and shows more than thirty", async () => {
+    await open({ lines: Array.from({ length: 31 }, (_, at) => ({ ...line, id: `l${at}` })) });
+    const lines = () =>
+      document.querySelectorAll<HTMLDetailsElement>(".money-places > li > details");
+    expect(lines()).toHaveLength(30);
+    const first = lines()[0] as HTMLDetailsElement;
+    await fireEvent.click(first.querySelector("summary") as HTMLElement);
+    expect(first.open).toBe(true);
+    await fireEvent.click(screen.getByRole("button", { name: "Show more" }));
+    expect(lines()).toHaveLength(31);
   });
 
   it("asks for the owner's minutes and for what was earned, never for the whole order", async () => {
