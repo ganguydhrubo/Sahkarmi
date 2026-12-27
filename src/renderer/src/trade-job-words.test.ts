@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LANGUAGE_OPTIONS } from "./i18n";
+import { setLanguage } from "./preferences";
 import { TRADE_JOB_WORDS } from "./trade-job-words";
 import { TRADES } from "./trade-names";
 import { powerJobs, starterJobs } from "./trades";
@@ -14,6 +15,7 @@ describe("Home's ready jobs in every language", () => {
     );
     for (const { code } of LANGUAGE_OPTIONS) {
       if (code === "en") continue;
+      setLanguage(code);
       const jobs = [...TRADES.flatMap((trade) => starterJobs(trade, code)), ...powerJobs(code)];
       expect(
         jobs.map((job) => job.id),
@@ -32,6 +34,7 @@ describe("Home's ready jobs in every language", () => {
     const count = TRADES.flatMap((trade) => starterJobs(trade, "en")).length;
     const power = powerJobs("en").length;
     for (const [code, row] of Object.entries(TRADE_JOB_WORDS)) {
+      if (!row) continue;
       const parts = row.split("|");
       expect(parts, code).toHaveLength(1 + count + power);
       for (const part of parts.slice(-power)) expect(part.split("~"), code).toHaveLength(2);
@@ -39,6 +42,7 @@ describe("Home's ready jobs in every language", () => {
   });
 
   it("keeps the words with their job when the order follows use", () => {
+    setLanguage("de");
     const usual = starterJobs("shop", "de");
     const last = usual.at(-1);
     if (!last) throw new Error("no jobs");

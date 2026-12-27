@@ -5,7 +5,7 @@ import { looksBig, wantsOneCoworker } from "../big-job";
 import type { BotProfile } from "../data";
 import { applyFeatures } from "../features";
 import { t } from "../i18n";
-import { setHomeReader, setTrade } from "../preferences";
+import { setHomeReader, setLanguage, setTrade } from "../preferences";
 import { TRADES } from "../trade-names";
 import { noteStarterUsed, starterJobs, starterUseCounts } from "../trades";
 import { HomeView, READY_JOB_COUNT } from "./HomeView";
@@ -67,7 +67,9 @@ describe("ready jobs for a line of work", () => {
         expect(hindi[index].id).toBe(job.id);
       }
       // The other languages are in trade-job-words.ts.
+      setLanguage("de");
       expect(starterJobs(trade, "de")[0].title).not.toBe(english[0].title);
+      setLanguage("en");
     }
   });
 

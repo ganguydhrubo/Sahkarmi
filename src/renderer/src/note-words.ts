@@ -43,13 +43,13 @@ export const NOTE_WORDS: Record<LanguageCode, string> = {
   zh: "出了点问题|来自 Sahkarmi 的提示|无法加载聊天|设置未保存|无法删除|消息未发送|回答未发送|无法取消|队列未能暂停|队列未能继续|未能设定时间|无法停止工作|无法打开链接。|免费 AI|免费模型（无需登录）|{ai} 现在无法回答，所以 {name} 用 {next} 回答这条消息。下一条消息会回到平时的 AI。|此账号的额度已用完（{old}）。{name} 用您的另一个账号（{next}）继续。|此 Google 账号的额度已用完。{name} 用您的下一个 Google 账号重新回答。",
 };
 
-export function noteWord(key: NoteWordKey, code: LanguageCode = language()): string {
-  return NOTE_WORDS[code].split("|")[KEYS.indexOf(key)] ?? key;
+export function noteWord(key: NoteWordKey): string {
+  return NOTE_WORDS[language()].split("|")[KEYS.indexOf(key)] ?? key;
 }
 
 /** An AI's name inside a sentence: only the free one has words of its own. */
-export function aiInWords(name: string, code: LanguageCode = language()): string {
-  return /^the free (?:AI|model)$/i.test(name.trim()) ? noteWord("freeAi", code) : name;
+export function aiInWords(name: string): string {
+  return /^the free (?:AI|model)$/i.test(name.trim()) ? noteWord("freeAi") : name;
 }
 
 const COVERED =
@@ -60,18 +60,18 @@ const GOOGLE =
   /^Google's limit for this account is used up, so Gemini moved to your next Google account and (.+?) is answering your message again there\.$/s;
 
 /** A note of the service about who answers now, in the person's language; else null. */
-export function takeOverSentence(message: string, code: LanguageCode = language()): string | null {
-  if (code === "en") return null;
+export function takeOverSentence(message: string): string | null {
+  if (language() === "en") return null;
   const fill = (key: NoteWordKey, values: Record<string, string | undefined>) => {
-    const said = noteWord(key, code).replace(/\{(\w+)\}/g, (_, name) => values[name] ?? "");
+    const said = noteWord(key).replace(/\{(\w+)\}/g, (_, name) => values[name] ?? "");
     return said.charAt(0).toUpperCase() + said.slice(1);
   };
   const covered = COVERED.exec(message);
   if (covered)
     return fill("covered", {
-      ai: aiInWords(covered[1] ?? "", code),
+      ai: aiInWords(covered[1] ?? ""),
       name: covered[2],
-      next: aiInWords(covered[3] ?? "", code),
+      next: aiInWords(covered[3] ?? ""),
     });
   const account = ACCOUNT.exec(message);
   if (account)

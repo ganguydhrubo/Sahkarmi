@@ -5,13 +5,15 @@ import engine from "../../../backend/team-run-engine.ts?raw";
 import voice from "../../../backend/voice/voice-service.ts?raw";
 import presets from "../../../shared/mcp-presets.ts?raw";
 import { LANGUAGE_OPTIONS } from "../i18n";
+import { setLanguage } from "../preferences";
 import { DETAIL_KEYS, DETAIL_WORDS, detailNote } from "./detail-words";
 
 describe("short lines from the service in the owner's language", () => {
   it("has every line in every other language, with its blanks", () => {
     const codes = LANGUAGE_OPTIONS.map((item) => item.code).filter((code) => code !== "en");
-    expect(Object.keys(DETAIL_WORDS).sort()).toEqual([...codes].sort());
+    expect(Object.keys(DETAIL_WORDS).sort()).toEqual(["en", ...codes].sort());
     for (const [code, words] of Object.entries(DETAIL_WORDS)) {
+      if (code === "en") continue;
       const row = words.split("|");
       expect(row, code).toHaveLength(DETAIL_KEYS.length);
       for (const [index, key] of DETAIL_KEYS.entries())
@@ -30,8 +32,9 @@ describe("short lines from the service in the owner's language", () => {
 
   it("fills the blanks and leaves an unknown line alone", () => {
     const line = 'Handing off the result of "List" to Asha';
-    expect(detailNote(line, "de")).toBe('Ergebnis von "List" geht an Asha');
-    expect(detailNote(line, "en")).toBe(line);
-    expect(detailNote("Something else.", "de")).toBe("Something else.");
+    setLanguage("de");
+    expect(detailNote(line)).toBe('Ergebnis von "List" geht an Asha');
+    expect(detailNote("Something else.")).toBe("Something else.");
+    setLanguage("en");
   });
 });

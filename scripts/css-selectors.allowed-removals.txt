@@ -153,3 +153,4 @@ keyframes vt-rise  # A7 (24 Dec): the new screen alone rises (view-transition.ts
 .about-usage-what p  # owner, 26 Dec: the usage switch in Settings, About is one quiet row
 .about-usage-what summary  # owner, 26 Dec: the usage switch in Settings, About is one quiet row
 .about-usage-what  # owner, 26 Dec: the usage switch in Settings, About is one quiet row
+.orch-msg-type  # 27 Dec: the raw type of a team message ([task_handoff]) is no longer shown

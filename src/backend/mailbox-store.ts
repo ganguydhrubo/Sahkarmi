@@ -32,6 +32,7 @@ import type {
 import { isMessageReaction } from "../shared/ipc";
 import { renameWithRetry } from "./json-file";
 import { isRecord } from "./protocol";
+import { spellings } from "./workspace-places";
 
 const MAX_ATTACHMENTS = 10;
 /** Up to here a file is copied; a larger one is handed over by its own place on the disk. */
@@ -220,8 +221,13 @@ export class MailboxStore {
 
   /** The coworkers a file under Transfers was sent by or to; null for anything else. */
   partiesOfTransfer(path: string): string[] | null {
-    const root = this.#transferRoots().find((one) => isWithin(one, path));
-    const id = root ? relative(root, path).split(/[\\/]/)[0] : null;
+    // A short name or a link names the same file (76).
+    const asked = spellings(path);
+    const roots = this.#transferRoots().flatMap(spellings);
+    const [root, inside] = asked
+      .flatMap((one) => roots.filter((each) => isWithin(each, one)).map((each) => [each, one]))
+      .at(0) ?? [null, path];
+    const id = root ? relative(root, inside as string).split(/[\\/]/)[0] : null;
     if (!id) return null;
     const archived = this.#messageIndex.has(id) ? undefined : this.#loadArchive().get(id);
     const message = this.#messageIndex.get(id) ?? archived?.message;

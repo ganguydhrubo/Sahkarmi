@@ -88,7 +88,7 @@ const isOld = (path: string, splitAt: number) => {
  * A place as it is written, and as the disk knows it: a Windows short name (SAHKAR~1), a link or
  * a moved folder names the same files another way. The part that does not exist yet stays as is.
  */
-function spellings(path: string): [string, ...string[]] {
+export function spellings(path: string): [string, ...string[]] {
   const plain = resolve(path);
   let [at, rest] = [plain, ""];
   for (;;) {
@@ -102,6 +102,19 @@ function spellings(path: string): [string, ...string[]] {
       at = up;
     }
   }
+}
+
+/** The full paths a command names, where the disk knows them by another name than is written. */
+function otherNamesIn(command: string): string[] {
+  const found = command
+    .replaceAll("\\\\", "\\")
+    .matchAll(/(["'])((?:[a-z]:[\\/]|\/).+?)\1|(?<![\w:.~/\\])(?:[a-z]:[\\/]|\/)[^\s"'<>|;&]+/gi);
+  const real: string[] = [];
+  for (const match of [...found].slice(0, 40)) {
+    const other = spellings(match[2] ?? match[0])[1];
+    if (other) real.push(other);
+  }
+  return real;
 }
 
 /** Every place a command names under one of these folders, up to its quote or line end. */
@@ -138,6 +151,7 @@ export function crossing(
   },
   mine: (path: string) => boolean = () => false,
 ): { workspaceId: string | null } | null {
+  const renamed = otherNamesIn(input.command ?? "");
   for (const other of otherPlaces(input.appRoot, input.state, input.workspaceId)) {
     const roots = other.roots.flatMap(spellings);
     const skills = spellings(join(other.roots[0] ?? "", "Skills"));
@@ -149,7 +163,10 @@ export function crossing(
       (other.home && isSkill(really(path))) ||
       mine(path) ||
       (other.home && reads && isOld(path, input.state.splitAt));
-    const named = roots.flatMap((root) => namedIn(input.command ?? "", root));
+    const named = [
+      ...roots.flatMap((root) => namedIn(input.command ?? "", root)),
+      ...renamed.filter((path) => insideAny(path, roots)),
+    ];
     if (
       input.paths.some(
         (path) =>

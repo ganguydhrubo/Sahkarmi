@@ -17,7 +17,8 @@ export const WAITS_FOR_SIGN_IN =
 /** "Run now" pressed before the AIs are ready (schedules, routines, webhooks). */
 export const STILL_STARTING = "Sahkarmi is still starting. Try again shortly.";
 
-const WORDS: Record<Exclude<LanguageCode, "en">, string> = {
+const WORDS: Record<LanguageCode, string> = {
+  en: "",
   hi: "AI सेवा में थोड़ी देर की दिक्कत आई। यह संदेश {s} सेकंड में फिर से भेजा जाएगा।|यह चैट {ai} के लिए बहुत लंबी हो गई थी, इसलिए {name} अब तक के काम के नोट के साथ नई चैट में काम जारी रख रहा है। पुराने संदेश यहीं रहेंगे।|{ai} में साइन-इन करना होगा। यह संदेश इंतज़ार कर रहा है और साइन-इन होते ही अपने आप शुरू होगा।|Sahkarmi अभी शुरू हो रहा है। थोड़ी देर में फिर से कोशिश करें।",
   bn: "AI-তে একটু সমস্যা হয়েছিল। মেসেজটি {s} সেকেন্ডে আবার পাঠানো হচ্ছে।|চ্যাটটি {ai}-এর জন্য খুব লম্বা হয়ে গিয়েছিল, তাই {name} এ পর্যন্ত কাজের নোট নিয়ে নতুন চ্যাটে কাজ চালিয়ে যাচ্ছে। আগের মেসেজগুলো এখানেই থাকবে।|{ai}-এ সাইন-ইন করতে হবে। মেসেজটি অপেক্ষায় আছে, সাইন-ইন করলেই নিজে থেকে শুরু হবে।|Sahkarmi এখনও চালু হচ্ছে। একটু পরে আবার চেষ্টা করুন।",
   ar: "واجهت خدمة الذكاء الاصطناعي مشكلة قصيرة. ستُرسل هذه الرسالة مجددًا خلال {s} ث.|أصبحت هذه المحادثة أطول مما يستطيع {ai} قراءته، لذلك يواصل {name} العمل في محادثة جديدة مع ملخص لما أُنجز. تبقى الرسائل السابقة هنا.|يحتاج {ai} إلى تسجيل الدخول. تنتظر هذه الرسالة وتبدأ تلقائيًا بعد تسجيل الدخول.|لا يزال Sahkarmi قيد التشغيل. حاول مجددًا بعد قليل.",
@@ -38,9 +39,9 @@ const WORDS: Record<Exclude<LanguageCode, "en">, string> = {
 
 /** The sentence in the person's language; null when it is not one of these. */
 export function serviceSentence(message: string): string | null {
-  const now = language();
-  if (now === "en") return null;
-  const [again = "", fresh = "", waits = "", starting = ""] = WORDS[now].split("|");
+  const words = WORDS[language()];
+  if (!words) return null;
+  const [again = "", fresh = "", waits = "", starting = ""] = words.split("|");
   if (message === STILL_STARTING) return starting;
   const wait = SENT_AGAIN.exec(message);
   if (wait) return again.replace("{s}", wait[1] ?? "");

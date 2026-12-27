@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import service from "../../backend/agent-service.ts?raw";
 import { NOTE_WORDS, noteWord, takeOverSentence } from "./note-words";
-import type { LanguageCode } from "./preferences";
+import { type LanguageCode, setLanguage } from "./preferences";
 
 const holes = (text: string) => [...text.matchAll(/\{\w+\}/g)].map(String).sort().join();
 
@@ -16,7 +16,8 @@ it("has every note word, with its places, in all 17 languages (45)", () => {
       expect(holes(word), `${code} ${at}`).toBe(holes(english[at] as string));
     });
   }
-  expect(noteWord("notice", "bn")).toBe("Sahkarmi-র বার্তা");
+  setLanguage("bn");
+  expect(noteWord("notice")).toBe("Sahkarmi-র বার্তা");
 });
 
 it("says who answers now in the person's language, as the service writes it today", () => {
@@ -28,15 +29,18 @@ it("says who answers now in the person's language, as the service writes it toda
     "ChatGPT's limit on this account is used up, so Asha is carrying on the same work with your other ChatGPT account (Shop).",
     "Google's limit for this account is used up, so Gemini moved to your next Google account and Asha is answering your message again there.",
   ];
-  for (const code of Object.keys(NOTE_WORDS) as LanguageCode[])
+  for (const code of Object.keys(NOTE_WORDS) as LanguageCode[]) {
+    setLanguage(code);
     for (const line of lines) {
-      const said = takeOverSentence(line, code);
+      const said = takeOverSentence(line);
       if (code === "en") expect(said).toBeNull();
       else {
         expect(said, `${code} ${line}`).toContain("Asha");
         expect(said).not.toMatch(/the free|used up|[{}|]/);
       }
     }
+  }
+  setLanguage("en");
   for (const part of [
     "is answering this message on",
     "is carrying on the same work with your other",

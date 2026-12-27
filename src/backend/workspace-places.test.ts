@@ -74,6 +74,9 @@ it("sees the other workspace's files through a folder link too (76)", async () =
   expect(store.crossing(b.id, [join(other, "prices.csv")])).not.toBeNull();
   expect(store.crossing(b.id, [join(other, "new", "not-there-yet.csv")])).not.toBeNull();
   expect(store.crossing(a.id, [join(other, "prices.csv")])).toBeNull();
+  expect(store.crossing(b.id, [], `type "${join(other, "prices.csv")}"`)).not.toBeNull();
+  expect(store.crossing(b.id, [], `type ${join(other, "prices.csv")} && dir`)).not.toBeNull();
+  expect(store.crossing(a.id, [], `type "${join(other, "prices.csv")}"`)).toBeNull();
   // The whole home folder reached by another name: the walls stand there as well.
   await symlink(join(root, "home"), byLink, "junction");
   const moved = new BotStore(join(root, "data"), byLink);

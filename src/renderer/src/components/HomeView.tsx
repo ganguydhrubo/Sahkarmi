@@ -42,12 +42,11 @@ const sinceText = () =>
     new Date(workingSince()),
   );
 
+import { firstJobDone, markFirstJobDone } from "../first-job";
 import { homeReader, language, setTrade, trade } from "../preferences";
 import { TRADES, type TradeId, tradeName } from "../trade-names";
 import {
-  firstJobDone,
   type JobRole,
-  markFirstJobDone,
   noteStarterUsed,
   powerJobs,
   type StarterJob,

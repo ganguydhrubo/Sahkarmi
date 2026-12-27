@@ -16,7 +16,7 @@ describe("power jobs on Home", () => {
       expect(hindi[index].title).not.toBe(job.title);
       expect(bengali[index].title).not.toBe(job.title);
     }
-    // A language with no words of its own reads English.
+    // Only the app's own language is loaded; another one reads English.
     expect(powerJobs("de")[0].title).toBe(english[0].title);
   });
 

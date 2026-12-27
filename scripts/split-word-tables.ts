@@ -19,12 +19,18 @@ export const SPLIT_TABLES = [
   "memory-words.ts",
   "model-words.ts",
   "morning-words.ts",
+  "note-words.ts",
   "repair-words.ts",
   "review-words.ts",
   "rule-stop-words.ts",
+  "service-sentences.ts",
   "skill-words.ts",
   "tool-words.ts",
+  "trade-job-words.ts",
   "wall-words.ts",
+  "components/app-note-words.ts",
+  "components/detail-words.ts",
+  "components/feature-words.ts",
   "components/protection-words.ts",
 ];
 

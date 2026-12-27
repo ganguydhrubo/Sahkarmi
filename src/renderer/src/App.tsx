@@ -81,6 +81,7 @@ import { accentForAvatarColor, accentForBot, type BotMessage, type BotProfile } 
 import { errorText, failureNote } from "./failure-note";
 import { applyFeatures, featureOn, features, loadFeatures, simpleHomeAtStart } from "./features";
 import { playFinishSound } from "./finish-sound";
+import { markFirstJobDone } from "./first-job";
 import { frameWord } from "./frame-words";
 import { hubEntry, hubOf, hubTabs, isHub, rememberHubTab } from "./hubs";
 import { t } from "./i18n";
@@ -168,7 +169,6 @@ import { TopBar } from "./components/TopBar";
 import { assignTeamLooks } from "./crew-looks";
 import { displayName } from "./display-name";
 import { NO_MESSAGES_PREVIEW, TEAM_PLAN_PREVIEW } from "./empty-coworkers";
-import { markFirstJobDone } from "./trades";
 import { withTransition } from "./view-transition";
 import { loadVoiceState, speakText, voiceState } from "./voice-store";
 
