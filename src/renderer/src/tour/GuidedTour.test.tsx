@@ -87,6 +87,26 @@ describe("getting started inside the tour (A21 point 6)", () => {
     expect(screen.getByRole("button", { name: "Discord" })).toBeInTheDocument();
   });
 
+  it("the last card starts a task, connects an AI or closes", async () => {
+    for (const [words, called] of [
+      ["welcomeStart", "task"],
+      ["welcomeConnect", "connect"],
+      ["tourFinish", null],
+    ] as const) {
+      const tour = openTour();
+      await press(t("helpQContact"));
+      await waitFor(() => expect(title()).toBe(t("helpQContact")));
+      await press("Finish");
+      await press(t(words));
+      if (called) expect(tour.onAction).toHaveBeenCalledWith(called);
+      else expect(tour.onAction).not.toHaveBeenCalled();
+      expect(tour.onEnd).toHaveBeenCalled();
+      tour.close();
+      window.localStorage.clear();
+      reloadOnboardingForTests();
+    }
+  });
+
   it("the tips switch stands in Settings", async () => {
     render(() => <GuidanceSettings />);
     await fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(t("helpTipsLabel")) }));

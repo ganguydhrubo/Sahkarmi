@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { MARKETPLACE_AGENTS } from "../../../shared/marketplace";
 import type { BotProfile } from "../data";
 import { t } from "../i18n";
+import { BoxExtras, StartExtras } from "../workflow/WorkflowExtras";
 import { MarketplaceView } from "./MarketplaceView";
 import { OrchestratorView } from "./OrchestratorView";
 import { RoutinesView } from "./RoutinesView";
@@ -214,4 +215,47 @@ it("Routines: the empty page starts from a ready one, and a step opens the full 
   await press(t("routinePanelMore"));
   expect(view.container.querySelector(".routine-step-panel")).toBeNull();
   expect(screen.getByDisplayValue("Daily")).toBeInTheDocument();
+});
+
+it("Workflow box: the sample start text, who gets the mail and its subject are kept", () => {
+  const change = vi.fn();
+  const box = (node: object) =>
+    show({ workflows: {} }, () => (
+      <BoxExtras
+        node={{ id: "n1", ...node } as never}
+        {...{ nodes: [], edges: [], bots, disabled: false, lastStep: null }}
+        start={{ mode: "manual" } as never}
+        onChange={change}
+        onTest={() => undefined}
+      />
+    ));
+  const start = box({ type: "start" });
+  fireEvent.change(start.container.querySelector("textarea") as HTMLElement, {
+    target: { value: "Ten kites" },
+  });
+  expect(change).toHaveBeenLastCalledWith({ pinned: "Ten kites" });
+  cleanup();
+  box({ type: "email" });
+  fireEvent.change(screen.getByLabelText(t("wfEmailToLabel")), {
+    target: { value: " riya@example.com " },
+  });
+  expect(change).toHaveBeenLastCalledWith({ to: "riya@example.com" });
+  fireEvent.change(screen.getByLabelText(t("wfEmailSubjectLabel")), { target: { value: "Kites" } });
+  expect(change).toHaveBeenLastCalledWith({ subject: "Kites" });
+});
+
+it("Workflow start: the web address is copied", async () => {
+  const writeText = vi.fn(async () => undefined);
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+  const webhook = fn({ url: "http://127.0.0.1:9/kite", key: "k" });
+  show({ workflows: { webhook } }, () => (
+    <StartExtras
+      {...{ workflowId: "w1", name: "Kite", enabled: true, dirty: false }}
+      start={{ mode: "webhook" } as never}
+      onStart={() => undefined}
+    />
+  ));
+  await press(t("wfCopy"));
+  expect(writeText).toHaveBeenCalledWith("http://127.0.0.1:9/kite");
+  expect(await screen.findByRole("button", { name: t("wfCopied") })).toBeInTheDocument();
 });

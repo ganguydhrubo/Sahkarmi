@@ -123,6 +123,43 @@ describe("InitialSetup first run", () => {
   });
 });
 
+describe("signing in on the first screen", () => {
+  it("copies the code, opens the page and cancels", async () => {
+    const asked = {
+      ...{ provider: "codex", phase: "waiting", message: null, userCode: "KITE-42" },
+      url: "https://example.test/device",
+    };
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    const connect = vi.fn(async (_id: string) => asked);
+    const cancel = vi.fn(async () => undefined);
+    const openUrl = vi.fn(async () => undefined);
+    Object.assign(window.sahkarmi, {
+      openUrl,
+      providerSetup: { connect, cancel, onEvent: () => () => undefined },
+    });
+    const { container } = render(() => (
+      <InitialSetup
+        state={noSetup}
+        agentStatus={status([provider("codex", "sign-in-required")])}
+        platform="win32"
+        onSave={vi.fn()}
+      />
+    ));
+    const card = () => container.ownerDocument.querySelector(".first-run-signin") as HTMLElement;
+    await fireEvent.click(document.querySelector(".first-run-ai-signin") as HTMLElement);
+    await waitFor(() => expect(card()).not.toBeNull());
+    const [copy, page, stop] = card().querySelectorAll("button");
+    await fireEvent.click(copy as HTMLElement);
+    expect(writeText).toHaveBeenCalledWith("KITE-42");
+    await fireEvent.click(page as HTMLElement);
+    expect(openUrl).toHaveBeenCalledWith("https://example.test/device");
+    await fireEvent.click(stop as HTMLElement);
+    expect(cancel).toHaveBeenCalledWith(connect.mock.calls[0]?.[0]);
+    await waitFor(() => expect(card()).toBeNull());
+  });
+});
+
 describe("InitialSetup review", () => {
   it("uses the review texts and closes on Cancel", async () => {
     const close = vi.fn();

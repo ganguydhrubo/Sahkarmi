@@ -1,10 +1,11 @@
 import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { WorkspaceState } from "../../../shared/ipc";
+import type { FeatureState, WorkspaceState } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
+import { applyFeatures } from "../features";
 import { t } from "../i18n";
-import { resetRailMemory } from "../rail-memory";
-import { preloadSidebarDialogs, Sidebar, SidebarToggleIcon } from "./Sidebar";
+import { noteRailState, resetRailMemory } from "../rail-memory";
+import { AppNavigation, preloadSidebarDialogs, Sidebar, SidebarToggleIcon } from "./Sidebar";
 
 type SidebarArgs = Parameters<typeof Sidebar>[0];
 
@@ -698,5 +699,51 @@ describe("folder menu", () => {
     expect(onMoveFolder).toHaveBeenLastCalledWith("f-shelf", null);
     await press(t("deleteFolder"));
     expect(onDeleteFolder).toHaveBeenLastCalledWith("f-shelf");
+  });
+});
+
+describe("Buttons that show only now and then", () => {
+  it("a team without a CEO offers to choose one", async () => {
+    window.sahkarmi = {
+      approvals: { listAuthority: async () => [] },
+    } as unknown as typeof window.sahkarmi;
+    mount({ onSetCeo: vi.fn(async () => undefined) } as Partial<SidebarArgs>);
+    fireEvent.click(screen.getByRole("button", { name: t("ceoChoose") }));
+    expect(await screen.findByRole("dialog", { name: "Studio" })).toBeInTheDocument();
+    window.sahkarmi = {} as unknown as typeof window.sahkarmi;
+  });
+
+  it("a finished part of a team job opens its coworker, and Dive opens for a row", () => {
+    const now = Date.now();
+    noteRailState({ "c-tara": "working", "c-ravi": "working" }, {}, now - 3000);
+    const given = { kind: "writing", line: "Draft the offer", from: "c-tara" } as never;
+    noteRailState({ "c-tara": "working", "c-ravi": "working" }, { "c-ravi": given }, now - 2000);
+    noteRailState({ "c-tara": "working", "c-ravi": "idle" }, {}, now - 1000);
+    const onHandsOn = vi.fn();
+    const { onSelectBot } = mount({
+      ...{ navigation: <nav />, onHandsOn, statuses: { "c-tara": "working" } },
+    } as unknown as Partial<SidebarArgs>);
+    fireEvent.click(screen.getByRole("button", { name: t("railTimelineOpen") }));
+    expect(onSelectBot).toHaveBeenCalledWith("c-ravi");
+    const dive = t("railHandsOn", { name: "Mina Draft" });
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${dive}`) }));
+    expect(onHandsOn).toHaveBeenCalledWith("c-mina");
+    resetRailMemory();
+  });
+
+  it("the mark on top of the icon menu shows the team", () => {
+    applyFeatures([{ id: "simple-home", enabled: false } as FeatureState]);
+    const onShowTeam = vi.fn();
+    const { container } = render(() => (
+      <AppNavigation
+        view="home"
+        pendingApprovals={0}
+        onSelectView={vi.fn()}
+        onShowTeam={onShowTeam}
+      />
+    ));
+    fireEvent.click(container.querySelector(".app-rail-brand") as HTMLElement);
+    expect(onShowTeam).toHaveBeenCalledOnce();
+    applyFeatures([]);
   });
 });
