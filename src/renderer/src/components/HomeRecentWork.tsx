@@ -35,6 +35,8 @@ const KIND_ICON: Record<string, string> = {
 
 /** Failed or stopped work has its own state; it never wears the approval pill (owner, 18 Dec). */
 const FAILED_STATUS = { key: "homeCouldntFinish" as MessageKey, tone: "failed" };
+/** The owner stopped it: that is no failure (73). */
+const STOPPED_STATUS = { key: "taskStopped" as MessageKey, tone: "todo" };
 
 /**
  * Home's "Recent work" (the design's return visit): the same cards as the Board, newest first,
@@ -151,9 +153,11 @@ export default function HomeRecentWork(props: {
           <For each={shown()}>
             {(card) => {
               const status = () =>
-                card.waitReason === "failed" || card.waitReason === "stopped"
+                card.waitReason === "failed"
                   ? FAILED_STATUS
-                  : STATUS[card.column];
+                  : card.waitReason === "stopped"
+                    ? STOPPED_STATUS
+                    : STATUS[card.column];
               return (
                 <li>
                   <button

@@ -51,4 +51,28 @@ describe("recent work on Home", () => {
     tell({ type: "orchestrator-run-updated", run: runs[0] } as AgentEvent);
     await waitFor(() => expect(screen.queryByText("Price the kites")).toBeNull());
   });
+
+  it("says Stopped for a job the owner stopped, not that it could not finish (73)", async () => {
+    window.sahkarmi = {} as unknown as typeof window.sahkarmi;
+    const job = (id: string, text: string, status: string) => ({
+      ...{ id, messageId: id, recipientBotId: "b", sender: { kind: "user" }, attachments: [] },
+      ...{ text, status, error: null, turnId: null, createdAt: new Date().toISOString() },
+    });
+    const queue = {
+      deliveries: [job("1", "Count kites", "interrupted"), job("2", "Sell kites", "failed")],
+    };
+    render(() => (
+      <HomeRecentWork
+        bots={[{ id: "b", name: "Asha" } as BotProfile]}
+        queues={{ b: queue as never }}
+        approvals={[]}
+        onOpenCoworker={() => undefined}
+      />
+    ));
+    const row = (words: string) => screen.getByText(words).closest("button");
+    await screen.findByText("Count kites");
+    expect(row("Count kites")).toHaveTextContent("Stopped");
+    expect(row("Count kites")).not.toHaveTextContent("Couldn't finish");
+    expect(row("Sell kites")).toHaveTextContent("Couldn't finish");
+  });
 });
