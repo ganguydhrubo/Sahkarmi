@@ -314,6 +314,7 @@ export class ApiIntegrationService {
       await this.#save();
       return summary(item);
     }
+    const before = item.status;
     const key = await this.#key(item);
     const baseUrl = item.baseUrl;
     let test = parseRequestLine(item.testRequest);
@@ -457,7 +458,9 @@ export class ApiIntegrationService {
     // 5. Parsing: the answer is data a coworker can use.
     tests.push(parsingResult(withKey));
 
-    // 6. Permissions: the same gate coworkers go through refuses anyone not allowed.
+    // 6. Permissions: the same gate coworkers go through refuses anyone not allowed. With
+    // "every coworker" nobody is to be refused, so there the gate must let all in (60).
+    const everyone = item.access.everyone;
     const stranger = `bot-check-${randomUUID().slice(0, 6)}`;
     const refused = !this.#allowed(
       { ...item, status: "active" },
@@ -467,11 +470,13 @@ export class ApiIntegrationService {
       .coworkers()
       .filter((bot) => this.#allowed({ ...item, status: "active" }, bot)).length;
     tests.push(
-      refused
+      refused || everyone
         ? {
             id: "permissions",
             outcome: "passed",
-            detail: `A coworker without access was refused. ${allowedCount ? `${allowedCount} coworker(s) will be allowed.` : "No coworker has access yet: choose who may use it."}`,
+            detail: everyone
+              ? `Every coworker may use it (${allowedCount} now).`
+              : `A coworker without access was refused. ${allowedCount ? `${allowedCount} coworker(s) will be allowed.` : "No coworker has access yet: choose who may use it."}`,
           }
         : {
             id: "permissions",
@@ -528,8 +533,10 @@ export class ApiIntegrationService {
       required.every((id) => tests.find((entry) => entry.id === id)?.outcome === "passed");
     item.tests = order(tests);
     item.testedAt = this.#iso();
-    item.status = passed ? "tested" : "failed";
-    item.activatedAt = null;
+    // Tested again and all is well: an API in use stays in use, one turned off stays off (60).
+    const kept = passed && item.activatedAt && (before === "active" || before === "disabled");
+    item.status = kept ? before : passed ? "tested" : "failed";
+    if (!kept) item.activatedAt = null;
     await this.#save();
     return summary(item);
   }

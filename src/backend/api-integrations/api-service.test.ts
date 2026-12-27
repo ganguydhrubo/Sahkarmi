@@ -250,6 +250,28 @@ describe("API tests and activation", () => {
     expect(api.seen.some((line) => line.startsWith("GET /data/2.5/weather?q=London "))).toBe(true);
   });
 
+  it("tested again, an API in use by everyone stays in use, and one turned off stays off (60)", async () => {
+    const api = await weatherApi();
+    const { service } = await setup();
+    const { id } = await service.discover({
+      apiKey: KEY,
+      docsUrl: `${api.base}/docs`,
+      name: "Weather",
+    });
+    await service.runTests(id);
+    await service.activate(id);
+    await service.setAccess(id, { everyone: true, ceo: false, botIds: [], workspaceIds: [] });
+    const again = await service.runTests(id);
+    expect(again.tests.find((test) => test.id === "permissions")).toMatchObject({
+      outcome: "passed",
+      detail: expect.stringContaining("Every coworker may use it"),
+    });
+    expect(again.status).toBe("active");
+    await service.setEnabled(id, false);
+    expect((await service.runTests(id)).status).toBe("disabled");
+    expect((await service.setEnabled(id, true)).status).toBe("active");
+  });
+
   it("finds how the key is sent when nothing says so", async () => {
     const api = await weatherApi();
     const { service } = await setup();
