@@ -1,6 +1,8 @@
 import { createSignal } from "solid-js";
 import type { AgentTemplate } from "../../shared/agent-catalog/types";
 import type { BotProfile } from "./data";
+import { language } from "./preferences";
+import { STARTER_WORDS } from "./starter-words";
 
 /**
  * The Marketplace catalog (hundreds of coworkers) is loaded only when a coworker made from it
@@ -80,6 +82,14 @@ const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1
 
 /** Three things the owner can ask this coworker straight away. */
 export function starterPrompts(bot: BotProfile | undefined): string[] {
+  const now = language();
+  if (now !== "en") {
+    // The Marketplace's own lists are written in English; the role's tasks are not.
+    const roles = Object.keys(BY_ROLE);
+    const known = bot ? roles.indexOf(bot.role.trim().toLowerCase()) : -1;
+    const row = known < 0 ? roles.length : known;
+    return STARTER_WORDS[now].split("|").slice(row * 3, row * 3 + 3);
+  }
   if (!bot) return GENERAL;
   const template = bot.template ? templateFor(bot.template.id) : undefined;
   if (template?.outputs.length) {
