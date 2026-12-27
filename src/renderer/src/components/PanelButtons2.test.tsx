@@ -31,7 +31,14 @@ const bots = [
 const run = (more: Record<string, unknown>) => ({
   ...{ id: "r1", objective: "Sell kites", status: "running", strategy: "multi-agent" },
   ...{ createdAt: "2026-12-20T08:00:00Z", updatedAt: "2026-12-20T08:00:00Z", tasks: [] },
-  ...{ handoffs: [], evidence: [], verification: [], instances: [], plannedBy: "ceo" },
+  ...{
+    handoffs: [],
+    messages: [],
+    evidence: [],
+    verification: [],
+    instances: [],
+    plannedBy: "ceo",
+  },
   ...more,
 });
 function team(runs: unknown[], approvals: unknown[] = []) {
@@ -43,8 +50,9 @@ function team(runs: unknown[], approvals: unknown[] = []) {
   const models = [
     { id: "gpt-5.6-luna", name: "Luna", supportedReasoningEfforts: ["low", "high"] },
   ] as never;
+  const ready = { phase: "ready", providers: [{ id: "codex", state: "available" }] } as never;
   const view = show({ orchestrator, approvals: { list: fn(approvals) }, agent: {} }, () => (
-    <OrchestratorView bots={bots} onOpenCoworker={open} modelOptions={models} />
+    <OrchestratorView bots={bots} onOpenCoworker={open} modelOptions={models} agentStatus={ready} />
   ));
   return { ...view, orchestrator, open };
 }
@@ -77,7 +85,9 @@ it("Team project: a ready goal fills the box and starts with the chosen effort",
   fireEvent.click(await waitFor(() => view.container.querySelector(".orch-use") as HTMLElement));
   const box = view.container.querySelector("textarea") as HTMLTextAreaElement;
   expect(box.value).toBe(t("orchGoal1"));
-  fireEvent.change(screen.getByLabelText(t("composerEffort")), { target: { value: "high" } });
+  fireEvent.change(view.container.querySelector(".composer-effort select") as HTMLElement, {
+    target: { value: "high" },
+  });
   fireEvent.submit(box.closest("form") as HTMLFormElement);
   await waitFor(() =>
     expect(view.orchestrator.startRun).toHaveBeenCalledWith(
@@ -93,6 +103,7 @@ function market(props: Record<string, unknown>, api: Record<string, unknown> = {
     {
       marketplace: { learnedSkills: fn([]), installedSkills: fn([]), ...api },
       agent: { listBots: fn([]) },
+      team: { listWorkspaces: fn({ workspaces: [] }) },
       customSkills: { list: fn([]) },
     },
     () => (
