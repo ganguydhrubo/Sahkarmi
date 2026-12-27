@@ -1,11 +1,12 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { chmodSync, existsSync } from "node:fs";
-import { mkdir, rename, rm, writeFile } from "node:fs/promises";
+import { type FileHandle, mkdir, open, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { promisify } from "node:util";
-import { inflateRaw } from "node:zlib";
+import { pipeline } from "node:stream/promises";
+import { createInflateRaw } from "node:zlib";
 
-const inflate = promisify(inflateRaw);
+/** Unpacked in pieces of this size: thousands of small ones hold the app when they are freed. */
+const PIECE = 1024 * 1024;
 
 /**
  * Google's official Antigravity ACP server (Agent Client Protocol over stdio), published at
@@ -58,39 +59,69 @@ export function managedAntigravityExecutable(
 }
 
 /**
- * Extracts a ZIP archive buffer into the target directory (stored and deflated entries). Sizes
- * come from the central directory, so archives written with data descriptors also unpack.
+ * Extracts a ZIP archive into the target directory (stored and deflated entries), from file to
+ * file: 235 MB kept in memory held the whole app for 12 s or more (58). Sizes come from the
+ * central directory, so archives written with data descriptors also unpack.
  */
-export async function unzipBuffer(buffer: Buffer, targetDir: string): Promise<string[]> {
+export async function unzipFile(archive: string, targetDir: string): Promise<string[]> {
   const extractedFiles: string[] = [];
-  for (const entry of readCentralDirectory(buffer)) {
-    const header = entry.localHeaderOffset;
-    if (buffer.readUInt32LE(header) !== 0x04034b50) {
-      throw new Error("The archive is damaged (bad local file header).");
+  const zip = await open(archive, "r");
+  try {
+    for (const entry of await readCentralDirectory(zip)) {
+      const header = await readAt(zip, entry.localHeaderOffset, 30);
+      if (header.readUInt32LE(0) !== 0x04034b50) {
+        throw new Error("The archive is damaged (bad local file header).");
+      }
+      const filePath = join(targetDir, ...safeEntryPath(entry.fileName));
+      if (entry.fileName.endsWith("/")) {
+        await mkdir(filePath, { recursive: true });
+        continue;
+      }
+      if (entry.compressionMethod !== 0 && entry.compressionMethod !== 8) {
+        throw new Error(`Unsupported ZIP compression method: ${entry.compressionMethod}`);
+      }
+      await mkdir(join(filePath, ".."), { recursive: true });
+      const start =
+        entry.localHeaderOffset + 30 + header.readUInt16LE(26) + header.readUInt16LE(28);
+      if (entry.compressedSize === 0) {
+        await writeFile(filePath, "");
+      } else {
+        const packed = zip.createReadStream({
+          start,
+          end: start + entry.compressedSize - 1,
+          autoClose: false,
+          highWaterMark: PIECE,
+        });
+        const out = await open(filePath, "w");
+        const file = out.createWriteStream({ highWaterMark: PIECE });
+        if (entry.compressionMethod === 0) await pipeline(packed, file);
+        else await pipeline(packed, createInflateRaw({ chunkSize: PIECE }), file);
+      }
+      if (process.platform !== "win32") chmodSync(filePath, 0o755);
+      extractedFiles.push(filePath);
     }
-    const fileNameLength = buffer.readUInt16LE(header + 26);
-    const extraFieldLength = buffer.readUInt16LE(header + 28);
-    const dataStart = header + 30 + fileNameLength + extraFieldLength;
-    const compressedData = buffer.subarray(dataStart, dataStart + entry.compressedSize);
-    const filePath = join(targetDir, ...safeEntryPath(entry.fileName));
-    if (entry.fileName.endsWith("/")) {
-      await mkdir(filePath, { recursive: true });
-      continue;
-    }
-    await mkdir(join(filePath, ".."), { recursive: true });
-    let fileData: Buffer;
-    if (entry.compressionMethod === 0) {
-      fileData = Buffer.from(compressedData);
-    } else if (entry.compressionMethod === 8) {
-      fileData = await inflate(compressedData);
-    } else {
-      throw new Error(`Unsupported ZIP compression method: ${entry.compressionMethod}`);
-    }
-    await writeFile(filePath, fileData);
-    if (process.platform !== "win32") chmodSync(filePath, 0o755);
-    extractedFiles.push(filePath);
+  } finally {
+    await zip.close();
   }
   return extractedFiles;
+}
+
+/** The same for an archive already in memory: it is put beside the target folder first. */
+export async function unzipBuffer(buffer: Buffer, targetDir: string): Promise<string[]> {
+  const archive = `${targetDir}.${randomUUID()}.zip`;
+  try {
+    await writeFile(archive, buffer);
+    return await unzipFile(archive, targetDir);
+  } finally {
+    await rm(archive, { force: true }).catch(() => undefined);
+  }
+}
+
+async function readAt(zip: FileHandle, position: number, length: number): Promise<Buffer> {
+  const buffer = Buffer.alloc(length);
+  const { bytesRead } = await zip.read(buffer, 0, length, position);
+  if (bytesRead < length) throw new Error("The archive is damaged (it ends too early).");
+  return buffer;
 }
 
 interface ZipEntry {
@@ -100,19 +131,21 @@ interface ZipEntry {
   localHeaderOffset: number;
 }
 
-function readCentralDirectory(buffer: Buffer): ZipEntry[] {
+async function readCentralDirectory(zip: FileHandle): Promise<ZipEntry[]> {
   // End of central directory record (0x06054b50): within the last 64 KB plus its 22 fixed bytes.
-  const minimum = Math.max(0, buffer.length - 65_557);
+  const { size } = await zip.stat();
+  const tail = await readAt(zip, Math.max(0, size - 65_557), Math.min(size, 65_557));
   let eocd = -1;
-  for (let offset = buffer.length - 22; offset >= minimum; offset -= 1) {
-    if (buffer.readUInt32LE(offset) === 0x06054b50) {
+  for (let offset = tail.length - 22; offset >= 0; offset -= 1) {
+    if (tail.readUInt32LE(offset) === 0x06054b50) {
       eocd = offset;
       break;
     }
   }
   if (eocd < 0) throw new Error("The archive is damaged (no central directory).");
-  const count = buffer.readUInt16LE(eocd + 10);
-  let offset = buffer.readUInt32LE(eocd + 16);
+  const count = tail.readUInt16LE(eocd + 10);
+  const buffer = await readAt(zip, tail.readUInt32LE(eocd + 16), tail.readUInt32LE(eocd + 12));
+  let offset = 0;
   const entries: ZipEntry[] = [];
   for (let index = 0; index < count; index += 1) {
     if (buffer.readUInt32LE(offset) !== 0x02014b50) {
@@ -194,46 +227,51 @@ async function fetchAndUnpack(
   }
   const total = Number(response.headers.get("content-length")) || 0;
   const hash = createHash("sha256");
-  const chunks: Buffer[] = [];
   let received = 0;
   let lastProgress = -1;
-  const reader = response.body.getReader();
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    const chunk = Buffer.from(value);
-    chunks.push(chunk);
-    hash.update(chunk);
-    received += chunk.length;
-    const progress = total ? Math.min(99, Math.floor((received / total) * 100)) : null;
-    if (progress !== null && progress !== lastProgress) {
-      lastProgress = progress;
-      options.onProgress?.(progress);
-    }
-  }
-  const buffer = Buffer.concat(chunks);
-  if (hash.digest("hex") !== pin.sha256) {
-    throw new Error(
-      "The Google Antigravity download did not match its checksum (SHA-256 mismatch). Check your connection and try again.",
-    );
-  }
-
   const work = `${targetDir}.download-${Date.now()}`;
-  await rm(work, { recursive: true, force: true });
-  await mkdir(work, { recursive: true });
+  const archive = `${work}.zip`;
   try {
-    await unzipBuffer(buffer, work);
-    if (!existsSync(join(work, pin.executableName))) {
-      throw new Error(`the archive does not contain ${pin.executableName}`);
-    }
     await mkdir(join(targetDir, ".."), { recursive: true });
-    await rm(targetDir, { recursive: true, force: true });
-    await rename(work, targetDir);
-  } catch (error) {
+    const saved = await open(archive, "w");
+    try {
+      const reader = response.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        hash.update(value);
+        await saved.writeFile(value);
+        received += value.length;
+        const progress = total ? Math.min(99, Math.floor((received / total) * 100)) : null;
+        if (progress !== null && progress !== lastProgress) {
+          lastProgress = progress;
+          options.onProgress?.(progress);
+        }
+      }
+    } finally {
+      await saved.close();
+    }
+    if (hash.digest("hex") !== pin.sha256) {
+      throw new Error(
+        "The Google Antigravity download did not match its checksum (SHA-256 mismatch). Check your connection and try again.",
+      );
+    }
+    await mkdir(work, { recursive: true });
+    try {
+      await unzipFile(archive, work);
+      if (!existsSync(join(work, pin.executableName))) {
+        throw new Error(`the archive does not contain ${pin.executableName}`);
+      }
+      await rm(targetDir, { recursive: true, force: true });
+      await rename(work, targetDir);
+    } catch (error) {
+      throw new Error(
+        `Could not unpack Google Antigravity: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  } finally {
+    await rm(archive, { force: true }).catch(() => undefined);
     await rm(work, { recursive: true, force: true }).catch(() => undefined);
-    throw new Error(
-      `Could not unpack Google Antigravity: ${error instanceof Error ? error.message : String(error)}`,
-    );
   }
   options.onProgress?.(100);
   return executablePath;

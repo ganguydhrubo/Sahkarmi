@@ -1,4 +1,5 @@
-import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import { randomBytes } from "node:crypto";
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateRawSync } from "node:zlib";
@@ -89,7 +90,7 @@ describe("antigravity-runtime", () => {
         fetchImpl: fakeFetch as unknown as typeof fetch,
       }),
     ).rejects.toThrow("SHA-256 mismatch");
-    await expect(stat(join(tmp, "antigravity"))).rejects.toThrow();
+    expect(await readdir(join(tmp, "antigravity"))).toEqual([]);
   });
 
   it("a second press while it downloads shares the first download (58)", async () => {
@@ -125,6 +126,25 @@ describe("antigravity-runtime", () => {
     expect(extracted).toHaveLength(2);
     expect(await readFile(join(tmp, "agy_acp_server.exe"), "utf8")).toBe("server bytes");
     expect(await readFile(join(tmp, "localharness_external.exe"), "utf8")).toBe("harness bytes");
+  });
+
+  it("unpacks a file larger than one piece, and an empty one, unchanged (58)", async () => {
+    const big = randomBytes(3 * 1024 * 1024 + 17);
+    const zip = buildZip([
+      { name: "deep/big.bin", data: big },
+      { name: "deep/stored.bin", data: big, store: true },
+      { name: "empty.txt", data: Buffer.alloc(0), store: true },
+    ]);
+    await unzipBuffer(zip, join(tmp, "out"));
+    expect(big.equals(await readFile(join(tmp, "out", "deep", "big.bin")))).toBe(true);
+    expect(big.equals(await readFile(join(tmp, "out", "deep", "stored.bin")))).toBe(true);
+    expect(await readFile(join(tmp, "out", "empty.txt"), "utf8")).toBe("");
+    expect(await readdir(tmp)).toEqual(["out"]);
+  });
+
+  it("says that a cut off archive is damaged", async () => {
+    const zip = buildZip([{ name: "a.txt", data: Buffer.from("words") }]);
+    await expect(unzipBuffer(zip.subarray(0, 20), tmp)).rejects.toThrow(/damaged/);
   });
 
   it("never writes outside the target folder", async () => {
