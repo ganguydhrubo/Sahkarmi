@@ -1,5 +1,6 @@
 import { createSignal, For, Show } from "solid-js";
 import type { PinnedMessage } from "../../../shared/ipc";
+import { copyText } from "../clipboard";
 import { t } from "../i18n";
 
 /** First line of a pin, short enough for a chip. */
@@ -58,7 +59,7 @@ export function PinnedMessages(props: {
                   type="button"
                   class="link-button"
                   onClick={() => {
-                    void navigator.clipboard?.writeText(pin().text).then(() => setCopied(true));
+                    void copyText(pin().text).then(() => setCopied(true));
                   }}
                 >
                   {copied() ? t("pinnedCopied") : t("pinnedCopy")}

@@ -273,7 +273,11 @@ function BoxCard(props: NodeProps<BoxData, "wf">) {
             class="wfc-danger"
             title={t("wfDeleteBox")}
             aria-label={t("wfDeleteBox")}
-            onClick={() => canvas.remove(box().id)}
+            onClick={(event) => {
+              // The box is gone after this: the click must not go on to select it (57).
+              event.stopPropagation();
+              canvas.remove(box().id);
+            }}
           >
             <svg viewBox="0 0 16 16" aria-hidden="true">
               <path d="M3.5 4.5h9M6.5 4.5V3h3v1.5M5 4.5l.6 8.5h4.8l.6-8.5" />

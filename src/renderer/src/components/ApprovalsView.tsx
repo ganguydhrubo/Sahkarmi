@@ -1,6 +1,7 @@
 import { createMemo, createSignal, For, Match, onMount, Show, Switch } from "solid-js";
 import type { ApprovalRequest, PermissionPolicyState } from "../../../shared/ipc";
 import { PHONE_COMMANDS } from "../../../shared/phone-commands";
+import { copyText } from "../clipboard";
 import type { BotProfile } from "../data";
 import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
@@ -37,7 +38,7 @@ function PhoneCommands() {
                 class="link-button"
                 onClick={() => {
                   const text = entry.usage.split(" ")[0] ?? entry.usage;
-                  void navigator.clipboard?.writeText(text).then(() => {
+                  void copyText(text).then(() => {
                     setCopied(entry.usage);
                     setTimeout(() => setCopied(null), 1500);
                   });

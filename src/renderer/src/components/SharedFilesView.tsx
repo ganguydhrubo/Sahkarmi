@@ -1,5 +1,6 @@
 import { createEffect, createSignal, For, on, Show } from "solid-js";
 import type { SharedFileEntry } from "../../../shared/ipc";
+import { copyText } from "../clipboard";
 import { errorText } from "../failure-note";
 import { t } from "../i18n";
 import { createLoad, Loaded } from "../load";
@@ -90,7 +91,7 @@ export function SharedFilesView(props: { compact?: boolean } = {}) {
                 class="files-path-copy own-look"
                 aria-label={t("routineWebhookCopy")}
                 title={t("routineWebhookCopy")}
-                onClick={() => void navigator.clipboard?.writeText(listing()?.root ?? "")}
+                onClick={() => void copyText(listing()?.root ?? "")}
               >
                 ⧉
               </button>

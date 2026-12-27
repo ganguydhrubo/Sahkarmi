@@ -16,11 +16,15 @@ export function copySelectionAsPlainText(event: ClipboardEvent): void {
   event.preventDefault();
 }
 
-/** Copies text, falling back to a hidden textarea where the async clipboard is unavailable. */
+/** Copies text, falling back to a hidden textarea where the async clipboard is unavailable or refuses. */
 export async function copyText(text: string): Promise<void> {
   if (navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(text);
-    return;
+    try {
+      await navigator.clipboard.writeText(text);
+      return;
+    } catch {
+      // Refused, as when the window is not in front: the older way below still works.
+    }
   }
   const input = document.createElement("textarea");
   input.value = text;

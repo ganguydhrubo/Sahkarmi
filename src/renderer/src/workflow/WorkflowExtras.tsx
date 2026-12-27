@@ -11,6 +11,7 @@ import {
   type WorkflowStart,
   type WorkflowVersion,
 } from "../../../shared/workflow-graph";
+import { copyText } from "../clipboard";
 import { Dialog } from "../components/ui/Dialog";
 import type { BotProfile } from "../data";
 import { type MessageKey, t, tCount } from "../i18n";
@@ -375,7 +376,7 @@ export function StartExtras(props: {
               <button
                 type="button"
                 onClick={() => {
-                  void navigator.clipboard.writeText(url()).then(() => setCopied(true));
+                  void copyText(url()).then(() => setCopied(true));
                   setTimeout(() => setCopied(false), 2000);
                 }}
               >
