@@ -13,6 +13,7 @@ import { PROVIDER_CATALOG, type ProviderCatalogEntry } from "../../../shared/pro
 import { errorText } from "../failure-note";
 import { t } from "../i18n";
 import { speechLocale } from "../preferences";
+import { pressFailed } from "../press-failed";
 import { AiAccounts } from "./AiAccounts";
 import { GeminiAccounts } from "./GeminiAccounts";
 import { ProviderLogo } from "./ProviderLogo";
@@ -291,7 +292,9 @@ export function ProviderConnect(props: { agentStatus: AgentStatus }) {
                 <button
                   type="button"
                   class="link-button"
-                  onClick={() => void window.sahkarmi.openUrl(rowProps.entry.website)}
+                  onClick={() =>
+                    void window.sahkarmi.openUrl(rowProps.entry.website).catch(pressFailed)
+                  }
                 >
                   {t("connectGetFreeKey")}
                 </button>
@@ -365,7 +368,7 @@ export function ProviderConnect(props: { agentStatus: AgentStatus }) {
                   <button
                     type="button"
                     class={id === "muse" ? "button-primary" : "link-button"}
-                    onClick={() => void window.sahkarmi.openUrl(url())}
+                    onClick={() => void window.sahkarmi.openUrl(url()).catch(pressFailed)}
                   >
                     {t("connectOpenAgain")}
                   </button>
@@ -373,7 +376,9 @@ export function ProviderConnect(props: { agentStatus: AgentStatus }) {
                     <button
                       type="button"
                       class="link-button"
-                      onClick={() => void window.sahkarmi.providerSetup.cancel?.(id)}
+                      onClick={() =>
+                        void window.sahkarmi.providerSetup.cancel?.(id).catch(pressFailed)
+                      }
                     >
                       {t("cancel")}
                     </button>

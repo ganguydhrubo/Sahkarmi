@@ -45,6 +45,7 @@ import { workingSince } from "../milestones";
 import { pinnedCoworkers, togglePinnedCoworker } from "../pinned-coworkers";
 import { menuStyle, pinnedPlaces, type RailPlace, railOrder } from "../place-order";
 import { language, showOffice, speechLocale } from "../preferences";
+import { pressFailed } from "../press-failed";
 import {
   DONE_FOR_MS,
   moveRailRow,
@@ -2991,7 +2992,7 @@ function SimpleNavigation(props: NavigationProps) {
               onClick={() => {
                 setCommunityOpen(false);
                 noteLink(link.kind === "support" ? "sponsor" : link.kind);
-                void window.sahkarmi.openUrl?.(link.url);
+                void window.sahkarmi.openUrl?.(link.url).catch(pressFailed);
               }}
             >
               <LinkGlyph kind={link.kind} />

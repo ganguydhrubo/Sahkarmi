@@ -471,6 +471,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   static MEMORY_RETRY_MS = 5_000;
   /** A step without any sign of life is stopped after this long (fault 41). */
   static STEP_LIMIT_MS = STEP_LIMIT_MS;
+  /** The same when the AI's own program has written that the step is lost. */
+  static LOST_STEP_MS = 60_000;
   /** A program that just started has not taken all its memory yet: its cost is held this long. */
   static FRESH_START_MS = 20_000;
   static COST_SAMPLE_MS = 15_000;
@@ -678,7 +680,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   /** How long the open step of a coworker was seen silent; a sleeping PC does not count. */
   readonly #stepQuiet = new Map<string, { of: string; ms: number; looked: number }>();
   /** Turns stopped because a step hung: the step's name. */
-  readonly #hungTurns = new Map<string, string>();
+  readonly #hungTurns = new Map<string, HungStep>();
   /** After a hung browser step: the page is looked at before anything is done on it. */
   readonly #lookFirst = new Set<string>();
   /** Per coworker: how often the current request was continued, and the open steps last seen. */
@@ -4494,7 +4496,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     turnId: string,
     last: number,
     now: number,
-  ): string | null {
+  ): HungStep | null {
     const step = limitedStep(snapshot.messages.filter((message) => message.turnId === turnId));
     if (
       !step?.tool ||
@@ -4513,21 +4515,31 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const since = seen?.of === of ? seen.looked : last;
     const ms = (seen?.of === of ? seen.ms : 0) + Math.min(now - since, 2 * WATCHDOG_TICK_MS);
     this.#stepQuiet.set(botId, { of, ms, looked: now });
-    return ms >= AgentService.STEP_LIMIT_MS ? step.tool.name : null;
+    const limit = this.#stepLost(botId) ? AgentService.LOST_STEP_MS : AgentService.STEP_LIMIT_MS;
+    if (ms < limit) return null;
+    return { step: step.tool.name, minutes: Math.max(1, Math.round(limit / 60_000)) };
   }
 
-  async #stopHungStep(botId: string, turnId: string, step: string): Promise<void> {
+  #stepLost(botId: string): boolean {
+    const bot = this.#store.list().find((candidate) => candidate.id === botId);
+    const client = bot ? this.#clientForBot(bot) : null;
+    return Boolean(
+      bot?.threadId && client instanceof AcpAgentClient && client.lostStep(bot.threadId),
+    );
+  }
+
+  async #stopHungStep(botId: string, turnId: string, hung: HungStep): Promise<void> {
     const bot = this.#store.list().find((candidate) => candidate.id === botId);
     const client = bot ? this.#clientForBot(bot) : null;
     if (!bot?.threadId || !client) return;
-    this.#hungTurns.set(turnId, step);
+    this.#hungTurns.set(turnId, hung);
     this.#stepQuiet.delete(botId);
     const open = limitedStep(
       (this.#snapshots.get(botId)?.messages ?? []).filter((message) => message.turnId === turnId),
     );
     if (open?.tool?.kind === "browser") this.#lookFirst.add(botId);
     this.#stopCauses.set(turnId, "watchdog");
-    this.emit("log", `${botId}: the step "${step}" gave no sign of life and is stopped`);
+    this.emit("log", `${botId}: the step "${hung.step}" gave no sign of life and is stopped`);
     await this.#cancelPausedToolCalls(botId);
     const forced = client.provider !== "codex" && client.provider !== "claude";
     await client.request("turn/interrupt", {
@@ -4547,10 +4559,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     delivery: DeliveryContext | null,
     mayGoOn: boolean,
   ): Promise<void> {
-    const step = this.#hungTurns.get(turnId);
-    if (!step) return;
+    const hung = this.#hungTurns.get(turnId);
+    if (!hung) return;
     this.#hungTurns.delete(turnId);
-    const minutes = Math.max(1, Math.round(AgentService.STEP_LIMIT_MS / 60_000));
+    const { step, minutes } = hung;
     const sent = delivery?.delivery;
     const goesOn =
       mayGoOn &&
@@ -12414,6 +12426,11 @@ export interface CoworkerBudget {
 const CLAUDE_COMMAND_TOOLS = new Set(["Bash", "BashOutput", "KillShell"]);
 /** Browser tools whose result carries the page's content into the turn. */
 const BROWSER_READ_TOOLS = new Set(["snapshot", "act", "screenshot"]);
+/** A step that gave no sign of life: its name and how long it was given. */
+interface HungStep {
+  step: string;
+  minutes: number;
+}
 const LOOKS_AT_PAGE = new Set(["snapshot", "screenshot"]);
 const LOOK_FIRST =
   "Not done: your last step on the page gave no answer and may have gone through. Take a snapshot and look whether it did, then go on from what you see.";

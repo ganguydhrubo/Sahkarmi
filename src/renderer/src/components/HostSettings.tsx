@@ -3,6 +3,7 @@ import type { HostActivity, HostDesktopApi, HostStatus } from "../../../shared/i
 import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
 import { language } from "../preferences";
+import { pressFailed } from "../press-failed";
 import "./host-settings.css";
 
 /** While a code is on screen, look for the phone every two seconds. */
@@ -286,7 +287,9 @@ function HostPanel(props: { api: HostDesktopApi }) {
                       <button
                         type="button"
                         class="button-primary"
-                        onClick={() => void window.sahkarmi.openExternal("tailscale-download")}
+                        onClick={() =>
+                          void window.sahkarmi.openExternal("tailscale-download").catch(pressFailed)
+                        }
                       >
                         {t("hostGetTailscale")}
                       </button>

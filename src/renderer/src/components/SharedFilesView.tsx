@@ -22,6 +22,7 @@ function middlePath(path: string, max = 42): string {
 export function SharedFilesView(props: { compact?: boolean } = {}) {
   const [directory, setDirectory] = createSignal("");
   const [error, setError] = createSignal<string | null>(null);
+  const [copied, setCopied] = createSignal(false);
   type Listing = Awaited<ReturnType<typeof window.sahkarmi.files.list>>;
   const [listing, setListing] = createSignal<Listing | null>(null);
   // Not a resource: that would hide the whole page, title and all, until the folder is read.
@@ -90,11 +91,19 @@ export function SharedFilesView(props: { compact?: boolean } = {}) {
               <button
                 type="button"
                 class="files-path-copy own-look"
-                aria-label={t("routineWebhookCopy")}
-                title={t("routineWebhookCopy")}
-                onClick={() => void copyText(listing()?.root ?? "").catch(pressFailed)}
+                disabled={!listing()?.root}
+                aria-label={t(copied() ? "routineWebhookCopied" : "routineWebhookCopy")}
+                title={t(copied() ? "routineWebhookCopied" : "routineWebhookCopy")}
+                onClick={() =>
+                  void copyText(listing()?.root ?? "")
+                    .then(() => {
+                      setCopied(true);
+                      setTimeout(() => setCopied(false), 2000);
+                    })
+                    .catch(pressFailed)
+                }
               >
-                ⧉
+                {copied() ? "✓" : "⧉"}
               </button>
             </span>
           </Show>

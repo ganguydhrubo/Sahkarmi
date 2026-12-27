@@ -48,8 +48,28 @@ export default function LearnCard(props: {
     }
   }
 
+  /** What a press asks for: a "no" from the app is said, not swallowed. */
+  const act = async (ask: () => Promise<LearnState> | undefined) => {
+    setError("");
+    try {
+      const next = await ask();
+      if (next) setState(next);
+      return true;
+    } catch (cause) {
+      setError(errorText(cause));
+      return false;
+    }
+  };
+
   async function stop() {
-    const steps = (await api()?.stop()) ?? [];
+    setError("");
+    let steps: Awaited<ReturnType<NonNullable<ReturnType<typeof api>>["stop"]>> = [];
+    try {
+      steps = (await api()?.stop()) ?? [];
+    } catch (cause) {
+      setError(errorText(cause));
+      return;
+    }
     look();
     if (!teachable(steps)) {
       setError(learnWord("nothing"));
@@ -101,6 +121,7 @@ export default function LearnCard(props: {
                   void api()
                     ?.pickFolder()
                     .then((path) => path && setFolder(path))
+                    .catch((cause) => setError(errorText(cause)))
                 }
               >
                 {learnWord("choose")}
@@ -128,7 +149,10 @@ export default function LearnCard(props: {
             event.preventDefault();
             const text = said().trim();
             setSaid("");
-            if (text) void api()?.note(text).then(setState);
+            if (!text) return;
+            void act(() => api()?.note(text)).then((kept) => {
+              if (!kept) setSaid((now) => now || text);
+            });
           }}
         >
           <input
@@ -149,7 +173,7 @@ export default function LearnCard(props: {
           <button
             type="button"
             class="wf-quiet-button"
-            onClick={() => void api()?.pause(!state()?.paused).then(setState)}
+            onClick={() => void act(() => api()?.pause(!state()?.paused))}
           >
             {learnWord(state()?.paused ? "resume" : "pause")}
           </button>

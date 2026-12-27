@@ -9,6 +9,7 @@ import type { EmailStatus } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
 import { errorText } from "../failure-note";
 import { t } from "../i18n";
+import { pressFailed } from "../press-failed";
 import { EmailGuide } from "./EmailGuide";
 
 /** While connecting or reconnecting, check now and then. */
@@ -220,7 +221,9 @@ export function EmailSettings(props: { bots: BotProfile[] }) {
                 <button
                   type="button"
                   class="link-button"
-                  onClick={() => void window.sahkarmi?.openUrl?.(preset().appPasswordPage)}
+                  onClick={() =>
+                    void window.sahkarmi?.openUrl?.(preset().appPasswordPage).catch(pressFailed)
+                  }
                 >
                   {preset().appPasswordPage}
                 </button>

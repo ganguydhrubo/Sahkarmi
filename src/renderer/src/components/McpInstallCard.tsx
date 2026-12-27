@@ -7,6 +7,7 @@ import type {
 } from "../../../shared/ipc";
 import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
+import { pressFailed } from "../press-failed";
 import { diagnosisText } from "./McpServerRow";
 import { Dialog } from "./ui/Dialog";
 
@@ -110,7 +111,9 @@ export function McpInstallCard(props: Props) {
               <button
                 type="button"
                 class="dlg-btn"
-                onClick={() => void window.sahkarmi.mcp.cancelInstall(current().id)}
+                onClick={() =>
+                  void window.sahkarmi.mcp.cancelInstall(current().id).catch(pressFailed)
+                }
               >
                 {t("mcpCancel")}
               </button>
@@ -182,7 +185,9 @@ export function McpInstallCard(props: Props) {
                 <div class="settings-buttons">
                   <button
                     type="button"
-                    onClick={() => void window.sahkarmi.openUrl("https://www.pexels.com/api/")}
+                    onClick={() =>
+                      void window.sahkarmi.openUrl("https://www.pexels.com/api/").catch(pressFailed)
+                    }
                   >
                     {t("mcpxGetPexels")}
                   </button>

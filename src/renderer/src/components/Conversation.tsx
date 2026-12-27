@@ -272,7 +272,7 @@ function UndoChanges(props: { botId: string }) {
             .then((files) =>
               setResult(files > 0 ? t("undoDone", { count: String(files) }) : t("undoNothing")),
             )
-            .catch(() => setResult(t("undoNothing")));
+            .catch(pressFailed);
         }}
       >
         {t("undoButton")}
@@ -863,6 +863,7 @@ export function addressToUrl(value: string): string {
 import { displayName, roleLine } from "../display-name";
 import { lastWorkStopped } from "../last-work";
 import { morningWord } from "../morning-words";
+import { noteWord } from "../note-words";
 import { pressFailed } from "../press-failed";
 import { REVEAL_MESSAGE_EVENT } from "../reveal-message";
 import { ruleStopWord } from "../rule-stop-words";
@@ -3135,7 +3136,7 @@ export function Conversation(props: ConversationProps) {
     try {
       await window.sahkarmi.openUrl(url);
     } catch {
-      setComposerError("Could not open the link.");
+      setComposerError(noteWord("link"));
     }
   }
 

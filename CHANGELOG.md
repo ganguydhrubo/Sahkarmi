@@ -66,6 +66,14 @@ All notable changes to Sahkarmi are documented here. The project follows
 - "Copied" is said only when the text was really copied.
 - Export works on a PC whose Documents folder is missing or was moved.
 - Cancelling one voice download no longer stops another one.
+- The first team project no longer freezes the window for some seconds.
+- A coworker that could not be deleted comes back in the list, with the reason.
+- The workflow picture shows its signs properly, and taking out an arrow raises no hidden error.
+- Home says Stopped, not "Couldn't finish", for a job you stopped.
+- A button that did not work says so in more places: links, teaching a job, the waiting list.
+- "Copy address" waits until there is an address, and says Copied.
+- When Google's program has lost a step, the coworker goes on after one minute instead of five.
+- Reasons in Insights, step results and notes from Sahkarmi are said in your language.
 
 ## [0.42.1] - 2026-12-20
 

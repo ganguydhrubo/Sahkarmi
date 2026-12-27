@@ -1397,6 +1397,15 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     }
   }
 
+  /**
+   * The program wrote that it lost the allowed step, and nothing came after it: that step will
+   * never answer, so there is nothing to wait for (the owner's 12 minutes, fault 41).
+   */
+  lostStep(threadId: string): boolean {
+    const turn = this.#sessions.get(threadId)?.activeTurn;
+    return Boolean(turn?.givenUp?.dropped && turn.allowedStep && !turn.givenUp.unsure);
+  }
+
   /** The error of a turn whose run the program gave up a moment ago, after work had begun. */
   #givenUpError(turn: ActiveTurn): Error | null {
     const { givenUp } = turn;

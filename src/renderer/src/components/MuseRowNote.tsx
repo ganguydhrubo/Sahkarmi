@@ -62,7 +62,7 @@ export function MuseRowNote(props: {
         <button
           type="button"
           class={canInstall() ? "button-secondary" : "button-primary"}
-          onClick={() => void window.sahkarmi.openUrl(MUSE_DOCS_URL)}
+          onClick={() => void window.sahkarmi.openUrl(MUSE_DOCS_URL).catch(pressFailed)}
         >
           {say().openInstall}
         </button>

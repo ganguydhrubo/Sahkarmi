@@ -14,6 +14,7 @@ import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
 import { createLoad, Loaded } from "../load";
 import { speechLocale } from "../preferences";
+import { pressFailed } from "../press-failed";
 import { EmptyState } from "./EmptyState";
 import { Tip } from "./Tip";
 import { LineIcon, MenuItem, MenuSurface } from "./ui/Menu";
@@ -305,7 +306,7 @@ export function KnowledgeView(props: { workspaceId: string; bots: BotProfile[] }
           class="knowledge-icon-button own-look"
           title={t("knowledgeOpenFile")}
           aria-label={t("knowledgeOpenFileNamed", { name: source.name })}
-          onClick={() => void api()?.openSource(base.id, source.id)}
+          onClick={() => void api()?.openSource(base.id, source.id).catch(pressFailed)}
         >
           <svg viewBox="0 0 20 20" aria-hidden="true">
             <path d="M1.5 10S4.5 4 10 4s8.5 6 8.5 6-3 6-8.5 6S1.5 10 1.5 10Z" />

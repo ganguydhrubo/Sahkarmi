@@ -1,3 +1,4 @@
+import { aiInWords, takeOverSentence } from "./note-words";
 import { type LanguageCode, language } from "./preferences";
 
 /**
@@ -44,7 +45,8 @@ export function serviceSentence(message: string): string | null {
   const wait = SENT_AGAIN.exec(message);
   if (wait) return again.replace("{s}", wait[1] ?? "");
   const chat = FRESH_CHAT.exec(message);
-  if (chat) return fresh.replace("{ai}", chat[1] ?? "").replace("{name}", chat[2] ?? "");
+  if (chat) return fresh.replace("{ai}", aiInWords(chat[1] ?? "")).replace("{name}", chat[2] ?? "");
   const signIn = WAITS_FOR_SIGN_IN.exec(message);
-  return signIn ? waits.replace("{ai}", signIn[1] ?? "") : null;
+  if (signIn) return waits.replace("{ai}", aiInWords(signIn[1] ?? ""));
+  return takeOverSentence(message);
 }

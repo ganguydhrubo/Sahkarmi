@@ -56,7 +56,6 @@ import type { MemoryCrowd } from "../../shared/memory-crowd";
 import { openDiveOn } from "../../shared/open-dive";
 import type { Pack, PackSource } from "../../shared/pack";
 import type { PracticeJob, ReadyJob } from "../../shared/ready-jobs";
-import { vocab } from "./activity-vocab";
 import { aiNews, type ProviderRefresh } from "./ai-news";
 import { aiWord } from "./ai-words";
 import { formatTime, retainThinkingMessages, toBotMessages, withoutBot } from "./app/chat-lines";
@@ -118,6 +117,7 @@ import {
 } from "./morning-brief";
 import { morningWord } from "./morning-words";
 import type { OfferId } from "./next-steps";
+import { noteWord } from "./note-words";
 import {
   dismissWelcome,
   setTourResult,
@@ -405,9 +405,11 @@ const SLOW_NOTE_PREFIX = "slow-";
 const aiName = (provider: AgentProviderId) =>
   provider === "codex"
     ? "ChatGPT"
-    : provider === "antigravity"
-      ? "Gemini"
-      : PROVIDER_LABELS[provider];
+    : provider === "opencode" && language() !== "en"
+      ? noteWord("freeAi")
+      : provider === "antigravity"
+        ? "Gemini"
+        : PROVIDER_LABELS[provider];
 const WAIT_KEYS = {
   memory: "waitMemory",
   "memory-limit": "waitMemoryLimit",
@@ -459,7 +461,15 @@ function announcePermissionAsks(asks: BrowserPermissionAsk[]): void {
 
 export function App() {
   const [botList, setBotList] = createSignal<BotProfile[]>([]);
-  const [modelOptions, setModelOptions] = createSignal<AgentModelOption[]>([]);
+  const [knownModels, setModelOptions] = createSignal<AgentModelOption[]>([]);
+  // The service names the free model in English; here it reads in the owner's language.
+  const modelOptions = createMemo(() =>
+    language() === "en"
+      ? knownModels()
+      : knownModels().map((option) =>
+          option.id === "opencode-free" ? { ...option, label: noteWord("freeModel") } : option,
+        ),
+  );
   // The daily usage picture asks the window two things: the usual Quick/Careful/Free, the brief.
   createEffect(() => {
     const bot = activeBot();
@@ -1049,7 +1059,7 @@ export function App() {
       setQueues((current) => ({ ...current, [botId]: queue }));
       scheduleConversation(snapshot);
     } catch (error) {
-      appendUiError(botId, error, vocab().ERROR_TITLES.load);
+      appendUiError(botId, error, noteWord("load"));
     }
   }
 
@@ -1067,7 +1077,7 @@ export function App() {
   }
 
   function noteTitle(): string {
-    return vocab().ERROR_TITLES.notice ?? "Note";
+    return noteWord("notice");
   }
 
   function handleAgentEvent(event: AgentEvent) {
@@ -1419,7 +1429,7 @@ export function App() {
           appendUiError(
             event.botId,
             event.message,
-            vocab().ERROR_TITLES.error,
+            noteWord("error"),
             undefined,
             event.reason,
             false,
@@ -1902,7 +1912,7 @@ export function App() {
     } catch (error) {
       if (shown) batch(() => Object.assign(shown, before));
       showToast({ text: t("toastSaveFailed"), tone: "error" });
-      appendUiError(botId, error, vocab().ERROR_TITLES.settings);
+      appendUiError(botId, error, noteWord("settings"));
       throw error;
     }
   }
@@ -1979,7 +1989,7 @@ export function App() {
       setBotList((current) =>
         current.some((candidate) => candidate.id === botId) ? current : [bot, ...current],
       );
-      appendUiError(botId, error, vocab().ERROR_TITLES.delete);
+      appendUiError(botId, error, noteWord("delete"));
       showToast({ text: errorText(error), tone: "error" });
       return;
     }
@@ -2131,7 +2141,7 @@ export function App() {
       return true;
     } catch (error) {
       dropPending();
-      appendUiError(botId, error, vocab().ERROR_TITLES.send);
+      appendUiError(botId, error, noteWord("send"));
       return false;
     }
   }
@@ -2172,7 +2182,7 @@ export function App() {
       setPrompts((current) => withoutBot(current, bot.id));
       return true;
     } catch (error) {
-      appendUiError(bot.id, error, vocab().ERROR_TITLES.answer);
+      appendUiError(bot.id, error, noteWord("answer"));
       return false;
     }
   }
@@ -2182,7 +2192,7 @@ export function App() {
     if (!bot) return;
     void window.sahkarmi.agent
       .cancelQueuedMessage({ botId: bot.id, deliveryId })
-      .catch((error) => appendUiError(bot.id, error, vocab().ERROR_TITLES.cancel));
+      .catch((error) => appendUiError(bot.id, error, noteWord("cancel")));
   }
 
   function sendQueuedNow(deliveryId: string) {
@@ -2190,7 +2200,7 @@ export function App() {
     if (!bot) return;
     void window.sahkarmi.agent
       .sendQueuedNow({ botId: bot.id, deliveryId })
-      .catch((error) => appendUiError(bot.id, error, vocab().ERROR_TITLES.send));
+      .catch((error) => appendUiError(bot.id, error, noteWord("send")));
   }
 
   async function editQueuedMessage(deliveryId: string, text: string): Promise<boolean> {
@@ -2201,7 +2211,7 @@ export function App() {
       await edit({ botId: bot.id, deliveryId, text });
       return true;
     } catch (error) {
-      appendUiError(bot.id, error, vocab().ERROR_TITLES.send);
+      appendUiError(bot.id, error, noteWord("send"));
       return false;
     }
   }
@@ -2211,7 +2221,7 @@ export function App() {
     const move = window.sahkarmi.agent.moveQueuedMessage;
     if (!bot || !move) return;
     void move({ botId: bot.id, deliveryId, direction }).catch((error) =>
-      appendUiError(bot.id, error, vocab().ERROR_TITLES.send),
+      appendUiError(bot.id, error, noteWord("send")),
     );
   }
 
@@ -2221,11 +2231,7 @@ export function App() {
     void window.sahkarmi.agent
       .setQueuePaused({ botId: bot.id, paused })
       .catch((error) =>
-        appendUiError(
-          bot.id,
-          error,
-          paused ? vocab().ERROR_TITLES.pause : vocab().ERROR_TITLES.resume,
-        ),
+        appendUiError(bot.id, error, paused ? noteWord("pause") : noteWord("resume")),
       );
   }
 
@@ -2380,7 +2386,7 @@ export function App() {
       setSchedules(await window.sahkarmi.schedules.list());
       return true;
     } catch (error) {
-      appendUiError(bot.id, error, vocab().ERROR_TITLES.schedule);
+      appendUiError(bot.id, error, noteWord("schedule"));
       return false;
     }
   }
@@ -2389,7 +2395,7 @@ export function App() {
     const botId = activeBot()?.id;
     void action()
       .then(() => window.sahkarmi.schedules.list().then(setSchedules))
-      .catch((error) => botId && appendUiError(botId, error, vocab().ERROR_TITLES.schedule));
+      .catch((error) => botId && appendUiError(botId, error, noteWord("schedule")));
   }
 
   function resumeQueue() {
@@ -2397,7 +2403,7 @@ export function App() {
     if (!bot) return;
     void window.sahkarmi.agent
       .setQueuePaused({ botId: bot.id, paused: false })
-      .catch((error) => appendUiError(bot.id, error, vocab().ERROR_TITLES.resume));
+      .catch((error) => appendUiError(bot.id, error, noteWord("resume")));
   }
 
   /** Stops one coworker's running turn (the team rail's Stop and Stop all). */
@@ -2406,7 +2412,7 @@ export function App() {
     if (!turnId) return;
     void window.sahkarmi.agent
       .interrupt({ botId, turnId })
-      .catch((error) => appendUiError(botId, error, vocab().ERROR_TITLES.stop));
+      .catch((error) => appendUiError(botId, error, noteWord("stop")));
   }
 
   function stopActiveTurn() {
@@ -2415,7 +2421,7 @@ export function App() {
     if (!bot || !turnId) return;
     void window.sahkarmi.agent
       .interrupt({ botId: bot.id, turnId })
-      .catch((error) => appendUiError(bot.id, error, vocab().ERROR_TITLES.stop));
+      .catch((error) => appendUiError(bot.id, error, noteWord("stop")));
   }
 
   /** One grey line after a finished task that did something: steps, files, approvals, time. */
@@ -2520,7 +2526,7 @@ export function App() {
         await window.sahkarmi.memory.delete(learned.id, learned.workspaceId);
       }
     } catch (error) {
-      appendUiError(botId, error, vocab().ERROR_TITLES.notice ?? "Note");
+      appendUiError(botId, error, noteWord("notice"));
       return;
     }
     setUiErrors((current) => ({
@@ -2565,7 +2571,7 @@ export function App() {
       });
     } catch (error) {
       mark(false);
-      appendUiError(botId, error, vocab().ERROR_TITLES.answer);
+      appendUiError(botId, error, noteWord("answer"));
     }
   }
 

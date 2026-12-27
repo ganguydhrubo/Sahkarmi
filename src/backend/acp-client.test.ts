@@ -1759,6 +1759,36 @@ describe.sequential("Gemini start-up, accounts and idle sleep", { timeout: 30_00
     }
   });
 
+  it("a step the program itself wrote off is not waited for as long as a silent one (fault 41)", async () => {
+    process.env.SAHKARMI_ANTIGRAVITY_PATH = process.env.SAHKARMI_OPENCODE_PATH;
+    const [limit, lost, forced] = [
+      AgentService.STEP_LIMIT_MS,
+      AgentService.LOST_STEP_MS,
+      AcpAgentClient.FORCED_STOP_MS,
+    ];
+    // The ordinary limit is far away: only the program's own line can end this.
+    AgentService.STEP_LIMIT_MS = 60_000;
+    AgentService.LOST_STEP_MS = 400;
+    AcpAgentClient.FORCED_STOP_MS = 100;
+    try {
+      const store = new BotStore(join(root, "user-data"), join(root, "home"));
+      const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
+      service = new AgentService(store, mailbox, fakeBrowser(), null, 2_000, "antigravity");
+      const hung: unknown[] = [];
+      service.on("event", (event) => {
+        if (event.type === "notice" && event.stepHung) hung.push(event.stepHung);
+      });
+      await service.initialize();
+      await service.sendMessage({ botId: "meera-support", text: "step lost" });
+      await waitFor(() => hung.length > 0);
+      expect(hung[0]).toMatchObject({ minutes: 1, goesOn: true });
+    } finally {
+      AgentService.STEP_LIMIT_MS = limit;
+      AgentService.LOST_STEP_MS = lost;
+      AcpAgentClient.FORCED_STOP_MS = forced;
+    }
+  });
+
   it("tells Gemini, and only Gemini, not to open a large binary file itself", async () => {
     process.env.SAHKARMI_ANTIGRAVITY_PATH = process.env.SAHKARMI_OPENCODE_PATH;
     const store = new BotStore(join(root, "user-data"), join(root, "home"));
@@ -2238,6 +2268,13 @@ async function handle(message) {
       return write({ id, result: { stopReason: "end_turn" } });
     }
     // Hangs inside a step and hears no cancel, like a program that opens a very large file.
+    // The program loses an allowed step, writes so in its log, and hangs (the owner's 12 minutes).
+    if (text.includes("step lost")) {
+      update(sessionId, { sessionUpdate: "tool_call", toolCallId: "l" + id, title: "Running view_file", kind: "read", status: "in_progress", rawInput: { path: "bill.pdf" } });
+      await new Promise((resolve) => { const reqId = nextId++; waiting.set(reqId, resolve); write({ id: reqId, method: "session/request_permission", params: { sessionId, toolCall: { toolCallId: "l" + id, kind: "read", title: "Read bill.pdf", locations: [{ path: "bill.pdf" }] }, options: [{ optionId: "once", kind: "allow_once", name: "Yes" }, { optionId: "deny", kind: "reject_once", name: "No" }] } }); });
+      process.stderr.write("Permission prompt p1 was allowed but no execution step arrived; closing as failed (dropped step)\\n");
+      return;
+    }
     if (text.includes("step hangs")) return update(sessionId, { sessionUpdate: "tool_call", toolCallId: "h" + id, title: "Running view_file", kind: "read", status: "in_progress", rawInput: { path: "reel.mp4" } });
     if (text.includes("never answer")) { cancellable.set(sessionId, () => write({ id, result: { stopReason: "cancelled" } })); return; }
     if (text.includes("stay silent") && !fs.readFileSync(process.env.SAHKARMI_FAKE_ACP_LOG, "utf8").includes("stay-silent-done")) { log({ method: "stay-silent-done" }); cancellable.set(sessionId, () => write({ id, result: { stopReason: "cancelled" } })); return; }

@@ -16,11 +16,13 @@ import { EmptyAction } from "./EmptyState";
 import { HomeView } from "./HomeView";
 import { InitialSetup } from "./InitialSetup";
 import { IntelligenceOverview } from "./IntelligenceOverview";
+import LearnCard from "./LearnCard";
 import { McpServerRow } from "./McpServerRow";
 import MoneyView from "./MoneyView";
 import { moneyWord } from "./money-words";
 import { ProviderConnect } from "./ProviderConnect";
 import { ScheduleList } from "./ScheduleControls";
+import { SharedFilesView } from "./SharedFilesView";
 import { SkillPacks } from "./SkillPacks";
 import { TeamRunStrip } from "./TeamRunStrip";
 import { Toast } from "./Toast";
@@ -413,4 +415,33 @@ it("Home: a milestone is put away for good, and one of the last coworkers opens"
   fireEvent.click(document.querySelector(".home-recent-row") as HTMLElement);
   expect(open).toHaveBeenCalledWith("asha");
   window.localStorage.clear();
+});
+
+it("a press that the app refuses says so: teaching a job, and the waiting list", async () => {
+  const no = vi.fn(async () => Promise.reject(new Error("made-up fault")));
+  const on = { on: true, paused: false, count: 1 };
+  const learn = { state: fn(on), windows: fn([]), note: no, pause: no, stop: no };
+  const { container } = show({ learn }, () => (
+    <LearnCard botId="asha" onLearned={vi.fn()} onClose={vi.fn()} />
+  ));
+  const box = await screen.findByRole("textbox");
+  fireEvent.input(box, { target: { value: "Check the sum" } });
+  fireEvent.submit(box.closest("form") as HTMLElement);
+  expect(await screen.findByRole("alert")).toHaveTextContent("made-up fault");
+  await waitFor(() => expect(box).toHaveValue("Check the sum"));
+  fireEvent.click(container.querySelector(".button-primary") as HTMLElement);
+  await waitFor(() => expect(no).toHaveBeenCalledTimes(2));
+  expect(await screen.findByRole("alert")).toHaveTextContent("made-up fault");
+});
+
+it("the folder address in the chat's file list says Copied", async () => {
+  const list = fn({ root: "C:\\Sahkarmi\\Shared", directory: "", entries: [] });
+  show({ files: { list } }, () => <SharedFilesView compact />);
+  const copy = await screen.findByRole("button", { name: t("routineWebhookCopy") });
+  // Nothing to copy until the folder has been read.
+  expect(copy).toBeDisabled();
+  await waitFor(() => expect(copy).toBeEnabled());
+  await press(t("routineWebhookCopy"));
+  await waitFor(() => expect(writeText).toHaveBeenCalledWith("C:\\Sahkarmi\\Shared"));
+  expect(await screen.findByRole("button", { name: t("routineWebhookCopied") })).toBeVisible();
 });

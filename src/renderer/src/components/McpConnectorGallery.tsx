@@ -3,6 +3,7 @@ import type { McpConnectorCheck, McpConnectorMissing, McpServerSummary } from ".
 import { type ConnectorPreset, connectorsFor, fieldHint } from "../../../shared/mcp-presets";
 import { CONNECTOR_MARKS } from "../connector-marks";
 import { t } from "../i18n";
+import { pressFailed } from "../press-failed";
 
 /** The pinned version in plain form (no package names on cards). */
 export function pinnedVersion(preset: ConnectorPreset): string {
@@ -172,7 +173,7 @@ export function McpConnectorGallery(props: Props) {
                       <button
                         type="button"
                         class="link-button"
-                        onClick={() => void window.sahkarmi.openUrl(entry.link)}
+                        onClick={() => void window.sahkarmi.openUrl(entry.link).catch(pressFailed)}
                       >
                         {t("mcpcGetIt")}
                       </button>
@@ -249,7 +250,11 @@ export function McpConnectorGallery(props: Props) {
                             <button
                               type="button"
                               class="link-button"
-                              onClick={() => void window.sahkarmi.openUrl(field.setupUrl as string)}
+                              onClick={() =>
+                                void window.sahkarmi
+                                  .openUrl(field.setupUrl as string)
+                                  .catch(pressFailed)
+                              }
                             >
                               {t("mcpcSetup")}
                             </button>

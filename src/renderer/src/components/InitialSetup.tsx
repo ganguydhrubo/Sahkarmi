@@ -369,7 +369,7 @@ export function InitialSetup(props: InitialSetupProps) {
                                     class="button-primary"
                                     onClick={(event) => {
                                       event.preventDefault();
-                                      void window.sahkarmi.openUrl(url());
+                                      void window.sahkarmi.openUrl(url()).catch(pressFailed);
                                     }}
                                   >
                                     {firstRunCopy().openPage}

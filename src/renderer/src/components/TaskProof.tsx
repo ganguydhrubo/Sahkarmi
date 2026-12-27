@@ -1,5 +1,6 @@
 import { createSignal, For, Show } from "solid-js";
 import { type Ending, lineState, type Proof } from "../../../shared/proof";
+import { pressFailed } from "../press-failed";
 import { proofWord } from "./proof-words";
 import "./task-proof.css";
 
@@ -68,7 +69,9 @@ export default function TaskProof(props: { turnId: string; ending: Ending; label
               type="button"
               class="link-button"
               title={path}
-              onClick={() => void window.sahkarmi?.proof?.open?.({ key: props.turnId, path })}
+              onClick={() =>
+                void window.sahkarmi?.proof?.open?.({ key: props.turnId, path }).catch(pressFailed)
+              }
             >
               <bdi>{baseName(path)}</bdi>
             </button>

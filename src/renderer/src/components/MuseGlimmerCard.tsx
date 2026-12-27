@@ -1,6 +1,7 @@
 import { createResource, Show } from "solid-js";
 import { GLIMMER_DOWNLOAD_GB, GLIMMER_PAGE, glimmerFit } from "../../../shared/muse-glimmer";
 import { language } from "../preferences";
+import { pressFailed } from "../press-failed";
 import "./muse-glimmer.css";
 import { GLIMMER_TEXT, type GlimmerText } from "./muse-glimmer-text";
 
@@ -56,7 +57,10 @@ export function MuseGlimmerCard() {
         when={fit() === "can"}
         fallback={<span class="own-ai-glimmer-needs">{say().stronger}</span>}
       >
-        <button type="button" onClick={() => void window.sahkarmi.openUrl(GLIMMER_PAGE)}>
+        <button
+          type="button"
+          onClick={() => void window.sahkarmi.openUrl(GLIMMER_PAGE).catch(pressFailed)}
+        >
           {say().get}
         </button>
       </Show>

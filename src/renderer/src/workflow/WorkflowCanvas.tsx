@@ -401,7 +401,9 @@ function Arrow(props: EdgeProps<{ label?: WorkflowBranch }, "wf">) {
       canvas.props.steps,
       canvas.props.running,
     );
-  const removeArrow = () => {
+  const removeArrow = (event: MouseEvent) => {
+    // The arrow is gone after this: the click must not go on to select it (74, as 57 for boxes).
+    event.stopPropagation();
     const graph = canvas.props.graph;
     canvas.props.onChange({ ...graph, edges: graph.edges.filter((edge) => edge.id !== props.id) });
   };

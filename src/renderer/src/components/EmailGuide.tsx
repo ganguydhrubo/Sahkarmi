@@ -1,6 +1,7 @@
 import { For, Show } from "solid-js";
 import { type EmailPreset, emailPreset } from "../../../shared/email-presets";
 import { type MessageKey, t } from "../i18n";
+import { pressFailed } from "../press-failed";
 
 /** One line in a drawn browser screen. The provider's own pages are in English, so these are too. */
 type Line =
@@ -158,7 +159,7 @@ export function EmailGuide(props: { provider: string; open?: boolean }) {
           <button
             type="button"
             class="button-primary em-guide-open"
-            onClick={() => void window.sahkarmi?.openUrl?.(url())}
+            onClick={() => void window.sahkarmi?.openUrl?.(url()).catch(pressFailed)}
           >
             {t("emGuideOpen", { name: preset()?.label ?? "" })}
           </button>

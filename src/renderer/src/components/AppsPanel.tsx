@@ -12,6 +12,7 @@ import type { ComposioAppMeta, ComposioStatus } from "../../../shared/ipc";
 import { errorText } from "../failure-note";
 import { t, tCount } from "../i18n";
 import { speechLocale } from "../preferences";
+import { pressFailed } from "../press-failed";
 import { noteUsageEvent } from "../usage-count";
 import { AssignButton } from "./AssignAccess";
 
@@ -233,7 +234,7 @@ export function AppsPanel(props: { query: string; pollEveryMs?: number }) {
                 <button
                   type="button"
                   class="marketplace-link"
-                  onClick={() => void window.sahkarmi.openUrl(COMPOSIO_URL)}
+                  onClick={() => void window.sahkarmi.openUrl(COMPOSIO_URL).catch(pressFailed)}
                 >
                   {t("appsGuideOpenKeys")}
                 </button>
@@ -277,7 +278,7 @@ export function AppsPanel(props: { query: string; pollEveryMs?: number }) {
             <button
               type="button"
               class="marketplace-action marketplace-action-quiet"
-              onClick={() => void window.sahkarmi.openUrl(COMPOSIO_URL)}
+              onClick={() => void window.sahkarmi.openUrl(COMPOSIO_URL).catch(pressFailed)}
             >
               {t("appsOpenComposio")}
             </button>

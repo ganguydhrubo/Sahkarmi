@@ -8,6 +8,7 @@ import type {
 } from "../../../shared/ipc";
 import { type MessageKey, t } from "../i18n";
 import { speechLocale } from "../preferences";
+import { pressFailed } from "../press-failed";
 import { AssignButton } from "./AssignAccess";
 
 const DIAGNOSIS: Record<McpDiagnosisCode, MessageKey> = {
@@ -123,7 +124,9 @@ export function McpServerRow(props: Props) {
                 <button
                   type="button"
                   class="link-button"
-                  onClick={() => void window.sahkarmi.openUrl(problem.link as string)}
+                  onClick={() =>
+                    void window.sahkarmi.openUrl(problem.link as string).catch(pressFailed)
+                  }
                 >
                   {t("mcpxGetIt")}
                 </button>

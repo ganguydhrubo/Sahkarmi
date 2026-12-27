@@ -1,7 +1,7 @@
 import { createSignal, For, Show } from "solid-js";
 import type { ToolCallSummary } from "../../../shared/ipc";
-import { vocab } from "../activity-vocab";
 import { helpersOf } from "../helper-runs";
+import { t } from "../i18n";
 import { language } from "../preferences";
 import { helperWord } from "./helper-words";
 import { formatToolDisplay } from "./ToolCallCard";
@@ -52,9 +52,7 @@ export default function HelperLines(props: { tools: ToolCallSummary[]; botId?: s
                       <i class="tool-card-spinner" aria-hidden="true" />
                     </Show>
                     <Show when={ended()}>
-                      {helper.state === "done"
-                        ? vocab().LABELS.toolDone
-                        : vocab().LABELS.toolFailed}
+                      {helper.state === "done" ? t("toolDone") : t("toolFailed")}
                     </Show>
                   </span>
                 </button>

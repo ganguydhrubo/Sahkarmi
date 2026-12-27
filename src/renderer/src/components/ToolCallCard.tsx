@@ -3,7 +3,6 @@ import type { ToolCallKind, ToolCallSummary } from "../../../shared/ipc";
 
 export type { ToolCallSummary };
 
-import { vocab } from "../activity-vocab";
 import { type MessageKey, t } from "../i18n";
 import { noteToolOpened, toolsOpenByDefault } from "../tool-trust";
 
@@ -209,10 +208,10 @@ export function ToolCallCard(props: { tool: ToolCallSummary; botId?: string }) {
   const startOpen = toolsOpenByDefault(props.botId);
   const statusText = () =>
     props.tool.status === "running"
-      ? vocab().LABELS.toolRunning
+      ? t("toolRunning")
       : props.tool.status === "failed"
-        ? vocab().LABELS.toolFailed
-        : vocab().LABELS.toolDone;
+        ? t("toolFailed")
+        : t("toolDone");
 
   const display = () => formatToolDisplay(props.tool);
 
@@ -400,13 +399,13 @@ export function ToolGroupCard(props: {
           >
             <Show when={isAnyRunning()}>
               <i class="tool-card-spinner" aria-hidden="true" />
-              {vocab().LABELS.toolRunning}
+              {t("toolRunning")}
             </Show>
-            <Show when={endedFailed() && !isAnyRunning()}>{vocab().LABELS.toolFailed}</Show>
+            <Show when={endedFailed() && !isAnyRunning()}>{t("toolFailed")}</Show>
             <Show when={isAnyFailed() && !endedFailed() && !isAnyRunning()}>
               {t("toolSomeFailed", { count: String(failedCount()) })}
             </Show>
-            <Show when={isAllDone()}>{vocab().LABELS.toolDone}</Show>
+            <Show when={isAllDone()}>{t("toolDone")}</Show>
           </span>
           <span
             class="tool-group-chevron"

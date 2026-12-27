@@ -20,7 +20,9 @@ export function ProOffer(props: { from: "settings" | "limit" | "feature" | "note
   const pro = () => siteNotesView().pro;
   async function join() {
     setJoined("busy");
-    const result = await siteNotesApi()?.waitlist(email().trim());
+    const result = await siteNotesApi()
+      ?.waitlist(email().trim())
+      .catch(() => null);
     setJoined(result?.ok ? "done" : "failed");
   }
   return (

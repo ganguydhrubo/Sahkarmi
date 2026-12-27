@@ -14,6 +14,7 @@ import {
   type WorkflowBlank,
 } from "../../../shared/workflow-rows";
 import { learnWord } from "../learn-words";
+import { pressFailed } from "../press-failed";
 
 /** The parts that change from run to run: read from the boxes' words, filled in here (F8). */
 export function BlanksSection(props: {
@@ -65,6 +66,7 @@ export function BlanksSection(props: {
                     void window.sahkarmi.learn
                       ?.pickFile()
                       .then((path) => path && set(name, { value: path }))
+                      .catch(pressFailed)
                   }
                 >
                   {learnWord("file")}…

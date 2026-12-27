@@ -17,6 +17,7 @@ import type {
 import type { OrchestratorRun } from "../../../shared/ipc";
 import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
+import { intelTag, intelText } from "../intel-sentences";
 import { basisWord, plainOperations } from "../intel-words";
 import { language, speechLocale } from "../preferences";
 import { appNote } from "./app-note-words";
@@ -324,13 +325,13 @@ export function IntelligenceSettings() {
           {(result) => (
             <div class="intel-advice">
               <p>
-                <strong>{t("intelKindOfWork", { category: result().category })}</strong>
+                <strong>{t("intelKindOfWork", { category: intelTag(result().category) })}</strong>
                 {" · "}
                 {t("intelPick", { name: nameOf(result().chosenBotId) })}
                 {" · "}
-                {t("intelConfidence", { level: result().confidence })}
+                {t("intelConfidence", { level: intelTag(result().confidence) })}
               </p>
-              <p class="settings-meta">{result().explanation}</p>
+              <p class="settings-meta">{intelText(result().explanation)}</p>
               <Show when={result().failure}>
                 {(failure) => (
                   <p class="settings-meta">
@@ -367,7 +368,7 @@ export function IntelligenceSettings() {
                   <For each={result().candidates}>
                     {(row) => (
                       <tr classList={{ "intel-chosen": row.botId === result().chosenBotId }}>
-                        <th scope="row" title={row.reasons.join("; ")}>
+                        <th scope="row" title={intelText(row.reasons.join("; "))}>
                           {row.botName}
                         </th>
                         <td>
@@ -426,7 +427,7 @@ export function IntelligenceSettings() {
                 {(row) => (
                   <tr>
                     <th scope="row">{row.botName}</th>
-                    <td>{row.category}</td>
+                    <td>{intelTag(row.category)}</td>
                     <td>{row.samples}</td>
                     <td>{row.verified}</td>
                     <td>{row.failed}</td>
@@ -456,7 +457,13 @@ export function IntelligenceSettings() {
                   {(row) => (
                     <li classList={{ "intel-warn": row.overloaded }}>
                       {row.overloaded
-                        ? t("intelOverloaded", { name: row.botName, reason: row.reason ?? "" })
+                        ? t("intelOverloaded", {
+                            name: row.botName,
+                            reason:
+                              language() === "en"
+                                ? (row.reason ?? "")
+                                : `${row.queued} · ${duration(row.expectedWaitMs)}`,
+                          })
                         : t("intelQueueRow", {
                             name: row.botName,
                             queued: String(row.queued),
@@ -497,7 +504,9 @@ export function IntelligenceSettings() {
               <Show when={current().bottlenecks.length > 0}>
                 <h3>{t("intelBottlenecks")}</h3>
                 <ul class="intel-list">
-                  <For each={current().bottlenecks}>{(item) => <li>{item.detail}</li>}</For>
+                  <For each={current().bottlenecks}>
+                    {(item) => <li>{intelText(item.detail)}</li>}
+                  </For>
                 </ul>
               </Show>
               <p class="settings-meta">
@@ -558,7 +567,7 @@ export function IntelligenceSettings() {
                 })}
               </p>
               <Show when={plan().bottleneck}>
-                {(item) => <p class="settings-meta">{item().detail}</p>}
+                {(item) => <p class="settings-meta">{intelText(item().detail)}</p>}
               </Show>
               <table class="performance-table intel-table">
                 <tbody>
@@ -591,18 +600,16 @@ export function IntelligenceSettings() {
               >
                 <ul class="intel-list">
                   <For each={plan().issues}>
-                    {(issue) => (
-                      <li class="intel-warn">
-                        <span class="intel-tag">{issue.kind}</span> {issue.detail}
-                      </li>
-                    )}
+                    {(issue) => <li class="intel-warn">{intelText(issue.detail)}</li>}
                   </For>
                 </ul>
               </Show>
               <Show when={plan().suggestions.length > 0}>
                 <h3>{t("intelSuggestions")}</h3>
                 <ul class="intel-list">
-                  <For each={plan().suggestions}>{(item) => <li>{item.explanation}</li>}</For>
+                  <For each={plan().suggestions}>
+                    {(item) => <li>{intelText(item.explanation)}</li>}
+                  </For>
                 </ul>
               </Show>
             </div>
@@ -625,7 +632,7 @@ export function IntelligenceSettings() {
                     {gradeTag(row.verification, row.status === "running")}
                     <strong>{row.botName}</strong>
                     <span class="settings-meta">
-                      {row.category} · {row.origin} ·{" "}
+                      {intelTag(row.category)} · {intelTag(row.origin)} ·{" "}
                       {new Date(row.startedAt).toLocaleString(speechLocale())}
                     </span>
                   </div>
@@ -642,7 +649,9 @@ export function IntelligenceSettings() {
                     <details>
                       <summary class="settings-meta">{basisWord(row)}</summary>
                       <ul class="intel-reasons">
-                        <For each={row.verificationReasons}>{(reason) => <li>{reason}</li>}</For>
+                        <For each={row.verificationReasons}>
+                          {(reason) => <li>{intelText(reason)}</li>}
+                        </For>
                       </ul>
                     </details>
                   </Show>
@@ -715,9 +724,9 @@ export function IntelligenceSettings() {
                   <span
                     class={`intel-tag ${item.applied ? "intel-mode-adaptive" : "intel-mode-observe"}`}
                   >
-                    {item.kind} · {item.applied ? t("intelApplied") : t("intelAdvice")}
+                    {intelTag(item.kind)} · {item.applied ? t("intelApplied") : t("intelAdvice")}
                   </span>{" "}
-                  {item.explanation}
+                  {intelText(item.explanation)}
                   <Show when={item.outcomeLabel !== null}>
                     {" "}
                     <span class="settings-meta">→ {percent(item.outcomeLabel)}%</span>

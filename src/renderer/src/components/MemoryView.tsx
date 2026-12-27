@@ -21,6 +21,7 @@ import { t } from "../i18n";
 import { createLoad, Loaded } from "../load";
 import { kindLabel, memoryWord } from "../memory-words";
 import { speechLocale } from "../preferences";
+import { pressFailed } from "../press-failed";
 import { EmptyState } from "./EmptyState";
 import { MemoryExtras, MemoryFields, today } from "./MemoryFields";
 import { Dialog } from "./ui/Dialog";
@@ -271,7 +272,9 @@ export function MemoryView(props: {
             <button
               type="button"
               class="memory-more"
-              onClick={() => void window.sahkarmi.memory.export?.(props.workspaceId)}
+              onClick={() =>
+                void window.sahkarmi.memory.export?.(props.workspaceId).catch(pressFailed)
+              }
             >
               {memoryWord("export")}
             </button>

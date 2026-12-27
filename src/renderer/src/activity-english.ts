@@ -126,9 +126,6 @@ export const LABELS = {
   statusWorking: "Working",
   statusWaiting: "Needs you",
   statusError: "Needs attention",
-  toolRunning: "Running",
-  toolDone: "Done",
-  toolFailed: "Failed",
   queueQueued: "waiting",
   queueRunning: "running",
   queueDone: "done",
@@ -138,22 +135,6 @@ export const LABELS = {
   elapsed: "{time}",
   retryAttempt: "Attempt {attempt}/{max}",
 } as const;
-
-export const ERROR_TITLES: Record<string, string> = {
-  error: "Something went wrong",
-  notice: "Note from Sahkarmi",
-  load: "Couldn't load the conversation",
-  create: "Couldn't create the coworker",
-  settings: "Couldn't save settings",
-  delete: "Couldn't delete",
-  send: "Couldn't send the message",
-  answer: "Couldn't send the answer",
-  cancel: "Couldn't cancel",
-  pause: "Couldn't pause the queue",
-  resume: "Couldn't resume the queue",
-  schedule: "Couldn't set the schedule",
-  stop: "Couldn't stop the work",
-};
 
 export function format(template: string, values: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (_match, key: string) => String(values[key] ?? ""));
