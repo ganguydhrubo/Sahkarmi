@@ -4,17 +4,22 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { SKILL_PACKS } from "../../../shared/skill-packs";
 import type { BotProfile } from "../data";
 import { t } from "../i18n";
+import { noteJobDone, pendingMilestone } from "../milestones";
 import { OfficePeek } from "../office/OfficePeek";
 import { dismissToast, showToast } from "../toast";
 import { StartExtras } from "../workflow/WorkflowExtras";
+import { AccountHealth } from "./AiBackupHealth";
 import { ApprovalCard } from "./ApprovalCard";
 import { AttachmentCards } from "./conversation/attachments";
 import DeleteWorkspaceDialog from "./DeleteWorkspaceDialog";
 import { EmptyAction } from "./EmptyState";
+import { HomeView } from "./HomeView";
+import { InitialSetup } from "./InitialSetup";
 import { IntelligenceOverview } from "./IntelligenceOverview";
 import { McpServerRow } from "./McpServerRow";
 import MoneyView from "./MoneyView";
 import { moneyWord } from "./money-words";
+import { ProviderConnect } from "./ProviderConnect";
 import { ScheduleList } from "./ScheduleControls";
 import { SkillPacks } from "./SkillPacks";
 import { TeamRunStrip } from "./TeamRunStrip";
@@ -284,4 +289,128 @@ it("Money: an unclear file's kind and side are chosen or it is left out; a file 
   expect(take.mock.calls[0]?.[0]).toMatchObject({
     choices: [{ kind: "order", side: "purchase" }],
   });
+});
+
+const team = (extra: object) =>
+  ({
+    ...{ phase: "ready", cliVersion: null, auth: null, message: null, fullAccess: true },
+    capabilities: { chat: "ready", browser: "ready", computerUse: "ready" },
+    ...extra,
+  }) as never;
+
+it("AI health: a broken AI is looked at, a signed-out one signs in, a full one gets a backup", async () => {
+  const providerSetup = { connect: fn(), check: fn() };
+  const backup = vi.fn();
+  const worker = (id: string, model: string) => ({ ...asha, id, model }) as BotProfile;
+  const later = new Date(Date.now() + 3_600_000).toISOString();
+  show(
+    {
+      providerSetup,
+      ...{ usage: { overview: fn(null) } },
+      orchestrator: { getEngineSettings: fn({ backupOrder: [] }) },
+    },
+    () => (
+      <AccountHealth
+        agentStatus={team({
+          providers: [
+            { id: "codex", state: "sign-in-required", version: "1", message: null },
+            {
+              id: "opencode",
+              state: "available",
+              version: "1",
+              message: null,
+              limitedUntil: later,
+            },
+          ],
+        })}
+        bots={[worker("a", "gpt-5.6-luna"), worker("b", "opencode:default")]}
+        onShowBackup={backup}
+      />
+    ),
+  );
+  // The usage and the backup order come in first; the rows are drawn anew with them.
+  await screen.findByRole("button", { name: new RegExp(t("healthFixBackup")) });
+  await new Promise((done) => setTimeout(done, 20));
+  await press(new RegExp(t("healthFixSignIn")));
+  await waitFor(() => expect(providerSetup.connect).toHaveBeenCalledWith("codex"));
+  await press(new RegExp(t("healthFixBackup")));
+  expect(backup).toHaveBeenCalledOnce();
+});
+
+it("the free AI is looked at again from its card", async () => {
+  const free = { provider: "opencode", phase: "idle", message: null, url: null };
+  const check = fn(free);
+  const status = team({
+    providers: [{ id: "opencode", state: "not-installed", version: null, message: null }],
+  });
+  show(
+    {
+      ...{
+        openUrl: fn(),
+        getAppInfo: fn({ platform: "win32" }),
+        agent: { probeProviders: fn(status) },
+      },
+      aiAccounts: { list: fn({ providers: {} }) },
+      providerSetup: { list: fn([free]), onEvent: () => () => undefined, check },
+    },
+    () => <ProviderConnect agentStatus={status} />,
+  );
+  await press(t("connectCheck"));
+  await waitFor(() => expect(check).toHaveBeenCalledWith("opencode"));
+});
+
+it("first start: all other AIs are one press away, and the language can be changed", async () => {
+  const status = team({
+    providers: [{ id: "opencode", state: "available", version: "1", message: null }],
+  });
+  window.localStorage.setItem("sahkarmi:language", "en");
+  const { container } = show(
+    {
+      ...{ agent: { probeProviders: fn(status) }, getAppInfo: fn({ platform: "win32" }) },
+      ...{ aiAccounts: { list: fn({ providers: {} }) }, getMacPermissions: fn(null) },
+      providerSetup: { list: fn([]), onEvent: () => () => undefined },
+    },
+    () => (
+      <InitialSetup
+        state={{ completed: false, preferredProvider: null }}
+        {...{ agentStatus: status, platform: "win32" as const, onSave: vi.fn() }}
+      />
+    ),
+  );
+  const dialogs = () => document.querySelectorAll('[role="dialog"]').length;
+  const before = dialogs();
+  fireEvent.click(container.ownerDocument.querySelector(".first-run-ai-more") as HTMLElement);
+  await waitFor(() => expect(dialogs()).toBeGreaterThan(before));
+  cleanup();
+  show({ agent: { probeProviders: fn(status) }, getMacPermissions: fn(null) }, () => (
+    <InitialSetup
+      state={{ completed: false, preferredProvider: null }}
+      {...{ agentStatus: status, platform: "win32" as const, onSave: vi.fn() }}
+    />
+  ));
+  await press(t("startLanguageChange"));
+  expect(screen.getAllByText("हिन्दी").length).toBeGreaterThan(0);
+  window.localStorage.clear();
+});
+
+it("Home: a milestone is put away for good, and one of the last coworkers opens", async () => {
+  const open = vi.fn();
+  noteJobDone();
+  const last = {
+    ...{ ...asha, threadId: "t", preview: "I counted the kites", updatedAt: "2026-12-20" },
+    model: "opencode:default",
+  };
+  show({}, () => (
+    <HomeView
+      {...{ bots: [last as never], ceoBotId: null, pendingApprovals: 0, onOpenCoworker: open }}
+      {...{ onSend: vi.fn(), onOpenTeamProject: vi.fn(), onOpenApprovals: vi.fn() }}
+    />
+  ));
+  await waitFor(() => expect(document.querySelector(".milestone-line")).not.toBeNull());
+  fireEvent.click(document.querySelector(".milestone-line button") as HTMLElement);
+  expect(document.querySelector(".milestone-line")).toBeNull();
+  expect(pendingMilestone()).toBeNull();
+  fireEvent.click(document.querySelector(".home-recent-row") as HTMLElement);
+  expect(open).toHaveBeenCalledWith("asha");
+  window.localStorage.clear();
 });

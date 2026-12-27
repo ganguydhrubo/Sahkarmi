@@ -2772,6 +2772,48 @@ describe("layout and the coworker list", () => {
   }, 15_000);
 });
 
+describe("a backup AI answered in a chat that is not open", () => {
+  it("says so in a small window: to the chat, to the AI settings, or closed", async () => {
+    mountApp();
+    await chiefOpen();
+    const tell = async () => {
+      agentEvent({
+        type: "error",
+        botId: "sales-outbound",
+        code: "fallback_model",
+        message: "Another AI answered.",
+      } as AgentEvent);
+      return waitFor(() => {
+        const note = document.querySelector<HTMLElement>(".backup-toast");
+        if (!note) throw new Error("no small window");
+        return within(note).getAllByRole("button");
+      });
+    };
+    const gone = () => expect(document.querySelector(".backup-toast")).toBeNull();
+    await fireEvent.click((await tell()).at(-1) as HTMLElement);
+    gone();
+    await screen.findByRole("heading", { name: "Chief" });
+    await fireEvent.click((await tell())[1] as HTMLElement);
+    gone();
+    await screen.findByRole("heading", { name: "Sales Outbound" });
+  });
+
+  it("opens the AI settings from the small window", async () => {
+    mountApp();
+    await chiefOpen();
+    agentEvent({
+      type: "error",
+      botId: "sales-outbound",
+      code: "fallback_model",
+      message: "Another AI answered.",
+    } as AgentEvent);
+    await waitFor(() => expect(document.querySelector(".backup-toast")).not.toBeNull());
+    await fireEvent.click(document.querySelector(".backup-toast button") as HTMLElement);
+    expect(document.querySelector(".backup-toast")).toBeNull();
+    await waitFor(() => expect(document.querySelector(".settings-content")).not.toBeNull());
+  });
+});
+
 describe("embedded browser", () => {
   it("marks the tab and panel a coworker is driving, without rebuilding the tab", async () => {
     mountApp();
