@@ -56,6 +56,16 @@ All notable changes to Sahkarmi are documented here. The project follows
 - "Your sign-in has ended", "being sent again" and "carries on in a fresh chat" are said in your
   language.
 - The contact address in About and Help is dhrubo@sahkarmi.site.
+- The folder menu in the side bar moves and deletes the right folder.
+- Testing an API that is already in use no longer switches it off, and its choice of coworkers stays.
+- A cancelled goal no longer says work is in progress.
+- The browser strip shows and answers only this coworker's own question.
+- A customer brought back in Money shows its cards again.
+- A workflow that waits for your answer can be stopped and deleted, and never sends after that.
+- Mail can go back to the CEO or the first coworker by itself.
+- "Copied" is said only when the text was really copied.
+- Export works on a PC whose Documents folder is missing or was moved.
+- Cancelling one voice download no longer stops another one.
 
 ## [0.42.1] - 2026-12-20
 

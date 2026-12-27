@@ -94,6 +94,62 @@ describe("Phone & Host settings", () => {
     expect(screen.getByText(/Expires in 1:[23]\d/)).toBeInTheDocument();
   });
 
+  it("every button does its own thing: check, pair, cancel, remove, startup and own address", async () => {
+    const paired = status({
+      tailscale: { installed: true, connected: true, dnsName: "pc.example.ts.net", serving: true },
+      address: "https://pc.example.ts.net",
+      addressFromTailscale: true,
+      devices: [
+        { id: "d1", name: "Riya's phone", pairedAt: "2026-12-01T09:00:00Z", lastSeenAt: null },
+      ],
+    } as Partial<HostStatus>);
+    const api = mockHost(paired);
+    const pairing = {
+      ...paired,
+      pairing: {
+        code: "ABCD2345",
+        qrSvg: "<svg></svg>",
+        expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      },
+    } as HostStatus;
+    vi.mocked(api.startPairing).mockResolvedValue(pairing);
+    render(() => <HostSettings />);
+    fireEvent.click(await screen.findByRole("button", { name: "Pair another phone" }));
+    await waitFor(() => expect(api.startPairing).toHaveBeenCalledOnce());
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(api.cancelPairing).toHaveBeenCalledOnce());
+
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValue(true);
+    const remove = await screen.findByRole("button", { name: "Remove" });
+    fireEvent.click(remove);
+    expect(api.removeDevice).not.toHaveBeenCalled();
+    fireEvent.click(remove);
+    await waitFor(() => expect(api.removeDevice).toHaveBeenCalledWith("d1"));
+    confirm.mockRestore();
+
+    const startup = screen.getByRole("checkbox") as HTMLInputElement;
+    await waitFor(() => expect(startup).toBeEnabled());
+    // Windows says no: the box shows the real setting again.
+    vi.mocked(api.setStartWithWindows).mockRejectedValueOnce(new Error("refused"));
+    fireEvent.click(startup);
+    await waitFor(() => expect(api.setStartWithWindows).toHaveBeenCalledWith(true));
+    await waitFor(() => expect(startup).not.toBeChecked());
+
+    const address = screen.getByRole("textbox");
+    fireEvent.input(address, { target: { value: "https://my.example" } });
+    fireEvent.submit(address.closest("form") as HTMLFormElement);
+    await waitFor(() => expect(api.setAddress).toHaveBeenCalledWith("https://my.example"));
+  });
+
+  it("opens the Tailscale page and looks again for it", async () => {
+    const api = mockHost(status());
+    render(() => <HostSettings />);
+    fireEvent.click(await screen.findByRole("button", { name: /^Get Tailscale/ }));
+    expect(window.sahkarmi.openExternal).toHaveBeenCalledWith("tailscale-download");
+    fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+    await waitFor(() => expect(api.status).toHaveBeenCalledWith({ refresh: true }));
+  });
+
   it("formats codes and time left", () => {
     expect(groupCode("ABCD2345")).toBe("ABCD 2345");
     expect(countdown(119_100)).toBe("2:00");
