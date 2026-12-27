@@ -546,6 +546,30 @@ describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () 
     }
   });
 
+  it("keeps a turn that closing the app cut off as interrupted, not as failed (54)", async () => {
+    const client = createOpenCodeClient(
+      { executable: process.env.SAHKARMI_OPENCODE_PATH ?? "", version: "1.19.3", bundled: true },
+      join(root, "transcripts"),
+    );
+    client.start();
+    const opened = await client.request<{ thread: { id: string } }>("thread/start", { cwd: root });
+    const threadId = opened.thread.id;
+    await client.request("turn/start", {
+      threadId,
+      input: [{ type: "text", text: "stay silent" }],
+    });
+    const turns = async () =>
+      (
+        await client.request<{ thread: { turns?: Array<{ status: string }> } }>("thread/read", {
+          threadId,
+          includeTurns: true,
+        })
+      ).thread.turns ?? [];
+    await client.stop();
+    await waitFor(async () => (await turns()).length > 0);
+    expect((await turns()).map((turn) => turn.status)).toEqual(["interrupted"]);
+  });
+
   it("does not call a quiet AI dead while the PC is short of memory (A13 point 8)", async () => {
     process.env.SAHKARMI_ACP_SILENT_TURN_MS = "300";
     let freeMb = 300;

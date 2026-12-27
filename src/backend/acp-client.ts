@@ -296,6 +296,8 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   #buffer = "";
   #nextId = 1;
   #running = false;
+  /** Sahkarmi ended the program itself; it did not break. */
+  #ended = false;
   /** The unfinished last line of the program's log, and the last cause it named. */
   #runLogRest = "";
   /**
@@ -374,6 +376,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     engineStarted(child.pid);
     this.#startGraceUntil = 0;
     this.#running = true;
+    this.#ended = false;
     // Keeps the cached PATH current for the next start (registry read, off the start path).
     if (process.platform === "win32") refreshFreshPathSoon();
     child.stdout.setEncoding("utf8");
@@ -392,6 +395,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
 
   async stop(): Promise<void> {
     this.#running = false;
+    this.#ended = true;
     const child = this.#child;
     this.#child = null;
     for (const pending of [...this.#pending.values(), ...this.#serverRequests.values()]) {
@@ -1536,7 +1540,9 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         method: "turn/completed",
         params: { threadId, turn: { id: turn.id, status } },
       });
-    void this.#appendTranscript(session, turn, status).then(announce, (cause) => {
+    // Closed with the app: cut off, not failed. The next start reads this and goes on (fault 54).
+    const kept = this.#ended && status === "failed" ? "interrupted" : status;
+    void this.#appendTranscript(session, turn, kept).then(announce, (cause) => {
       this.emit("diagnostic", `${this.#config.label}: transcript not saved (${String(cause)})`);
       announce();
     });

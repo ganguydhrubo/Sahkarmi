@@ -1438,6 +1438,14 @@ export function Conversation(props: ConversationProps) {
     const end = next.findIndex((item) => item.author === "you");
     return (end < 0 ? next : next.slice(0, end)).findLast((item) => item.fix)?.fix;
   };
+  /** Said elsewhere: by the note below, or the app itself carried this message on (fault 79). */
+  const brokeOffSaid = (message: BotMessage) => {
+    if (!BROKEN_OFF.has(message.status ?? "")) return false;
+    if (failureBelow(message.id)) return true;
+    const at = props.messages.findIndex((item) => item.id === message.id);
+    const next = props.messages.slice(at + 1).find((item) => item.author === "you");
+    return Boolean(next?.body.startsWith("[Continue] "));
+  };
   /** The owner wrote again after this fault: its buttons are of no use any more (A20). */
   const faultOver = (messageId: string) => {
     const at = props.messages.findIndex((item) => item.id === messageId);
@@ -3750,15 +3758,12 @@ export function Conversation(props: ConversationProps) {
                               }
                               onResend={
                                 // One button for one fault: the note below has it (A18).
-                                BROKEN_OFF.has(message.status ?? "") && failureBelow(message.id)
+                                brokeOffSaid(message)
                                   ? undefined
                                   : (body) => void submitMessage(body, message)
                               }
                               // Looked up only for a fault: a long chat must stay quick.
-                              faultBelow={
-                                BROKEN_OFF.has(message.status ?? "") &&
-                                Boolean(failureBelow(message.id))
-                              }
+                              faultBelow={brokeOffSaid(message)}
                               faultOver={Boolean(message.fix) && faultOver(message.id)}
                               stopSaid={stopSaid(message)}
                               onUndoLearned={props.onUndoLearned}

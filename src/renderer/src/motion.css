@@ -1136,6 +1136,14 @@
   max-width: min(560px, 88%);
 }
 
+/* Each paragraph reads in its own direction: an English answer keeps its full stop at the end in
+   Arabic, and an Arabic one starts on the right in English (fault 80). */
+.message-copy,
+.message-copy :is(p, h3, h4, h5, h6, th, td),
+.message-copy .md-item-text {
+  unicode-bidi: plaintext;
+}
+
 /* A screen snapshot's line wraps instead of being cut. */
 .user-bubble .screen-snapshot > summary span {
   flex-wrap: wrap;

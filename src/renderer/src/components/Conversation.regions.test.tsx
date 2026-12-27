@@ -944,6 +944,23 @@ describe("Message list", () => {
     expect(screen.getAllByText(t("failWhyNetwork"))).toHaveLength(2);
   });
 
+  it("offers no Send again on a message that Sahkarmi carried on by itself (79)", () => {
+    const sendAgain = () => screen.queryAllByRole("button", { name: t("sendAgain") }).length;
+    const broken = note("m1", "you", "Write the summary", { status: "Failed" });
+    const carryOn = note("m2", "you", "[Continue] The AI service broke off.", {});
+    const view = mount({ onFixFailure: vi.fn(), messages: [broken, carryOn] });
+    expect(sendAgain()).toBe(0);
+    expect(screen.queryByText(t("taskFailed"))).toBeNull();
+    // The carrying on broke too and the owner wrote on: one fault, one button.
+    view.setState("messages", [
+      broken,
+      { ...carryOn, status: "Failed" },
+      note("m3", "you", "And now?"),
+      note("m4", "bot", "Done."),
+    ]);
+    expect(sendAgain()).toBe(1);
+  });
+
   it("has one Send again when the AI's program broke off the work (A20)", () => {
     mount({
       onFixFailure: vi.fn(),

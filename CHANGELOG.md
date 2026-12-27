@@ -48,6 +48,9 @@ All notable changes to Sahkarmi are documented here. The project follows
 - A Windows shutdown no longer counts as a crash.
 - A task cut off by closing the app goes on at the next start, with every AI.
 - After a restart a failed task still says why it failed.
+- A message that Sahkarmi carried on by itself no longer offers "Send again".
+- Texts in another language read in their own direction, also in Arabic, Hebrew and Urdu.
+- Help names every button as it reads in your language.
 - Closing Sahkarmi ends the AI programs too, also after a crash; before, some kept running and
   held memory. Leftovers of an earlier run are closed at the next start.
 - Opened again right after a crash, Sahkarmi waits a moment for its records instead of running
