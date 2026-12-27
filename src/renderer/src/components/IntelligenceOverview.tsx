@@ -33,14 +33,26 @@ export function IntelligenceOverview(props: {
       ?.get()
       .then(setState)
       .catch(() => undefined);
-    void window.sahkarmi?.orchestrator
-      ?.getRuns()
-      .then((list) => setRuns(list ?? []))
-      .catch(() => undefined);
+    let runsTimer: ReturnType<typeof setTimeout> | undefined;
+    const loadRuns = () =>
+      void window.sahkarmi?.orchestrator
+        ?.getRuns()
+        .then((list) => setRuns(list ?? []))
+        .catch(() => undefined);
+    loadRuns();
     const stop = window.sahkarmi?.agent?.onEvent?.((event: AgentEvent) => {
       if (event.type === "board-changed") setState(event.state);
+      else if (
+        event.type === "orchestrator-run-updated" ||
+        event.type === "orchestrator-task-updated"
+      ) {
+        // A goal moved on or was cancelled: read again once it settles, as the board does (62).
+        clearTimeout(runsTimer);
+        runsTimer = setTimeout(loadRuns, 200);
+      }
     });
     onCleanup(() => {
+      clearTimeout(runsTimer);
       if (typeof stop === "function") stop();
     });
   });

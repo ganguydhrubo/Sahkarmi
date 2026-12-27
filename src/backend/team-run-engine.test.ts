@@ -659,6 +659,8 @@ describe("team runs on the durable engine", () => {
     );
     const cancelled = await orchestrator.cancelRun(run.id);
     expect(cancelled?.status).toBe("failed");
+    // Not "in progress" for ever (62).
+    expect(cancelled?.tasks[0]?.status).toBe("pending");
     expect(agent.withdrawn).toEqual(["d-1"]);
     expect(agent.listQueue("dev-code").deliveries[0]?.status).toBe("interrupted");
   });

@@ -711,6 +711,10 @@ export class AdaptiveOrchestrator {
     latest.error = "Run cancelled by user.";
     latest.completedAt = new Date().toISOString();
     latest.waitingOn = null;
+    // What was under way did not get done; it must not go on saying "in progress" (62).
+    for (const task of latest.tasks) {
+      if (task.status === "running" || task.status === "repairing") task.status = "pending";
+    }
     const saved = await this.#store.saveRun(latest);
     this.#emit({ type: "orchestrator-run-updated", run: saved });
     return saved;

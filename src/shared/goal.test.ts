@@ -27,6 +27,11 @@ describe("a goal", () => {
     });
   });
 
+  it("says nobody is working once the goal is over (62)", () => {
+    const run = { status: "failed", tasks: [task("a", { status: "running" })] } as OrchestratorRun;
+    expect(goalProgress(run)).toMatchObject({ working: 0, left: 1 });
+  });
+
   it("reads the lines a coworker was asked for, however they are dressed", () => {
     const reply = "Done.\n\n**MEANS:** Less is owed.\n- NEXT: Call the first one.";
     expect(closingIn(reply)).toEqual({ means: "Less is owed.", next: "Call the first one." });

@@ -47,7 +47,9 @@ export function goalTaskState(run: OrchestratorRun, task: OrchestratorTask): Goa
     return task.verification === "verified" ? "checked" : "unchecked";
   }
   if (task.status === "failed") return "stuck";
-  if (task.status === "running" || task.status === "repairing") return "working";
+  // Once the goal is over nobody works on it any more, whatever the task last said (62).
+  const over = run.status === "completed" || run.status === "failed";
+  if (!over && (task.status === "running" || task.status === "repairing")) return "working";
   const broken = new Set(
     run.tasks.filter((other) => other.status === "failed").map((other) => other.id),
   );
