@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { existsSync, renameSync, writeFileSync } from "node:fs";
 import { readFile, rename, stat, writeFile } from "node:fs/promises";
-import { basename, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import {
   isConfirmed,
   type MemoryVersion,
@@ -5757,9 +5757,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   /** Whether these paths or this command reach into another coworker's own folder. */
   #reaches(botId: string, other: BotSummary, paths: readonly string[], command: string): boolean {
     const cwd = this.#store.list().find((bot) => bot.id === botId)?.workspacePath;
-    const found = reaching({ paths, command, cwd: cwd ?? this.#store.sharedRoot }, [
-      other.workspacePath,
-    ]);
+    const appRoot = dirname(this.#store.sharedRoot);
+    const found = reaching({ paths, command, cwd: cwd ?? appRoot, appRoot }, [other.workspacePath]);
     return found.paths.length > 0 || found.named.length > 0;
   }
 

@@ -1,7 +1,7 @@
 import { readdirSync, realpathSync, statSync } from "node:fs";
 import { realpath, stat } from "node:fs/promises";
 import { basename, dirname, join, parse, resolve } from "node:path";
-import { placesIn, plainPlace, starReaches } from "./command-places";
+import { type CommandPlaces, placesIn, plainPlace, starReaches } from "./command-places";
 import { insideAny } from "./permission-policy";
 
 /**
@@ -90,6 +90,8 @@ interface Known {
   real: Map<string, string | null>;
   times: Map<string, Times>;
   missing: { real: Set<string>; times: Set<string> };
+  /** What the command names, worked out once for all folders of this run of the check. */
+  read?: CommandRead;
 }
 /** Set only while a check inside `withKnownPlaces` runs, which is in one go. */
 let known: Known | null = null;
@@ -173,6 +175,9 @@ function inTime<T>(work: Promise<T>, until: number): Promise<T | null> {
   return Promise.race([work, late]).finally(() => clearTimeout(timer));
 }
 
+/** So many questions to one drive at a time, once it has answered. */
+const AT_ONCE = 32;
+
 /**
  * Runs a check that looks at files, without ever holding the app (R7): what it needs from the disk
  * is asked for beside it, and the check runs again when that is known. `home` is the drive with
@@ -191,6 +196,7 @@ export async function withKnownPlaces<T>(
   };
   for (;;) {
     known = mine;
+    mine.read = undefined;
     let value: T;
     try {
       value = check();
@@ -209,26 +215,83 @@ export async function withKnownPlaces<T>(
         if (times.has(path)) mine.times.set(path, at && fileTimes(at));
       };
     };
-    const silent = new Set<string>();
+    const drives = new Map<string, string[]>();
     for (const path of new Set([...real, ...times])) {
       const drive = parse(path).root;
-      const there =
-        !silent.has(drive) &&
-        (await inTime(
-          askOnce(`drive ${drive}`, () => disk.stat(drive)).then(() => true),
-          until,
-        )) &&
-        (await inTime(learn(path), until));
-      if (there) {
-        there();
-        continue;
+      drives.set(drive, [...(drives.get(drive) ?? []), path]);
+    }
+    for (const [drive, paths] of drives) {
+      let there = await inTime(
+        askOnce(`drive ${drive}`, () => disk.stat(drive)).then(() => true),
+        until,
+      );
+      for (let at = 0; at < paths.length; at += AT_ONCE) {
+        const some = paths.slice(at, at + AT_ONCE);
+        const learnt = there ? await inTime(Promise.all(some.map(learn)), until) : null;
+        if (learnt) {
+          for (const take of learnt) take();
+          continue;
+        }
+        if (drive.toLowerCase() === parse(resolve(home)).root.toLowerCase()) return null;
+        there = false;
+        for (const path of some) {
+          if (real.has(path)) mine.real.set(path, null);
+          if (times.has(path)) mine.times.set(path, null);
+        }
       }
-      if (drive.toLowerCase() === parse(resolve(home)).root.toLowerCase()) return null;
-      silent.add(drive);
-      if (real.has(path)) mine.real.set(path, null);
-      if (times.has(path)) mine.times.set(path, null);
     }
   }
+}
+
+/** A command that goes down into folders, copies, packs or removes them whole. */
+const GOES_DOWN =
+  /(?:^|\s)(?:\/s|\/e|\/mir|-r|-rf|-fr|-a|--recursive|-rec\w*)(?=\s|$)|\b(?:find|rg|tree|xcopy|robocopy|tar|zip|7z|compress-archive|remove-item|move-item|move|mv|rmdir)\b|os\.walk|rglob|copytree|rmtree|readdir|glob/i;
+
+const same = (path: string) => (process.platform === "win32" ? path.toLowerCase() : path);
+
+/** The place itself and every folder above it. */
+function upFrom(path: string): string[] {
+  const all = [path];
+  for (let at = path; dirname(at) !== at; at = dirname(at)) all.push(dirname(at));
+  return all;
+}
+
+interface CommandRead {
+  command: string;
+  cwd: string;
+  /** Every place named, and as the disk knows it: with what it was named as. */
+  names: Array<{ as: string; path: string }>;
+  /** Those places and all folders above them, to ask for one folder at once. */
+  covers: Set<string>;
+  places: Set<string>;
+  stars: string[];
+  text: string;
+}
+/** The words of the last command: one check asks for every coworker, and again after the disk. */
+let words: { command: string; cwd: string; found: CommandPlaces } | null = null;
+
+function readCommand(command: string, cwd: string): CommandRead {
+  if (known?.read?.command === command && known.read.cwd === cwd) return known.read;
+  if (words?.command !== command || words.cwd !== cwd) {
+    words = { command, cwd, found: placesIn(command, { cwd }) };
+  }
+  const { named, written } = words.found;
+  const looked = new Set(written);
+  const names = named.flatMap((as) =>
+    (looked.has(as) ? spellings(as) : [as]).map((path) => ({ as, path })),
+  );
+  const covers = new Set<string>();
+  for (const { path } of names) {
+    for (let at = path; !covers.has(same(at)); at = dirname(at)) covers.add(same(at));
+  }
+  const read: CommandRead = {
+    ...{ command, cwd, names, covers },
+    places: new Set(names.map(({ path }) => same(path))),
+    stars: named.filter((path) => /[*?[]/.test(path)),
+    text: command.replaceAll("\\\\", "\\").replaceAll("/", "\\"),
+  };
+  if (known) known.read = read;
+  return read;
 }
 
 /**
@@ -236,39 +299,42 @@ export async function withKnownPlaces<T>(
  * `cwd` is where the command starts. Gives back what was named there, as full paths.
  */
 export function reaching(
-  input: { paths: readonly string[]; command?: string; cwd: string },
+  input: { paths: readonly string[]; command?: string; cwd: string; appRoot?: string },
   folders: readonly string[],
 ): { paths: string[]; named: string[] } {
   const roots = folders.flatMap(spellings);
-  const inside = (path: string, look: boolean) =>
-    (look ? spellings(path) : [path]).some(
-      (name) => insideAny(name, roots) || roots.some((root) => starReaches(name, root)),
-    );
-  const { named, written } = placesIn(input.command ?? "", { cwd: input.cwd });
-  const looked = new Set(written);
+  const read = readCommand(input.command ?? "", input.cwd);
+  const byStar = (path: string) => roots.some((root) => starReaches(path, root));
+  const named = roots.flatMap((root) => namedIn(read.text, root));
+  if (roots.some((root) => read.covers.has(same(root)))) {
+    named.push(...read.names.filter(({ path }) => insideAny(path, roots)).map(({ as }) => as));
+  }
+  named.push(...read.stars.filter(byStar));
+  // `dir /s …\Sahkarmi\Coworkers` names no colleague's folder and still goes into each one.
+  if (input.appRoot && GOES_DOWN.test(read.command)) {
+    const home = spellings(input.appRoot);
+    const above = roots.flatMap(upFrom).filter((path) => insideAny(path, home));
+    named.push(...above.filter((path) => read.places.has(same(path))));
+  }
   return {
     paths: input.paths
       .map((path) => plainPlace(path, { cwd: input.cwd })?.path ?? path)
-      .filter((path) => inside(path, true)),
-    named: [
-      ...roots.flatMap((root) => namedIn(input.command ?? "", root)),
-      ...named.filter((path) => inside(path, looked.has(path))),
-    ],
+      .filter((path) => spellings(path).some((name) => insideAny(name, roots) || byStar(name))),
+    named,
   };
 }
 
 /** Every place a command names under one of these folders, up to its quote or line end. */
-function namedIn(command: string, root: string): string[] {
-  const text = command.replaceAll("\\\\", "\\").replaceAll("/", "\\");
+function namedIn(text: string, root: string): string[] {
   const start = resolve(root).replaceAll("/", "\\");
   const found: string[] = [];
-  const [low, lowStart] = [text.toLowerCase(), start.toLowerCase()];
-  for (let at = low.indexOf(lowStart); at !== -1; at = low.indexOf(lowStart, at + 1)) {
+  const places = new RegExp(start.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
+  for (const { index: at } of text.matchAll(places)) {
     const quote = text[at - 1];
-    const rest = text.slice(at);
-    const next = rest[start.length];
+    const next = text[at + start.length];
     // "Shared files" beside "Shared" is another folder.
     if (next !== undefined && /[\p{L}\p{N}_-]/u.test(next)) continue;
+    const rest = text.slice(at, at + 4_000);
     const end = quote === '"' || quote === "'" ? rest.indexOf(quote) : rest.search(/["'<>|;&\s]/);
     found.push(rest.slice(0, end === -1 ? undefined : end).replaceAll("\\", "/"));
   }

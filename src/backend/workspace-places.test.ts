@@ -243,3 +243,16 @@ it("a drive that does not answer holds nobody, and nothing is let through (R7)",
   const seen = await withKnownPlaces(() => spellings(join(root, "x")), root, 4_000);
   expect(seen?.value.length).toBeGreaterThan(0);
 });
+
+it("a command that goes down from above reaches in as well; a plain look at the list does not", async () => {
+  const store = await open();
+  const a = await store.createBot(store.workspaces().activeWorkspaceId);
+  const b = await store.createBot((await store.createWorkspace("Bakery")).activeWorkspaceId);
+  const above = join(store.placeOf(a.id).shared, "..");
+  for (const command of [`Get-ChildItem -Recurse "${above}"`, `find "${above}" -name "*.csv"`]) {
+    expect(store.crossing(b.id, [], command)).not.toBeNull();
+  }
+  expect(store.crossing(b.id, [], `ls "${above}"`)).toBeNull();
+  // The whole computer is not Sahkarmi's folder: other checks look at that.
+  expect(store.crossing(b.id, [], `find "${root}" -name "*.csv"`)).toBeNull();
+});

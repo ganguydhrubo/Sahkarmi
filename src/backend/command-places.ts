@@ -100,7 +100,17 @@ export function placesIn(command: string, setting: CommandSetting): CommandPlace
   const before: string[] = [];
   const extra: string[] = [];
 
+  // The same word in the same folder is the same place.
+  const known = new Map<string, string | null>();
   const add = (word: string): string | null => {
+    const key = `${cwd}\n${extra.length}\n${word}`;
+    const before = known.get(key);
+    if (before !== undefined) return before;
+    const place = placed(word);
+    known.set(key, place);
+    return place;
+  };
+  const placed = (word: string): string | null => {
     const place = plainPlace(filled(word), { cwd, home, windows, computer: setting.computer });
     if (!place) return null;
     named.add(place.path);
@@ -181,9 +191,12 @@ export function plainPlace(
     // Written twice, as inside JSON; the start of a network name stays.
     text = text.replace(/(?<=[^\\/])[\\/]{2,}/g, "\\").replace(/^[\\/]{2,}/, "\\\\");
     text = text.replace(/^\\\\[?.]\\UNC\\/i, "\\\\").replace(/^\\\\[?.]\\/, "");
-    const share = /^\\\\([^\\/]+)[\\/]([a-z])\$(?=[\\/]|$)(.*)$/is.exec(text);
-    const computer = (setting.computer ?? hostname()).toLowerCase();
-    if (share?.[1] && isThisComputer(share[1], computer)) text = `${share[2]}:${share[3] || "\\"}`;
+    const share = text.startsWith("\\\\")
+      ? /^\\\\([^\\/]+)[\\/]([a-z])\$(?=[\\/]|$)(.*)$/is.exec(text)
+      : null;
+    const computer = () => (setting.computer ?? thisComputer()).toLowerCase();
+    if (share?.[1] && isThisComputer(share[1], computer()))
+      text = `${share[2]}:${share[3] || "\\"}`;
     const drive = /^\/(?:mnt\/|cygdrive\/)?([a-z])(?=\/|$)(.*)$/is.exec(text);
     if (drive && !(drive[2] === "" && text.length === 2 && word.trim().length === 2)) {
       return full(`${drive[1]}:${drive[2] || "\\"}`);
@@ -204,6 +217,13 @@ export function plainPlace(
   const isPath = /[\\/]/.test(text) || text === "..";
   return { path: paths.resolve(setting.cwd, text), written: isPath, relative: text };
 }
+
+let computerName: string | null = null;
+/** Asked once: Windows takes a while for it, and a command may have thousands of words. */
+const thisComputer = (): string => {
+  computerName ??= hostname();
+  return computerName;
+};
 
 function isThisComputer(name: string, computer: string): boolean {
   const low = name.toLowerCase();
