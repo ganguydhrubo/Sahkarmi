@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { FuseV1Options, getCurrentFuseWire } from "@electron/fuses";
+import { checkAsarContents } from "./package-contents";
 
 const run = promisify(execFile);
 
@@ -233,6 +234,7 @@ await checkVersionInfo(version);
 await checkUpdateMetadata();
 await checkIcon();
 await checkFuses();
+checkAsarContents(join(resources, "app.asar"));
 await checkShimPlacement();
 await checkLaunch();
 

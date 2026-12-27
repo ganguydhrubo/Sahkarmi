@@ -131,8 +131,19 @@ nsis:
 
 mac:
   icon: build/icon.icns
-  # Only Windows reads its process list through this library.
+  # The packer reads this list by itself, not together with the one above: with only "!" lines it
+  # packed the whole project (website, docs, sources). So it says everything again.
   files:
+    - out/**/*
+    - package.json
+    - LICENSE
+    - NOTICE
+    - "!node_modules/@langchain/**/*.d.ts"
+    - "!node_modules/@langchain/**/*.d.cts"
+    - "!node_modules/langsmith/**/*.d.ts"
+    - "!node_modules/langsmith/**/*.d.cts"
+    - "!**/*.map"
+    # Only Windows reads its process list through this library.
     - "!node_modules/koffi/**"
     - "!node_modules/@koromix/**"
   category: public.app-category.productivity

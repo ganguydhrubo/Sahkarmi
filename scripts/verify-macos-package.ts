@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { FuseV1Options, getCurrentFuseWire } from "@electron/fuses";
+import { checkAsarContents } from "./package-contents";
 
 const execFileAsync = promisify(execFile);
 
@@ -188,6 +189,7 @@ await checkInfoPlist(manifest.version);
 await checkAppChip();
 const openCodeVersion = await checkOpenCode();
 await checkFuses();
+checkAsarContents(join(resourcesDir, "app.asar"));
 await checkLaunch();
 
 console.log(`Verified ${bundle}`);
