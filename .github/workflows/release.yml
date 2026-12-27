@@ -21,6 +21,7 @@ jobs:
     outputs:
       release_version: ${{ steps.version.outputs.version }}
       release_tag: ${{ steps.version.outputs.tag }}
+      complete: ${{ steps.ready.outputs.complete }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -55,11 +56,32 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
 
+      # A checked draft (win-store-build.yml and mac-build.yml) creates its tag when it is
+      # published. Its files are the ones that were tested: they must not be built anew and
+      # swapped under people who are downloading them.
+      - name: Is this release already complete?
+        id: ready
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          complete=false
+          if names="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null)"; then
+            complete=true
+            for want in latest.yml "Sahkarmi-$VERSION-x64.exe" latest-mac.yml; do
+              grep -qxF "$want" <<< "$names" || complete=false
+            done
+          fi
+          echo "complete=$complete"
+          echo "complete=$complete" >> "$GITHUB_OUTPUT"
+
   macos:
     name: Build macOS ARM64 release
     # Retired: Mac files now come from mac-build.yml, which the publish job starts.
     needs: validate
-    if: vars.RELEASE_ALL_PLATFORMS == 'true'
+    if: vars.RELEASE_ALL_PLATFORMS == 'true' && needs.validate.outputs.complete != 'true'
     continue-on-error: true
     runs-on: macos-15
     timeout-minutes: 45
@@ -163,6 +185,7 @@ jobs:
   windows:
     name: Build unsigned Windows x64 release
     needs: validate
+    if: needs.validate.outputs.complete != 'true'
     runs-on: windows-2025
     timeout-minutes: 35
     env:
@@ -309,7 +332,7 @@ jobs:
     name: Build Linux AppImage
     # Paused until RELEASE_ALL_PLATFORMS is set.
     needs: validate
-    if: vars.RELEASE_ALL_PLATFORMS == 'true'
+    if: vars.RELEASE_ALL_PLATFORMS == 'true' && needs.validate.outputs.complete != 'true'
     continue-on-error: true
     runs-on: ubuntu-latest
     timeout-minutes: 25

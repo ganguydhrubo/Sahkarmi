@@ -14,14 +14,14 @@ export interface ChatChange {
  */
 export function chatChangesFor(
   waiting: readonly ChatChange[],
-  openBotId: string | null | undefined,
+  shownBotId: string | null | undefined,
 ): { now: ChatChange[]; later: ChatChange[] } {
   const now: ChatChange[] = [];
   const later: ChatChange[] = [];
   const held = new Set<string>();
-  let room = !waiting.some((change) => change.whole && change.botId === openBotId);
+  let room = !waiting.some((change) => change.whole && change.botId === shownBotId);
   for (const change of waiting) {
-    const open = change.botId === openBotId;
+    const open = change.botId === shownBotId;
     if (!open && (held.has(change.botId) || (change.whole && !room))) {
       held.add(change.botId);
       later.push(change);
