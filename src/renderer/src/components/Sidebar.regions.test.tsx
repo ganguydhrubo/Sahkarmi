@@ -665,3 +665,38 @@ describe("moving a coworker up or down (A12)", () => {
     expect(screen.getByRole("status").textContent).toContain("1");
   });
 });
+
+describe("folder menu", () => {
+  it("moves and deletes the folder it was opened for, with no error (59)", async () => {
+    const onReorderFolder = vi.fn(async () => undefined);
+    const onMoveFolder = vi.fn(async () => undefined);
+    const onDeleteFolder = vi.fn(async () => undefined);
+    mount({
+      workspaces: {
+        ...teams,
+        folders: [
+          { id: "f-desk", workspaceId: "ws-a", name: "Desk", parentId: null },
+          { id: "f-shelf", workspaceId: "ws-a", name: "Shelf", parentId: "f-desk" },
+        ],
+      },
+      onReorderFolder,
+      onMoveFolder,
+      onDeleteFolder,
+    });
+    const press = async (item: string) => {
+      const menus = screen.getAllByRole("button", { name: t("folderMenu") });
+      fireEvent.click(menus.at(-1) as HTMLElement);
+      fireEvent.click(await screen.findByRole("menuitem", { name: item }));
+      await waitFor(() => expect(screen.queryByRole("menuitem", { name: item })).toBeNull());
+      expect(screen.queryByRole("alert")).toBeNull();
+    };
+    await press(t("moveUp"));
+    expect(onReorderFolder).toHaveBeenLastCalledWith("f-shelf", "up");
+    await press(t("moveDown"));
+    expect(onReorderFolder).toHaveBeenLastCalledWith("f-shelf", "down");
+    await press(t("moveOutOfFolder"));
+    expect(onMoveFolder).toHaveBeenLastCalledWith("f-shelf", null);
+    await press(t("deleteFolder"));
+    expect(onDeleteFolder).toHaveBeenLastCalledWith("f-shelf");
+  });
+});

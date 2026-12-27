@@ -975,11 +975,14 @@ export function Sidebar(props: SidebarProps) {
     });
   };
   const runFolderAction = async (action: () => Promise<void> | undefined) => {
-    setFolderMenu(null);
     setFolderError(null);
     try {
-      await action();
+      // Started first: the action asks the open menu which folder it is for (59).
+      const work = action();
+      setFolderMenu(null);
+      await work;
     } catch (error) {
+      setFolderMenu(null);
       setFolderError(errorText(error));
     }
   };
