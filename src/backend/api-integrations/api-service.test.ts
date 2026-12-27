@@ -354,6 +354,19 @@ describe("coworker use", () => {
     expect((await service.availableTo("bot-a")).length).toBe(1);
   });
 
+  it("keeps the choice of coworkers on one AI (61)", async () => {
+    const { service, id } = await activeWeather();
+    const saved = await service.setAccess(id, {
+      everyone: false,
+      ceo: false,
+      botIds: [],
+      workspaceIds: [],
+      providers: ["claude", "claude"],
+    });
+    expect(saved.access.providers).toEqual(["claude"]);
+    expect((await service.list())[0]?.access.providers).toEqual(["claude"]);
+  });
+
   it("answers a question with live data, wrapped as untrusted and without the key", async () => {
     const { service, id, api } = await activeWeather({ echoKey: true });
     await service.setAccess(id, { everyone: true, ceo: false, botIds: [], workspaceIds: [] });

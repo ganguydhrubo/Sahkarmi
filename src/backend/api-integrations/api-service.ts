@@ -576,6 +576,10 @@ export class ApiIntegrationService {
           (access.workspaceIds ?? []).filter((workspaceId) => typeof workspaceId === "string"),
         ),
       ],
+      // "Coworkers on this AI" was left out here, so that choice was never kept (61).
+      providers: [
+        ...new Set((access.providers ?? []).filter((provider) => typeof provider === "string")),
+      ],
     };
     await this.#save();
     return summary(item);
