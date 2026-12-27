@@ -116,6 +116,21 @@ describe("schedule calendar", () => {
     }
   });
 
+  it("a full day in the month opens as a whole day", () => {
+    const busy = Array.from({ length: 9 }, (_, at) => task(`m${at}`, `1${at}:00`));
+    const { container } = render(() => (
+      <SchedulesView
+        schedules={busy}
+        {...{ routines: [], runs: [], bots: [], now: NOW, onToggle: vi.fn(), onDelete: vi.fn() }}
+        {...{ onRunNow: vi.fn(), onOpenCoworker: vi.fn(), onCreate: vi.fn() }}
+      />
+    ));
+    fireEvent.click(screen.getByRole("button", { name: "Month" }));
+    fireEvent.click(container.querySelector(".calendar-more") as HTMLElement);
+    expect(screen.getByRole("button", { name: "Day" })).toHaveAttribute("aria-pressed", "true");
+    expect(container.querySelector(".calendar-more")).toBeNull();
+  });
+
   it("shows the week as days with a dot per run, lists the chosen day and switches a task", async () => {
     const busy = ["09:00", "10:00", "11:00", "12:00", "13:00"].map((time, index) =>
       task(`t${index}`, time),
@@ -196,6 +211,13 @@ describe("New schedule", () => {
     fireEvent.click(screen.getByRole("button", { name: /New schedule/ }));
     return screen.getByRole("dialog", { name: "New schedule" });
   }
+
+  it("Cancel saves nothing", () => {
+    const onCreate = vi.fn(async () => undefined);
+    fireEvent.click(within(open(onCreate)).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(onCreate).not.toHaveBeenCalled();
+  });
 
   it("saves the task, repeat and coworker with the same call as the chat's clock", async () => {
     const onCreate = vi.fn(async () => undefined);

@@ -243,6 +243,20 @@ describe("WorkflowsView", () => {
     await waitFor(() => expect(api.stop).toHaveBeenCalledWith("r1"));
   });
 
+  it("a failed run is run again from the list of runs", async () => {
+    const failed = {
+      ...{ id: "r1", workflowId: "w1", workflowName: "Morning check", trigger: "manual" },
+      ...{ status: "failed", startedAt: "2026-12-10T09:00:00.000Z", steps: [] },
+      finishedAt: "2026-12-10T09:01:00.000Z",
+    } as unknown as WorkflowRun;
+    const api = stub({ workflows: [graph()], runs: [failed] });
+    show();
+    await openMorningCheck();
+    const again = await screen.findAllByRole("button", { name: "Run again" });
+    fireEvent.click(again.at(-1) as HTMLElement);
+    await waitFor(() => expect(api.run).toHaveBeenCalled());
+  });
+
   it("shows how a step put itself right, and goes back to the old way on one click (F7)", async () => {
     const listeners: Array<(event: AgentEvent) => void> = [];
     const api = stub({ workflows: [graph()], runs: [] });

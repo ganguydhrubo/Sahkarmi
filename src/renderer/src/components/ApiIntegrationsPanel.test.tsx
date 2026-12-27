@@ -144,6 +144,21 @@ describe("ApiIntegrationsPanel", () => {
     expect(screen.getByText("Ready to test")).toBeVisible();
   });
 
+  it("sends the base and the specification link, and lets an AI use an API", async () => {
+    const apis = install([summary({ status: "tested" })]);
+    const { container } = render(() => <ApiIntegrationsPanel query="" />);
+    await screen.findByRole("button", { name: "Save" });
+    fireEvent.input(screen.getByLabelText("Paste your API key"), { target: { value: "k-1" } });
+    const links = [...container.querySelectorAll<HTMLInputElement>('input[type="url"]')];
+    for (const [index, box] of links.entries()) {
+      fireEvent.input(box, { target: { value: `https://example.test/${index}` } });
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Find out how it works" }));
+    await waitFor(() => expect(apis.discover).toHaveBeenCalled());
+    const sent = JSON.stringify((apis.discover as ReturnType<typeof vi.fn>).mock.calls[0]);
+    for (const index of links.keys()) expect(sent).toContain(`https://example.test/${index}`);
+  });
+
   it("shows the discovery error without the Electron wrapper", async () => {
     install([], {
       discover: vi.fn(async () => {

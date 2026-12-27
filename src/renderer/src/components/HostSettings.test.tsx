@@ -150,6 +150,26 @@ describe("Phone & Host settings", () => {
     await waitFor(() => expect(api.status).toHaveBeenCalledWith({ refresh: true }));
   });
 
+  it("folded parts open: the code to type, the page without Tailscale, the own address", async () => {
+    const ready = { installed: true, connected: true, dnsName: "pc.tail1.ts.net", serving: true };
+    const fold = async (pairing: HostStatus["pairing"]) => {
+      mockHost(status({ tailscale: ready, address: "https://pc.tail1.ts.net", pairing }));
+      const { container } = render(() => <HostSettings />);
+      await waitFor(() =>
+        expect(container.querySelectorAll("details").length).toBeGreaterThanOrEqual(2),
+      );
+      for (const part of container.querySelectorAll("details")) {
+        expect(part.open).toBe(false);
+        fireEvent.click(part.querySelector("summary") as HTMLElement);
+        expect(part.open).toBe(true);
+      }
+      cleanup();
+    };
+    await fold(null);
+    const expiresAt = new Date(Date.now() + 60_000).toISOString();
+    await fold({ code: "12345678", expiresAt, qrSvg: "<svg></svg>" } as never);
+  });
+
   it("formats codes and time left", () => {
     expect(groupCode("ABCD2345")).toBe("ABCD 2345");
     expect(countdown(119_100)).toBe("2:00");

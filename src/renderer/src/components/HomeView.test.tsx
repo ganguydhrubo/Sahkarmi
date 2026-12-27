@@ -365,6 +365,13 @@ describe("Home", () => {
     expect(screen.queryByText("Your first task, in three steps")).not.toBeInTheDocument();
   });
 
+  it("a coworker of the team beside Home opens", () => {
+    const { onOpenCoworker } = show();
+    const meet = document.querySelector(".home-meet button") as HTMLElement;
+    fireEvent.click(meet);
+    expect(onOpenCoworker).toHaveBeenCalledWith(TEAM[0]?.id);
+  });
+
   it("says when approvals are waiting", () => {
     const onOpenApprovals = vi.fn();
     show({ pendingApprovals: 2, onOpenApprovals });

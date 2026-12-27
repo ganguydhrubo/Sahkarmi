@@ -234,6 +234,19 @@ describe("AppsPanel", () => {
     await waitFor(() => expect(composio.disconnect).toHaveBeenCalledWith("ca_gh"));
   });
 
+  it("a key without full access is replaced from the error line", async () => {
+    install({
+      connect: vi.fn(async () => {
+        throw new Error("This key needs Full access.");
+      }),
+    });
+    render(() => <AppsPanel query="slack" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Connect" }));
+    const line = await screen.findByRole("alert");
+    fireEvent.click(line.querySelector("button") as HTMLElement);
+    await waitFor(() => expect(document.querySelector('input[type="password"]')).not.toBeNull());
+  });
+
   it("shows Composio's own words when a connection cannot start", async () => {
     install({
       connect: vi.fn(async () => {

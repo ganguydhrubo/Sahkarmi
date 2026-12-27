@@ -7,9 +7,12 @@ import { ApprovalCard } from "./ApprovalCard";
 import AutomaticRules from "./AutomaticRules";
 import { FeaturesSettings } from "./FeaturesSettings";
 import { KnowledgeView } from "./KnowledgeView";
+import { McpConnectorGallery } from "./McpConnectorGallery";
 import { MemoryView } from "./MemoryView";
 import { MuseRowNote } from "./MuseRowNote";
 import { PermissionsSettings } from "./PermissionsSettings";
+import { RichMarkdown } from "./RichMarkdown";
+import { SharedFilesView } from "./SharedFilesView";
 import { TaskQueueStrip } from "./TaskQueueStrip";
 import { VaultSettings } from "./VaultSettings";
 import { WhatsNewDialog } from "./WhatsNewDialog";
@@ -217,4 +220,62 @@ it("a Mac asks for its permission and looks again", async () => {
   const before = getMacPermissions.mock.calls.length;
   fireEvent.click(within(part).getByRole("button", { name: t("macPermCheck") }));
   await waitFor(() => expect(getMacPermissions.mock.calls.length).toBe(before + 1));
+});
+
+it("a ready-made connector is filled in and added", async () => {
+  const openUrl = fn();
+  const connectors = fn([]);
+  const addConnector = fn([]);
+  const onServers = vi.fn();
+  const run = (action: () => Promise<void>) => void action();
+  const { container } = show({ openUrl, mcp: { connectors, addConnector } }, () => (
+    <McpConnectorGallery busy={false} run={run} onServers={onServers} />
+  ));
+  await waitFor(() => expect(container.querySelector(".mcp-card")).not.toBeNull());
+  const seen = { text: false, tick: false, link: false };
+  for (const card of [...container.querySelectorAll<HTMLElement>(".mcp-card")]) {
+    const add = within(card).queryAllByText(t("mcpcAdd"))[0];
+    if (!add) continue;
+    fireEvent.click(add);
+    for (const field of card.querySelectorAll<HTMLElement>(".mcp-connector-field")) {
+      const box = field.querySelector("input") as HTMLInputElement;
+      if (box.type === "checkbox") {
+        fireEvent.click(box);
+        expect(box.checked).toBe(true);
+        seen.tick = true;
+      } else {
+        fireEvent.input(box, { target: { value: "made-up" } });
+        expect(box.value).toBe("made-up");
+        seen.text = true;
+      }
+      const page = field.querySelector("button.link-button");
+      if (page) {
+        fireEvent.click(page);
+        expect(openUrl).toHaveBeenLastCalledWith(expect.stringMatching(/^https:/));
+        seen.link = true;
+      }
+    }
+  }
+  expect(seen).toEqual({ text: true, tick: true, link: true });
+});
+
+it("code and a table are copied", async () => {
+  const writeText = vi.fn(async () => undefined);
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+  const text = "```js\nkite()\n```\n\n| a | b |\n| - | - |\n| 1 | 2 |\n";
+  show({}, () => <RichMarkdown body={text} inline={(words) => words} />);
+  await press(t("mdCopyCode"));
+  expect(writeText).toHaveBeenLastCalledWith("kite()");
+  await press(t("mdCopyTable"));
+  expect(writeText).toHaveBeenLastCalledWith("a\tb\n1\t2");
+  expect((await screen.findAllByText(t("copied"))).length).toBeGreaterThan(0);
+});
+
+it("the folder of older shared files opens", async () => {
+  const open = fn();
+  const list = fn({ root: "C:\\made-up", directory: "", entries: [], older: true });
+  show({ files: { list, open } }, () => <SharedFilesView />);
+  await waitFor(() => expect(document.querySelector(".settings-meta .link-button")).not.toBeNull());
+  fireEvent.click(document.querySelector(".settings-meta .link-button") as HTMLElement);
+  expect(open).toHaveBeenCalledWith({ path: "", action: "older" });
 });

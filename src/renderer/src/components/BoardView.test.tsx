@@ -274,6 +274,17 @@ describe("Board", () => {
     expect(screen.queryByRole("button", { name: /^Vikram$/ })).toBeNull();
   });
 
+  it("a coworker's face shown while dragging keeps only their cards", async () => {
+    show();
+    await waitFor(() => expect(screen.getByText("File the GST return")).toBeInTheDocument());
+    fireEvent.dragStart(cardItem("File the GST return"));
+    const face = document.querySelector(".board-person") as HTMLElement;
+    fireEvent.click(face);
+    expect(face).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(face);
+    expect(face).toHaveAttribute("aria-pressed", "false");
+  });
+
   it("moves a card with the keyboard: the Move to menu, and Alt+Arrow", async () => {
     const { api } = show();
     await waitFor(() => expect(screen.getByText("File the GST return")).toBeInTheDocument());
