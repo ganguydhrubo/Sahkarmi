@@ -386,8 +386,12 @@ describe("the life of a card", () => {
     ).toThrow();
     service.answerCard("w", two.id, { say: "never" }, TODAY, about);
     expect(service.cardNever("w").map((party) => party.name)).toEqual([two.party]);
+    const ids = () => service.cards("w", TODAY, about).cards.map((card) => card.id);
+    expect(ids()).not.toContain(two.id);
     service.cardNever("w", two.partyId ?? "");
     expect(service.cardNever("w")).toEqual([]);
+    // Brought back means seen again (64).
+    expect(ids()).toContain(two.id);
   });
 
   it("says a large new leak on the first day only", async () => {

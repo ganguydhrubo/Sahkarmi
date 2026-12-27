@@ -754,7 +754,13 @@ export class BusinessService {
   /** Customers the owner took out of the cards, to bring them back. */
   cardNever(workspaceId: string, bringBack?: string): Party[] {
     const db = this.db(workspaceId);
-    if (bringBack) db.forget("card-never", bringBack);
+    if (bringBack) {
+      db.forget("card-never", bringBack);
+      // The card that was closed with it comes back too, or nothing would be seen again (64).
+      for (const [id, note] of db.notes<CardNote>("card")) {
+        if (note.gone && id.split("|")[2] === bringBack) db.forget("card", id);
+      }
+    }
     const ids = db.notes("card-never");
     return db.parties().filter((party) => ids.has(party.id));
   }
