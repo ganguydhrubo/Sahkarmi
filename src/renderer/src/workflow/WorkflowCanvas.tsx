@@ -226,7 +226,7 @@ function BoxCard(props: NodeProps<BoxData, "wf">) {
     if (box().type === "coworker") return bot()?.name ?? t("wfChoose");
     if (box().type === "if") {
       const decider = bot()?.name ?? t("wfTeamLead");
-      return `${t(kind().name as MessageKey)} Â· ${decider}`;
+      return `${t(kind().name as MessageKey)} · ${decider}`;
     }
     return t(kind().name as MessageKey);
   };
@@ -427,7 +427,7 @@ function Arrow(props: EdgeProps<{ label?: WorkflowBranch }, "wf">) {
               title={t("wfDeleteArrow")}
               onClick={removeArrow}
             >
-              Ã—
+              ×
             </button>
           </Show>
         </div>
