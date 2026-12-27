@@ -548,6 +548,41 @@ describe("Conversation header", () => {
     expect(strip()).toBeNull();
     expect(panel).not.toHaveClass("browser-panel-controlled");
   });
+
+  it("shows and answers only what this coworker asks for in the browser (63)", async () => {
+    const onHandBackBrowser = vi.fn();
+    const onDeclineTakeover = vi.fn();
+    const onSendMessage = vi.fn(async () => true);
+    const ask = (botId: string) => ({ id: `r-${botId}`, botId, reason: "Sign in", createdAt: "" });
+    const view = mount({
+      browserTabs: [page("t1")],
+      activeBrowserTabId: "t1",
+      takeover: { humanInControl: false, requests: [ask("somebody-else")] },
+      onHandBackBrowser,
+      onDeclineTakeover,
+      onSendMessage,
+    });
+    fireEvent.click(screen.getByRole("button", { name: t("showBrowser") }));
+    const panel = screen.getByRole("complementary", { name: "Browser" });
+    expect(panel.querySelector(".takeover-banner")).toBeNull();
+    view.setState("takeover", {
+      humanInControl: false,
+      requests: [ask("somebody-else"), ask(asha.id)],
+    });
+    fireEvent.click(within(panel).getByRole("button", { name: t("takeoverDone") }));
+    expect(onHandBackBrowser).toHaveBeenCalledWith(null, asha.id);
+    fireEvent.click(within(panel).getByRole("button", { name: t("takeoverDecline") }));
+    expect(onDeclineTakeover).toHaveBeenCalledWith(asha.id);
+    // A note goes along with the button above the message box too.
+    view.setState("takeover", "humanInControl", true);
+    fireEvent.input(within(panel).getByLabelText(t("handBackNote")), {
+      target: { value: "I used the shop account" },
+    });
+    fireEvent.click(document.querySelector(".help-done-button") as HTMLElement);
+    await vi.waitFor(() =>
+      expect(JSON.stringify(onSendMessage.mock.calls)).toContain("I used the shop account"),
+    );
+  });
 });
 
 describe("Requests waiting in the chat", () => {

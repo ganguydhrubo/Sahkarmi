@@ -2503,6 +2503,16 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     /** The owner worked on the page and went away; nothing shows that the step is done. */
     left = false,
   ): Promise<BrowserTakeoverState> {
+    // Given back from the pane of a coworker that asked nothing: only the control ends. What
+    // others ask stays open; nobody is told that a step is done (63).
+    if (only && !this.#takeover.requests.some((request) => request.botId === only)) {
+      if (!this.#takeover.humanInControl) return this.getTakeover();
+      this.#ownerWorksOn = null;
+      this.#takeover = { ...this.#takeover, humanInControl: false };
+      this.#emitTakeover();
+      await this.#notifyRefusedCoworkers(new Set());
+      return this.getTakeover();
+    }
     for (const { id, botId } of this.#takeover.requests) {
       // Handed back with nothing done on the page: a sign that it was not needed there.
       if (!left && (!only || only === botId) && !this.#workedOnHelp.has(id)) {

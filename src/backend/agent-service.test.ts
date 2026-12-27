@@ -2108,6 +2108,10 @@ describe.sequential("AgentService", () => {
     await service.handBackBrowser(null, "asha-accounts");
     expect(service.getTakeover()).toMatchObject({ humanInControl: true });
     expect(service.getTakeover().requests.map((one) => one.botId)).toEqual(["vikram-sales"]);
+    // Given back from the first one's pane, which asks nothing now: the other still asks (63).
+    await service.handBackBrowser(null, "asha-accounts");
+    expect(service.getTakeover()).toMatchObject({ humanInControl: false });
+    expect(service.getTakeover().requests.map((one) => one.botId)).toEqual(["vikram-sales"]);
     help("tab-v", "done");
     await eventually(() => service?.getTakeover().requests.length === 0);
     expect(service.getTakeover().humanInControl).toBe(false);

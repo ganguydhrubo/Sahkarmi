@@ -4077,11 +4077,11 @@ export function App() {
                       onTakeOverBrowser={async () => {
                         setTakeover(await window.sahkarmi.browser.takeOver());
                       }}
-                      onHandBackBrowser={async (note) => {
-                        setTakeover(await window.sahkarmi.browser.handBack(note));
+                      onHandBackBrowser={async (note, botId) => {
+                        setTakeover(await window.sahkarmi.browser.handBack(note, botId));
                       }}
-                      onDeclineTakeover={async () => {
-                        setTakeover(await window.sahkarmi.browser.declineTakeover(null));
+                      onDeclineTakeover={async (botId) => {
+                        setTakeover(await window.sahkarmi.browser.declineTakeover(null, botId));
                       }}
                       onToggleLeftSidebar={() => setSidebarCollapsed(false)}
                       onOpenAiSettings={openAiSettings}

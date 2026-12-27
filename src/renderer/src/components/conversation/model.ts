@@ -92,7 +92,7 @@ export interface ConversationProps {
   onRunSchedule: (task: ScheduledTask) => void;
   onPauseQueue: () => void;
   onTakeOverBrowser: () => void;
-  onHandBackBrowser: (note: string | null) => void;
+  onHandBackBrowser: (note: string | null, botId: string | null) => void;
   onCompleteOnboarding: (
     answer: string,
     model: AgentModelId,
@@ -135,7 +135,7 @@ export interface ConversationProps {
     provider: import("../../../../shared/ipc").AgentProviderId,
   ) => Promise<void>;
   onDeleteBot?: (botId: string) => void;
-  onDeclineTakeover?: () => void;
+  onDeclineTakeover?: (botId: string | null) => void;
   onSendQueuedNow?: (deliveryId: string) => void;
   onEditQueuedMessage?: (deliveryId: string, text: string) => Promise<boolean>;
   onMoveQueuedMessage?: (deliveryId: string, direction: "up" | "down") => void;

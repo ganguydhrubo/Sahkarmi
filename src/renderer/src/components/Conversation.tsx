@@ -1478,7 +1478,12 @@ export function Conversation(props: ConversationProps) {
       : "",
   );
   /** The button and the ready line are one act: this message, which is the hand-back (3q). */
-  const sayHelpDone = () => void submitMessage(helpLine());
+  const sayHelpDone = () => {
+    // A note typed beside the page goes along, whichever "Done" is pressed (63).
+    const note = handBackNote().trim();
+    setHandBackNote("");
+    void submitMessage(note ? `${helpLine()}\n${note}` : helpLine());
+  };
   const shownSuggestion = () => {
     // Once the app saw it done, nothing is left to say.
     if (helpAsked()) return helpAsked()?.seen ? null : helpLine();
@@ -2080,11 +2085,11 @@ export function Conversation(props: ConversationProps) {
     props.browserControlState.sessions.some(
       (session) => session.action === "wait" && session.threadId === props.bot?.threadId,
     );
+  // Only what this coworker asks: its pane once showed, and answered, everyone's requests (63).
   const takeoverRequests = createMemo(() =>
-    props.takeover.requests.map((request) => ({
-      ...request,
-      bot: props.bots.find((bot) => bot.id === request.botId),
-    })),
+    props.takeover.requests
+      .filter((request) => request.botId === props.bot?.id)
+      .map((request) => ({ ...request, bot: props.bot })),
   );
   const animatedMessageKeys = new Set<string>();
   const [fadeAtTop, setFadeAtTop] = createSignal(false);
@@ -4887,7 +4892,7 @@ export function Conversation(props: ConversationProps) {
                 type="button"
                 class="takeover-button takeover-button-active"
                 onClick={() => {
-                  props.onHandBackBrowser(handBackNote().trim() || null);
+                  props.onHandBackBrowser(handBackNote().trim() || null, props.bot?.id ?? null);
                   setHandBackNote("");
                 }}
               >
@@ -4964,10 +4969,16 @@ export function Conversation(props: ConversationProps) {
                       >
                         {t("takeOver")}
                       </button>
-                      <button type="button" onClick={() => props.onHandBackBrowser(null)}>
+                      <button
+                        type="button"
+                        onClick={() => props.onHandBackBrowser(null, props.bot?.id ?? null)}
+                      >
                         {t("takeoverDone")}
                       </button>
-                      <button type="button" onClick={() => props.onDeclineTakeover?.()}>
+                      <button
+                        type="button"
+                        onClick={() => props.onDeclineTakeover?.(props.bot?.id ?? null)}
+                      >
                         {t("takeoverDecline")}
                       </button>
                     </div>
