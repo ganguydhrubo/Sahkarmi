@@ -383,6 +383,26 @@ describe("starting from outside", () => {
     ]);
   });
 
+  it("a run stopped at its mail card sends nothing, even on a late yes (65)", async () => {
+    const team = fakeTeam({ asha: "Answer" });
+    let answer: (decision: RoutineApprovalResult) => void = () => undefined;
+    team.executor.askApproval = async (input: { question: string }) => {
+      team.asked.push(input.question);
+      return new Promise<RoutineApprovalResult>((resolve) => {
+        answer = resolve;
+      });
+    };
+    const { store, engine, mails } = await setup(team);
+    await store.save(reply({ mode: "email" }, false));
+    engine.mailArrived(mail);
+    while (team.asked.length === 0) await new Promise((resolve) => setTimeout(resolve, 5));
+    await engine.stopRun(engine.state().runs[0]?.id ?? "");
+    answer("approved");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(mails).toEqual([]);
+    expect(engine.state().runs[0]?.status).toBe("stopped");
+  });
+
   it("always asks before a mail without an Ask me box, and a No sends nothing", async () => {
     const team = fakeTeam({ asha: "Answer" }, "rejected");
     const { store, engine, mails } = await setup(team);

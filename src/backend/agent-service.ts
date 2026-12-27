@@ -2093,6 +2093,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     /** "message": something goes out to another person, so a spoken yes never counts. */
     category?: "message";
     timeoutMs: number;
+    /** The run was stopped: its card closes, and a later answer has nothing to start. */
+    signal?: AbortSignal;
   }): Promise<RoutineApprovalResult> {
     if (!this.#approvals) throw new Error("Approvals are unavailable.");
     const approval = await this.#approvals.create({
@@ -2109,22 +2111,31 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     this.#emit({ type: "approvals-changed", approvals: this.#approvals.list() });
     this.#routineStepApprovals.add(approval.id);
     return new Promise((resolve) => {
-      const timer = setTimeout(() => {
+      const close = (why: string) => {
+        clearTimeout(timer);
         this.#permissionWaiters.delete(approval.id);
         this.#routineStepApprovals.delete(approval.id);
         resolve("timed-out");
         void this.#approvals
-          ?.expire(approval.id, "Timed out: no decision in time, so the routine stopped.")
+          ?.expire(approval.id, why)
           .then(() => {
             if (this.#approvals) {
               this.#emit({ type: "approvals-changed", approvals: this.#approvals.list() });
             }
           })
           .catch(() => undefined);
-      }, input.timeoutMs);
+      };
+      const timer = setTimeout(
+        () => close("Timed out: no decision in time, so the routine stopped."),
+        input.timeoutMs,
+      );
       timer.unref?.();
+      const stopped = () => close("The workflow was stopped.");
+      if (input.signal?.aborted) return stopped();
+      input.signal?.addEventListener("abort", stopped, { once: true });
       this.#permissionWaiters.set(approval.id, (outcome, note) => {
         clearTimeout(timer);
+        input.signal?.removeEventListener("abort", stopped);
         // The owner's note travels on to the routine's next steps.
         resolve(
           outcome !== "timed-out" && note?.trim()

@@ -63,6 +63,8 @@ export interface RoutineExecutor {
     details: string;
     /** Something goes out to another person: a spoken yes never counts. */
     category?: "message";
+    /** Aborted when the run is stopped: the card closes. */
+    signal?: AbortSignal;
   }): Promise<RoutineApprovalResult>;
   /** Output steps that post to Telegram. */
   sendTelegram?(text: string): Promise<void>;

@@ -200,6 +200,8 @@ export class WorkflowEngine {
   readonly #now: () => Date;
   readonly #active = new Map<string, { runId: string; done: Promise<void> }>();
   readonly #stopped = new Set<string>();
+  /** One per run that asked the owner something: stopping the run closes its cards. */
+  readonly #asking = new Map<string, AbortController>();
   readonly #sleepers = new Map<string, { handle: unknown; wake: () => void }>();
   #timer: unknown = null;
   #started = false;
@@ -342,14 +344,12 @@ export class WorkflowEngine {
 
   /**
    * Stops a run. A coworker that already started its step finishes that one step; nothing
-   * after it runs. A run waiting for the owner's answer is stopped by answering No on the card.
+   * after it runs. A card that waits for the owner's answer closes with it, so a later Yes
+   * can not let a stopped run go on or send its email (65).
    */
   async stopRun(runId: string): Promise<WorkflowGraphsState> {
     const run = this.#store.run(runId);
     if (!run || run.status !== "running") return this.#store.state();
-    if (run.steps.some((step) => step.type === "ask" && step.status === "waiting")) {
-      throw new Error("This run is waiting for your answer. Say No in Approvals to stop it.");
-    }
     this.#stopped.add(runId);
     const nowIso = this.#now().toISOString();
     const wake = () => {
@@ -366,6 +366,8 @@ export class WorkflowEngine {
     run.status = "stopped";
     run.note = "stopped";
     run.finishedAt = nowIso;
+    this.#asking.get(runId)?.abort();
+    this.#asking.delete(runId);
     await this.#store.persist();
     // The workflow can be started again at once, even while a coworker finishes its step.
     if (this.#active.get(run.workflowId)?.runId === runId) this.#active.delete(run.workflowId);
@@ -532,6 +534,13 @@ export class WorkflowEngine {
     }
   }
 
+  #askSignal(runId: string): AbortSignal {
+    const asking = this.#asking.get(runId) ?? new AbortController();
+    this.#asking.set(runId, asking);
+    if (this.#stopped.has(runId)) asking.abort();
+    return asking.signal;
+  }
+
   /** Deleting a workflow stops its run first. */
   async deleteWorkflow(workflowId: string): Promise<WorkflowGraphsState> {
     const active = this.#active.get(workflowId);
@@ -593,6 +602,7 @@ export class WorkflowEngine {
   #release(workflowId: string, runId: string): void {
     if (this.#active.get(workflowId)?.runId === runId) this.#active.delete(workflowId);
     this.#stopped.delete(runId);
+    this.#asking.delete(runId);
   }
 
   /** A run that rested at a Wait box when the app closed: sleep the rest, then go on. */
@@ -978,12 +988,14 @@ export class WorkflowEngine {
       const shown = previous?.trim() ? capped(previous, APPROVAL_PREVIEW) : null;
       const decision = await executor.askApproval({
         botId: asker,
+        signal: this.#askSignal(run.id),
         routineName: workflow.name,
         question: fill(node.text).trim().slice(0, 200),
         details: shown
           ? `Workflow "${workflow.name}" is waiting for you. The result so far:\n\n${shown}`
           : `Workflow "${workflow.name}" is waiting for you before it goes on.`,
       });
+      if (this.#stopped.has(run.id)) return { ok: false, note: "stopped" };
       const verdict = typeof decision === "string" ? decision : decision.decision;
       const ownerNote = typeof decision === "string" ? "" : decision.note.trim();
       if (verdict === "timed-out") return { ok: false, note: "no-answer" };
@@ -1226,11 +1238,13 @@ export class WorkflowEngine {
       await this.#store.persist();
       const decision = await executor.askApproval({
         botId: asker,
+        signal: this.#askSignal(run.id),
         routineName: workflow.name,
         category: "message",
         question: `Send this email to ${to}?`.slice(0, 200),
         details: capped(step.reply, APPROVAL_PREVIEW),
       });
+      if (this.#stopped.has(run.id)) return { ok: false, note: "stopped" };
       const verdict = typeof decision === "string" ? decision : decision.decision;
       step.status = "running";
       if (verdict === "timed-out") return { ok: false, note: "no-answer" };

@@ -357,6 +357,26 @@ describe.sequential("AgentService", () => {
       timeoutMs: 20,
     });
     expect(silent).toBe("timed-out");
+
+    // A stopped workflow takes its card with it (65).
+    const run = new AbortController();
+    const stopped = service.requestRoutineApproval({
+      botId: "asha-accounts",
+      routineName: "Weekly payables",
+      question: "Send this email to a@b.c?",
+      details: "Waiting.",
+      timeoutMs: 60_000,
+      signal: run.signal,
+    });
+    const card = () =>
+      service?.listApprovals().find((item) => item.title === "Send this email to a@b.c?");
+    await eventually(() => card()?.status === "pending");
+    run.abort();
+    await expect(stopped).resolves.toBe("timed-out");
+    await eventually(() => card()?.status === "expired");
+    await expect(
+      service.decideApproval({ approvalId: card()?.id ?? "", decision: "approved" }),
+    ).rejects.toThrow(/expired/);
   });
 
   it("files approvals from coworkers and queues the owner's decision back to them", async () => {

@@ -116,6 +116,37 @@ describe("WorkflowEngine", () => {
     expect(run?.steps.at(-1)?.nodeId).toBe("held");
   });
 
+  it("stops, or is deleted, while it waits for the owner, and its card closes (65)", async () => {
+    const team = fakeTeam({ asha: "Invoice 12 is unpaid" });
+    const cards: AbortSignal[] = [];
+    team.executor.askApproval = async (input: { question: string; signal?: AbortSignal }) => {
+      team.asked.push(input.question);
+      if (input.signal) cards.push(input.signal);
+      return new Promise<RoutineApprovalResult>((resolve) =>
+        input.signal?.addEventListener("abort", () => resolve("approved")),
+      );
+    };
+    const { store, engine } = await setup(team);
+    const saved = await store.save(chain);
+    const asked = async (count: number) => {
+      while (team.asked.length < count) await new Promise((resolve) => setTimeout(resolve, 5));
+    };
+    await engine.runNow(saved.id);
+    await asked(1);
+    const run = (await engine.stopRun(engine.state().runs[0]?.id ?? "")).runs[0];
+    expect(run?.status).toBe("stopped");
+    expect(cards[0]?.aborted).toBe(true);
+    await engine.idle();
+    // Even a Yes that comes at that moment starts nothing.
+    expect(team.sent.map((entry) => entry.botId)).toEqual(["asha"]);
+    // It runs again, with a card of its own, and can be deleted while that one waits.
+    await engine.runNow(saved.id);
+    await asked(2);
+    expect(cards[1]?.aborted).toBe(false);
+    expect((await engine.deleteWorkflow(saved.id)).workflows).toEqual([]);
+    expect(cards[1]?.aborted).toBe(true);
+  });
+
   it("refuses to run a workflow that is not finished", async () => {
     const team = fakeTeam({});
     const { store, engine } = await setup(team);
