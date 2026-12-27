@@ -54,7 +54,9 @@ function preloadInter(): Plugin {
 
 export default defineConfig({
   main: {
-    plugins: [externalizeDepsPlugin()],
+    // The team engine is built into its own chunk: left outside it is 559 small files, and
+    // reading them one by one held the main process for 8 to 11 seconds on a cold disk (70).
+    plugins: [externalizeDepsPlugin({ exclude: ["@langchain/core", "@langchain/langgraph"] })],
     build: {
       rollupOptions: {
         // The knowledge worker runs as its own utility process, so it is emitted
