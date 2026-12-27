@@ -1,0 +1,287 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
+import { type JSX, Suspense } from "solid-js";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { SKILL_PACKS } from "../../../shared/skill-packs";
+import type { BotProfile } from "../data";
+import { t } from "../i18n";
+import { OfficePeek } from "../office/OfficePeek";
+import { dismissToast, showToast } from "../toast";
+import { StartExtras } from "../workflow/WorkflowExtras";
+import { ApprovalCard } from "./ApprovalCard";
+import { AttachmentCards } from "./conversation/attachments";
+import DeleteWorkspaceDialog from "./DeleteWorkspaceDialog";
+import { EmptyAction } from "./EmptyState";
+import { IntelligenceOverview } from "./IntelligenceOverview";
+import { McpServerRow } from "./McpServerRow";
+import MoneyView from "./MoneyView";
+import { moneyWord } from "./money-words";
+import { ScheduleList } from "./ScheduleControls";
+import { SkillPacks } from "./SkillPacks";
+import { TeamRunStrip } from "./TeamRunStrip";
+import { Toast } from "./Toast";
+import { ToolCallCard, ToolGroupCard } from "./ToolCallCard";
+import { MenuSwitch } from "./ui/Menu";
+
+// What each button of these small parts really does, beyond answering the press.
+
+const fn = (value?: unknown) => vi.fn(async (..._: unknown[]) => value);
+const press = async (name: string | RegExp) =>
+  fireEvent.click((await screen.findAllByRole("button", { name }))[0] as HTMLElement);
+function show(api: Record<string, unknown>, view: () => JSX.Element) {
+  Object.defineProperty(window, "sahkarmi", { configurable: true, writable: true, value: api });
+  return render(() => <Suspense>{view()}</Suspense>);
+}
+const writeText = vi.fn(async (_: string) => undefined);
+beforeEach(() => {
+  writeText.mockClear();
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  Reflect.deleteProperty(window, "sahkarmi");
+});
+const asha = { id: "asha", name: "Asha", role: "Writer", workspaceId: "w1" } as BotProfile;
+
+it("an approval is refused with the note that was written", async () => {
+  const decide = fn();
+  const approval = {
+    ...{ id: "a1", botId: "asha", title: "Send the offer", details: "To: Mara", status: "pending" },
+    ...{ createdAt: "2026-12-20T08:00:00Z", kind: "action" },
+  };
+  const { container } = show({ approvals: {} }, () => (
+    <ApprovalCard
+      approval={approval as never}
+      bot={asha}
+      onDecide={decide as never}
+      onOpenCoworker={vi.fn()}
+    />
+  ));
+  const fold = container.querySelector(".approval-note-fold") as HTMLDetailsElement;
+  fireEvent.click(fold.querySelector("summary") as HTMLElement);
+  expect(fold.open).toBe(true);
+  fireEvent.input(fold.querySelector("input") as HTMLElement, { target: { value: "Too dear" } });
+  await press(t("approveDont"));
+  await waitFor(() => expect(decide).toHaveBeenCalledOnce());
+  expect(JSON.stringify(decide.mock.calls[0])).toContain("rejected");
+  expect(JSON.stringify(decide.mock.calls[0])).toContain("Too dear");
+});
+
+it("the short message is closed with ×", async () => {
+  show({}, () => <Toast />);
+  showToast({ text: "Kites saved" });
+  await screen.findByText("Kites saved");
+  await press(t("toastClose"));
+  expect(screen.queryByText("Kites saved")).toBeNull();
+  dismissToast();
+});
+
+it("a two-part switch gives the other value", () => {
+  const change = vi.fn();
+  show({}, () => (
+    <MenuSwitch
+      label="Size"
+      value="s"
+      options={[
+        { value: "s", label: "Small" },
+        { value: "l", label: "Large" },
+      ]}
+      onChange={change}
+    />
+  ));
+  expect(screen.getByRole("radio", { name: "Small" })).toHaveAttribute("aria-checked", "true");
+  fireEvent.click(screen.getByRole("radio", { name: "Large" }));
+  expect(change).toHaveBeenCalledWith("l");
+});
+
+it("who is at work is opened; the Office's small window closes", async () => {
+  const open = vi.fn();
+  const close = vi.fn();
+  const work = { kind: "thinking", line: "Reads the bills" } as never;
+  show({}, () => <TeamRunStrip workers={[{ bot: asha, work }]} onOpenCoworker={open} />);
+  fireEvent.click(screen.getByTitle("Asha: Reads the bills"));
+  expect(open).toHaveBeenCalledWith("asha");
+  cleanup();
+  show({}, () => (
+    <OfficePeek
+      {...{ bot: asha, state: "Free", approval: undefined, onDecide: fn() as never }}
+      {...{ onSend: fn(true) as never, onOpenChat: vi.fn(), onClose: close }}
+    />
+  ));
+  await press(t("officePeekClose"));
+  expect(close).toHaveBeenCalledOnce();
+});
+
+it("a work step opens to its own words, and closes", () => {
+  const tool = {
+    ...{ name: "Shell", kind: "command", status: "completed" },
+    ...{ input: "count kites", output: "20 kites" },
+  } as never;
+  const { container } = show({}, () => <ToolCallCard tool={tool} />);
+  const part = container.querySelector("details") as HTMLDetailsElement;
+  fireEvent.click(part.querySelector("summary") as HTMLElement);
+  expect(part.open).toBe(true);
+  expect(part).toHaveTextContent("20 kites");
+  cleanup();
+  const group = show({}, () => <ToolGroupCard tools={[tool, tool]} />).container;
+  const all = group.querySelector("details,button") as HTMLElement;
+  if (!group.querySelector(".tool-step-row")) fireEvent.click(all.querySelector("summary") ?? all);
+  const row = group.querySelector(".tool-step-row") as HTMLElement;
+  const closed = group.textContent;
+  fireEvent.click(row);
+  expect(group.textContent).toContain("20 kites");
+  fireEvent.click(row);
+  expect(group.textContent).toBe(closed);
+});
+
+it("a picture of the screen opens to its files", () => {
+  const file = {
+    ...{ id: "f1", name: "screen.png", size: 10, mimeType: "image/png", previewKind: "image" },
+    ...{ previewUrl: "sahkarmi-attachment://f1", path: "" },
+    origin: { kind: "screen-image", captureId: "c1", capturedAt: "2026-12-20T08:00:00Z" },
+  };
+  const { container } = show({ agent: {} }, () => (
+    <AttachmentCards attachments={[file as never]} onPreview={vi.fn()} onAction={vi.fn()} />
+  ));
+  const part = container.querySelector("details.screen-snapshot") as HTMLDetailsElement;
+  fireEvent.click(part.querySelector("summary") as HTMLElement);
+  expect(part.open).toBe(true);
+});
+
+it("one skill of a pack is installed alone", async () => {
+  const installPack = fn([]);
+  const onSkills = vi.fn();
+  const { container } = show({ customSkills: { installPack } }, () => (
+    <SkillPacks skills={[]} busy={false} run={(action) => action()} onSkills={onSkills} />
+  ));
+  for (const button of [...container.querySelectorAll("button")]) {
+    if (container.querySelector(".skill-pack-skills")) break;
+    if (button.hasAttribute("aria-expanded")) fireEvent.click(button);
+  }
+  fireEvent.click(container.querySelector(".skill-pack-skills button") as HTMLElement);
+  await waitFor(() => expect(onSkills).toHaveBeenCalledWith([]));
+  const [pack, skills] = installPack.mock.calls[0] as [string, string[]];
+  expect(skills).toHaveLength(1);
+  expect(SKILL_PACKS.find((one) => one.id === pack)?.skills).toContain(skills[0]);
+});
+
+it("an empty page's button, a tool server's and a plan's Remove, and the way to the details", async () => {
+  const act = vi.fn();
+  show({}, () => <EmptyAction text="Nothing yet" label="Make one" onAction={act} />);
+  await press("Make one");
+  expect(act).toHaveBeenCalledOnce();
+  cleanup();
+  const remove = vi.fn();
+  const server = {
+    ...{ name: "kite", enabled: true, transport: "stdio", command: "kite", args: [], env: {} },
+    ...{ status: { state: "unknown" }, botIds: null },
+  };
+  show({}, () => (
+    <McpServerRow
+      {...{ server: server as never, bots: [], busy: false, fixes: new Set() as never }}
+      {...{ onToggle: vi.fn(), onEdit: vi.fn(), onTest: vi.fn(), onFix: vi.fn() }}
+      {...{ onCoworkers: vi.fn(), onRemove: remove }}
+    />
+  ));
+  await press(t("mcpRemove"));
+  expect(remove).toHaveBeenCalledOnce();
+  cleanup();
+  const task = {
+    ...{ id: "s1", botId: "asha", text: "Count kites", cadence: { kind: "hourly" } },
+    ...{ enabled: true, nextRunAt: null, lastRunAt: null, lastError: null, createdAt: "" },
+  };
+  const gone = vi.fn();
+  show({}, () => (
+    <ScheduleList
+      schedules={[task as never]}
+      {...{ onToggle: vi.fn(), onRunNow: vi.fn(), onDelete: gone }}
+    />
+  ));
+  await press(t("delete"));
+  expect(gone).toHaveBeenCalledWith(expect.objectContaining({ id: "s1" }));
+  cleanup();
+  const details = document.createElement("div");
+  details.id = "intel-details";
+  details.scrollIntoView = vi.fn();
+  document.body.append(details);
+  const { container } = show({}, () => (
+    <IntelligenceOverview
+      {...{ bots: [asha], queues: {}, approvals: [], onOpenCoworker: vi.fn() }}
+      workspaces={{ activeWorkspaceId: "w1", workspaces: [] }}
+      onOpenAssignments={vi.fn()}
+    />
+  ));
+  fireEvent.click([...container.querySelectorAll(".intel-link")].at(-1) as HTMLElement);
+  expect(details.scrollIntoView).toHaveBeenCalledOnce();
+  details.remove();
+});
+
+it("a workspace is deleted with its coworkers sent where the person chose", async () => {
+  const remove = fn();
+  const workspaces = {
+    activeWorkspaceId: "w1",
+    workspaces: ["w1", "w2", "w3"].map((id) => ({ id, name: `Shop ${id}`, createdAt: "" })),
+  };
+  show({}, () => (
+    <DeleteWorkspaceDialog
+      {...{ workspaceId: "w1", workspaces, onClose: vi.fn(), onDelete: remove as never }}
+    />
+  ));
+  fireEvent.change(document.querySelector("select") as HTMLElement, { target: { value: "w3" } });
+  const last = () => [...document.querySelectorAll('[role="dialog"] button')].at(-1) as HTMLElement;
+  fireEvent.click(last());
+  expect(remove).not.toHaveBeenCalled();
+  await press(t("deleteWorkspaceConfirm"));
+  await waitFor(() =>
+    expect(remove).toHaveBeenCalledWith({ workspaceId: "w1", moveCoworkersTo: "w3" }),
+  );
+});
+
+it("a workflow's web address is copied", async () => {
+  show({ workflows: { webhook: fn({ url: "http://127.0.0.1:1/hook" }) } }, () => (
+    <StartExtras
+      {...{ start: { mode: "webhook" } as never, workflowId: "w", name: "Kites" }}
+      {...{ enabled: true, dirty: false, onStart: vi.fn() }}
+    />
+  ));
+  const line = (await screen.findByLabelText(t("wfWebhookAddress"))).parentElement as HTMLElement;
+  fireEvent.click(within(line).getByRole("button"));
+  await waitFor(() => expect(writeText).toHaveBeenCalledWith("http://127.0.0.1:1/hook"));
+});
+
+it("Money: an unclear file's kind and side are chosen or it is left out; a file opens", async () => {
+  const table = {
+    ...{ name: "One", sheet: null, kind: "invoice", side: "sale", sure: false, rows: 1 },
+    ...{ headings: ["A"], map: { party: 0 }, sample: [["Mara"]], remembered: false },
+  };
+  const odd = { file: "C:\\a\\odd.csv", hash: "h", problem: null, tables: [table] };
+  const mine = { ...{ id: "s", file: "C:\\a\\bills.xlsx", hash: "h", addedAt: "" }, tables: [] };
+  const open = fn();
+  const take = fn({ added: 1, known: 0, skipped: 0 });
+  const records = {
+    ...{ sources: fn([{ ...mine, sample: false, skipped: 0 }]), same: fn([]), open, take },
+    ...{ leaks: fn({ findings: [], missing: [], totals: [] }), pick: fn([odd]) },
+    leakSettings: fn({ pricePercent: "0.5", coins: "1" }),
+  };
+  show({ business: { records } }, () => <MoneyView workspaceId="w1" onAsk={fn(true) as never} />);
+  fireEvent.click(await screen.findByRole("tab", { name: "Your files" }));
+  await press("bills.xlsx");
+  await waitFor(() =>
+    expect(open).toHaveBeenCalledWith({ workspaceId: "w1", file: "C:\\a\\bills.xlsx" }),
+  );
+  const card = async () =>
+    (await screen.findByRole("heading", { name: "odd.csv" })).closest("section") as HTMLElement;
+  await press("Add files");
+  fireEvent.click(within(await card()).getByRole("button", { name: moneyWord("leave-out") }));
+  expect(screen.queryByRole("heading", { name: "odd.csv" })).toBeNull();
+  expect(take).not.toHaveBeenCalled();
+  await press("Add files");
+  const [kind, side] = (await card()).querySelectorAll("select");
+  fireEvent.change(kind as HTMLElement, { target: { value: "order" } });
+  fireEvent.change(side as HTMLElement, { target: { value: "purchase" } });
+  fireEvent.click(within(await card()).getByRole("button", { name: "Add files" }));
+  await waitFor(() => expect(take).toHaveBeenCalledOnce());
+  expect(take.mock.calls[0]?.[0]).toMatchObject({
+    choices: [{ kind: "order", side: "purchase" }],
+  });
+});
