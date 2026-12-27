@@ -11,6 +11,7 @@ import {
   PROVIDER_LABELS,
   type ProviderSetupState,
 } from "../../../shared/ipc";
+import { copyText } from "../clipboard";
 import { LANGUAGE_OPTIONS, type MessageKey, t } from "../i18n";
 import { hasChosenLanguage, language, setLanguage } from "../preferences";
 import { localiseStarterTeam } from "../starter-names";
@@ -246,7 +247,7 @@ export function InitialSetup(props: InitialSetupProps) {
   };
   const [copied, setCopied] = createSignal(false);
   async function copyCode(code: string) {
-    await navigator.clipboard?.writeText(code).catch(() => undefined);
+    await copyText(code);
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   }

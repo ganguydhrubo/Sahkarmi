@@ -37,6 +37,7 @@ import {
 } from "../../../shared/workflow-graph";
 import type { WorkflowBlank } from "../../../shared/workflow-rows";
 import { WORKFLOW_TEMPLATES, workflowFromTemplate } from "../../../shared/workflow-templates";
+import { copyText } from "../clipboard";
 import type { BotProfile } from "../data";
 import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
@@ -602,7 +603,7 @@ export function WorkflowsView(props: WorkflowsViewProps) {
     const current = draft();
     if (!current) return;
     try {
-      await navigator.clipboard.writeText(workflowToText(current));
+      await copyText(workflowToText(current));
       setMessage({ kind: "ok", text: t("wfCopiedWorkflow") });
     } catch (error) {
       setMessage({ kind: "error", text: t("wfFailed", { reason: errorText(error) }) });

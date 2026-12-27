@@ -12,6 +12,7 @@ import {
   type TaskExecutionStrategy,
 } from "../../../shared/ipc";
 import { formatTime } from "../app/chat-lines";
+import { copyText } from "../clipboard";
 import type { BotProfile } from "../data";
 import { errorText } from "../failure-note";
 import { t, tCount } from "../i18n";
@@ -254,7 +255,7 @@ export function OrchestratorView(props: {
 
   const copyReport = async (report: string) => {
     try {
-      await navigator.clipboard.writeText(report);
+      await copyText(report);
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {

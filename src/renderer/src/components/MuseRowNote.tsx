@@ -7,6 +7,7 @@ import {
   MUSE_NOT_INSTALLED,
   MUSE_SHIM_ONLY,
 } from "../../../shared/muse-install";
+import { copyText } from "../clipboard";
 import { t } from "../i18n";
 import { language } from "../preferences";
 import { rememberSettingsSection } from "../settings-section";
@@ -32,7 +33,7 @@ export function MuseRowNote(props: {
   });
   const [copied, setCopied] = createSignal(false);
   async function copy(code: string) {
-    await navigator.clipboard?.writeText(code).catch(() => undefined);
+    await copyText(code);
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   }
