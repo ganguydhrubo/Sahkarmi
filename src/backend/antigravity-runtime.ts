@@ -2,7 +2,10 @@ import { createHash } from "node:crypto";
 import { chmodSync, existsSync } from "node:fs";
 import { mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { inflateRawSync } from "node:zlib";
+import { promisify } from "node:util";
+import { inflateRaw } from "node:zlib";
+
+const inflate = promisify(inflateRaw);
 
 /**
  * Google's official Antigravity ACP server (Agent Client Protocol over stdio), published at
@@ -79,7 +82,7 @@ export async function unzipBuffer(buffer: Buffer, targetDir: string): Promise<st
     if (entry.compressionMethod === 0) {
       fileData = Buffer.from(compressedData);
     } else if (entry.compressionMethod === 8) {
-      fileData = inflateRawSync(compressedData);
+      fileData = await inflate(compressedData);
     } else {
       throw new Error(`Unsupported ZIP compression method: ${entry.compressionMethod}`);
     }
@@ -146,6 +149,9 @@ export interface DownloadAntigravityOptions {
   onProgress?: (progress: number) => void;
 }
 
+/** One download for each folder: a second press of Connect waits for the first (58). */
+const underWay = new Map<string, Promise<string>>();
+
 /**
  * Downloads Google's Antigravity ACP server for this computer, verifies the pinned SHA-256 and
  * unpacks it. Returns the path of agy_acp_server. Does nothing when that version is already there.
@@ -166,6 +172,21 @@ export async function downloadAntigravity(options: DownloadAntigravityOptions): 
   const executablePath = join(targetDir, pin.executableName);
   if (existsSync(executablePath)) return executablePath;
 
+  const running = underWay.get(targetDir);
+  if (running) return running;
+  const job = fetchAndUnpack(options, pin, targetDir, executablePath).finally(() =>
+    underWay.delete(targetDir),
+  );
+  underWay.set(targetDir, job);
+  return job;
+}
+
+async function fetchAndUnpack(
+  options: DownloadAntigravityOptions,
+  pin: AntigravityPlatformPin,
+  targetDir: string,
+  executablePath: string,
+): Promise<string> {
   const fetchImpl = options.fetchImpl ?? fetch;
   const response = await fetchImpl(pin.url);
   if (!response.ok || !response.body) {

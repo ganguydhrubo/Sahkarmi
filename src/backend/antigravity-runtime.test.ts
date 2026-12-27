@@ -92,6 +92,30 @@ describe("antigravity-runtime", () => {
     await expect(stat(join(tmp, "antigravity"))).rejects.toThrow();
   });
 
+  it("a second press while it downloads shares the first download (58)", async () => {
+    let asked = 0;
+    const fakeFetch = async () => {
+      asked += 1;
+      await new Promise((done) => setTimeout(done, 30));
+      return new Response("corrupted-bytes", { status: 200 });
+    };
+    const press = () =>
+      downloadAntigravity({
+        runtimeDirectory: tmp,
+        termsAccepted: true,
+        platform: "win32",
+        arch: "x64",
+        fetchImpl: fakeFetch as unknown as typeof fetch,
+      }).catch((error: Error) => error.message);
+    const [first, second] = await Promise.all([press(), press()]);
+    expect(asked).toBe(1);
+    expect(first).toContain("SHA-256 mismatch");
+    expect(second).toBe(first);
+    // Once it ended, a new press tries again.
+    await press();
+    expect(asked).toBe(2);
+  });
+
   it("unpacks deflated and stored entries from a real archive layout", async () => {
     const zip = buildZip([
       { name: "agy_acp_server.exe", data: Buffer.from("server bytes") },
