@@ -97,8 +97,20 @@ it.runIf(process.platform === "win32")("gives up after its time and says so", as
   leftByACrash();
   const letGo = hold(`${path}-shm`);
   await databasesReady(dir, (line) => log.push(line), 300);
+  // Asked while the file is still held: a slow machine may open it only after a try or two.
+  let opens = true;
+  try {
+    const db = new DatabaseSync(path);
+    try {
+      db.prepare("SELECT count(*) AS n FROM t").get();
+    } finally {
+      db.close();
+    }
+  } catch {
+    opens = false;
+  }
   letGo();
-  skip(log.length === 0, NO_FAULT_HERE);
+  skip(opens, NO_FAULT_HERE);
   expect(log[0]).toMatch(/proofs\.sqlite is still held: .*SQLite 1546/);
 });
 
