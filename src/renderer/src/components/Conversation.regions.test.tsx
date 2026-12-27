@@ -2267,3 +2267,48 @@ describe("Buttons that show only now and then", () => {
     expect(await screen.findByText(t("voiceNoVoice"))).toBeInTheDocument();
   });
 });
+
+describe("connect what a coworker lacks (27 Dec)", () => {
+  const slack = (kind: string) => ({ kind, id: "slack", name: "Slack" });
+  const suggest = (kind: string) => {
+    let play: (event: unknown) => void = () => undefined;
+    Object.assign(bridge.agent, {
+      onEvent: (listener: typeof play) => {
+        play = listener;
+        return () => undefined;
+      },
+    });
+    return () => play({ type: "suggestion-asked", botId: asha.id, found: slack(kind) });
+  };
+  const chip = (name: string) => screen.findByRole("button", { name });
+
+  it.each([
+    ["Done, carry on", 1],
+    ["Not now", 0],
+  ])("after %s a sign-in that ends later sends nothing more", async (answer, sent) => {
+    let signedIn: (done: boolean) => void = () => undefined;
+    const ask = suggest("app");
+    const onSendMessage = vi.fn(async () => true);
+    const onActOnSuggestion = () => new Promise<boolean>((done) => (signedIn = done));
+    mount({ onSendMessage, onActOnSuggestion } as Partial<ConversationArgs>);
+    ask();
+    fireEvent.click(await chip("Connect"));
+    fireEvent.click(await chip(answer));
+    signedIn(true);
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(onSendMessage).toHaveBeenCalledTimes(sent);
+  });
+
+  it("is still there to carry on when adding it led out of the chat", async () => {
+    const ask = suggest("mcp");
+    const onSendMessage = vi.fn(async () => true);
+    mount({ onSendMessage, onActOnSuggestion: async () => undefined } as Partial<ConversationArgs>);
+    ask();
+    fireEvent.click(await chip("Add"));
+    cleanup();
+    mount({ onSendMessage });
+    fireEvent.click(await chip("Done, carry on"));
+    await vi.waitFor(() => expect(onSendMessage).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("button", { name: "Done, carry on" })).toBeNull();
+  });
+});

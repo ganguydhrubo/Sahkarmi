@@ -162,10 +162,9 @@ describe("the voice note", () => {
   it("says why the microphone did not start, and Try again asks again", async () => {
     world.micError = "NotAllowedError";
     await note();
-    await press("Try again");
-    // Without the model the free download is offered again; the note is one press away.
+    // The microphone is allowed now: the note that was asked for starts, not the download offer.
     world.micError = null;
-    await press("Record a voice note instead");
+    await press("Try again");
     expect(await button("Stop")).toBeInTheDocument();
     expect(world.calls.filter((call) => call === "start")).toHaveLength(2);
   });

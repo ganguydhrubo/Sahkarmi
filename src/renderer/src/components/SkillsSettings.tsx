@@ -151,7 +151,10 @@ export function SkillsSettings() {
                           <small>{skill.description}</small>
                         </Show>
                         <small class="extension-source">
-                          {skill.path || "/"} · {t("skillsFiles", { count: String(skill.files) })}
+                          {skill.path || "/"} ·{" "}
+                          {skill.files === 1
+                            ? t("toolKindFileOne")
+                            : t("skillsFiles", { count: String(skill.files) })}
                         </small>
                       </span>
                     </label>

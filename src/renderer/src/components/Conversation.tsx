@@ -15,7 +15,6 @@ import {
   Switch,
   untrack,
 } from "solid-js";
-import type { Suggestion } from "../../../backend/suggest/matcher";
 import { type CheckInUse, isQuietCheckIn } from "../../../shared/checkin";
 import type {
   AgentModelId,
@@ -72,6 +71,13 @@ import { endingFor } from "../proofs";
 import { readOpenScreen, saveOpenScreen } from "../screen-restore";
 import { proOfferOn, siteNotesApi } from "../site-notes-store";
 import { starterPrompts } from "../starter-prompts";
+import {
+  closeOffer,
+  type HelpOffer,
+  helpOffer,
+  offerAnswered,
+  setHelpOffer,
+} from "../suggestion-offer";
 import { teamPlanAsk, teamPlanReply } from "../team-run-text";
 import { showToast } from "../toast";
 import { noteToolTurn } from "../tool-trust";
@@ -2920,22 +2926,24 @@ export function Conversation(props: ConversationProps) {
 
   /** Sends the draft (or `override`, a one-off text such as a quick reply) or schedules it. */
   /** C0b: at most one suggestion on screen, for the coworker it was made for. */
-  const [helpOffer, setHelpOffer] = createSignal<{
-    botId: string;
-    found: Suggestion;
-    ready?: boolean;
-  } | null>(null);
+  // Adding it may lead to another page (Settings, Marketplace): the offer is still here after that.
+  let chatClosed = false;
+  onCleanup(() => {
+    chatClosed = true;
+    if (!helpOffer()?.acted) setHelpOffer(null);
+  });
   /** The thing is connected: the same task goes on, only ever in the chat it was asked in. */
-  function carryOn(offer: { botId: string; found: Suggestion }, text: string) {
-    if (props.bot?.id !== offer.botId) {
-      setHelpOffer({ ...offer, ready: true });
+  function carryOn(offer: HelpOffer, text: string) {
+    // "Done, carry on" or "Not now" was pressed meanwhile: nothing is sent a second time.
+    if (offerAnswered(offer.found)) return;
+    if (chatClosed || props.bot?.id !== offer.botId) {
+      setHelpOffer({ ...offer, acted: true, ready: true });
       return;
     }
-    setHelpOffer(null);
+    closeOffer(offer.found);
     void submitMessage(text);
   }
-  const carryOnFor = (offer: { botId: string; found: Suggestion }) => (text: string) =>
-    carryOn(offer, text);
+  const carryOnFor = (offer: HelpOffer) => (text: string) => carryOn(offer, text);
   async function offerSuggestion(botId: string, text: string) {
     if (!window.sahkarmi.suggest || props.suggestOn === false) return;
     const { mutedKinds, mutedSuggestions } = await import("../suggestion-memory");
@@ -4014,12 +4022,16 @@ export function Conversation(props: ConversationProps) {
               <SuggestionChip
                 suggestion={shown().found}
                 coworker={props.bot?.name}
-                ready={shown().ready}
-                onAct={(found) =>
-                  props.onActOnSuggestion?.(found, shown().botId) ?? Promise.resolve(undefined)
-                }
+                ready={shown().ready || shown().acted}
+                onAct={(found) => {
+                  const offer = shown();
+                  setHelpOffer({ ...offer, acted: true });
+                  const done = props.onActOnSuggestion?.(found, offer.botId);
+                  done?.catch(() => helpOffer()?.found === found && setHelpOffer(offer));
+                  return done ?? Promise.resolve(undefined);
+                }}
                 onCarryOn={carryOnFor(shown())}
-                onClose={() => setHelpOffer(null)}
+                onClose={() => closeOffer(shown().found)}
               />
             </Suspense>
           )}

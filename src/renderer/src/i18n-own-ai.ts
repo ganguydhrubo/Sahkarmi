@@ -9,7 +9,7 @@ export const ownAiEn = {
   ownAiDetect: "Look for AI on this computer",
   ownAiDetecting: "Looking…",
   ownAiFoundNone: "No Ollama or LM Studio is running on this computer right now.",
-  ownAiFound: "{name} is running here with {count} models.",
+  ownAiFound: "{name} is running here. Models: {count}.",
   ownAiAddFound: "Add it",
   ownAiAdd: "Add your own AI",
   ownAiOpen: "Add a local model or your own key",

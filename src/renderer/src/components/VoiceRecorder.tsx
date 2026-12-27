@@ -789,7 +789,7 @@ export function VoiceRecorder(props: {
                   </button>
                 </Show>
                 <Show when={phase() === "error"}>
-                  <button type="button" class="dlg-btn" onClick={() => void start()}>
+                  <button type="button" class="dlg-btn" onClick={() => void start(true)}>
                     {t("voiceTryAgain")}
                   </button>
                 </Show>
