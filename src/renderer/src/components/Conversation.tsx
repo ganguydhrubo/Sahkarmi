@@ -4757,13 +4757,20 @@ export function Conversation(props: ConversationProps) {
             <div class="browser-panel-actions">
               {/* Full screen hides the chat: its approval card and Stop stay in reach here, in
                   the fixed top row, so nothing above the page moves. */}
-              <Show when={browserFullscreen() && props.waitingForApproval}>
+              <Show
+                when={
+                  browserFullscreen() &&
+                  (props.waitingForApproval || (props.pendingApprovals?.length ?? 0) > 0)
+                }
+              >
                 <button
                   type="button"
                   class="browser-panel-action browser-panel-approval"
                   onClick={() => setBrowserFullscreen(false)}
                 >
-                  {t("toolKindApprovalOne")}
+                  {(props.pendingApprovals?.length ?? 0) > 1
+                    ? t("toolKindApprovalMany", { count: String(props.pendingApprovals?.length) })
+                    : t("toolKindApprovalOne")}
                 </button>
               </Show>
               <Show when={browserFullscreen() && props.activeTurnId}>

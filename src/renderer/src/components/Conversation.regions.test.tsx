@@ -474,6 +474,27 @@ describe("Conversation header", () => {
     expect(main).not.toHaveClass("browser-panel-fullscreen");
   });
 
+  it("a waiting send has the button in full screen too, with the right number", () => {
+    const waiting = (id: string) => ({
+      id,
+      botId: asha.id,
+      kind: "action",
+      title: "Send",
+      detail: "",
+    });
+    const view = mount({ browserTabs: [page("1")], activeBrowserTabId: "1" });
+    const browser = openBrowser();
+    fireEvent.click(within(browser).getByRole("button", { name: t("browserExpand") }));
+    view.setState("pendingApprovals", [waiting("p1")] as unknown as ApprovalRequest[]);
+    expect(within(browser).getByRole("button", { name: "1 approval" })).toBeInTheDocument();
+    view.setState("pendingApprovals", [
+      waiting("p1"),
+      waiting("p2"),
+    ] as unknown as ApprovalRequest[]);
+    fireEvent.click(within(browser).getByRole("button", { name: "2 approvals" }));
+    expect(screen.getByRole("main")).not.toHaveClass("browser-panel-fullscreen");
+  });
+
   it("opens the browser by itself and names the coworker while it controls a page", () => {
     mount({
       browserTabs: [page("t1")],
