@@ -251,6 +251,8 @@ export class VoiceService extends EventEmitter {
   #settings: VoiceSettings = { ...DEFAULT_VOICE_SETTINGS };
   #installed = new Set<string>();
   #engineInstalled = false;
+  /** The download that fetches the engine; the others wait for it. */
+  #engineFetcher: AbortSignal | null = null;
   readonly #progress = new Map<string, Progress>();
   #engineInstall: Promise<void> | null = null;
   /** The computer's own voices: instant, nothing to download; preferred when they fit. */
@@ -479,11 +481,24 @@ export class VoiceService extends EventEmitter {
   }
 
   async #ensureEngine(signal: AbortSignal): Promise<void> {
-    if (this.#engineInstalled) return;
-    this.#engineInstall ??= this.#installEngine(signal).finally(() => {
-      this.#engineInstall = null;
-    });
-    await this.#engineInstall;
+    while (!this.#engineInstalled) {
+      signal.throwIfAborted();
+      const shared = this.#engineInstall;
+      const fetcher = this.#engineFetcher;
+      if (!shared) {
+        this.#engineFetcher = signal;
+        this.#engineInstall = this.#installEngine(signal).finally(() => {
+          this.#engineInstall = null;
+        });
+        await this.#engineInstall;
+        return;
+      }
+      // Another download fetches the engine. Cancelling that one must not stop this one: it then
+      // goes on fetching by itself.
+      await shared.catch((error) => {
+        if (!fetcher?.aborted) throw error;
+      });
+    }
   }
 
   async #installEngine(signal: AbortSignal): Promise<void> {

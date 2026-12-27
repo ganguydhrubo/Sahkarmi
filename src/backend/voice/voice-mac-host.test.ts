@@ -606,6 +606,31 @@ describe("VoiceService on a Mac", () => {
     expect(await readdir(join(folder, "voice", "models"))).toEqual([]);
   });
 
+  it("cancelling one voice does not stop another that waits for the same engine", async () => {
+    const asked: string[] = [];
+    const fetchImpl = ((url: string, init?: RequestInit) =>
+      new Promise((_resolve, reject) => {
+        asked.push(String(url));
+        const stop = () =>
+          reject(Object.assign(new Error("This operation was aborted"), { name: "AbortError" }));
+        if (init?.signal?.aborted) stop();
+        else init?.signal?.addEventListener("abort", stop, { once: true });
+      })) as unknown as typeof fetch;
+    const { service } = await macService({ models: [], engine: false, fetchImpl });
+    const phase = (id: string) =>
+      service.getState().models.find((model) => model.id === id)?.phase ?? "";
+    await service.install("indic-hi");
+    await service.install("indic-bn");
+    await vi.waitFor(() => expect(asked).toHaveLength(1));
+    await service.cancel("indic-hi");
+    // The second one now fetches the engine by itself.
+    await vi.waitFor(() => expect(asked).toHaveLength(2));
+    expect(phase("indic-hi")).toBe("idle");
+    expect(phase("indic-bn")).toBe("downloading");
+    await service.cancel("indic-bn");
+    await vi.waitFor(() => expect(phase("indic-bn")).toBe("idle"));
+  });
+
   it("cancels a download in progress", async () => {
     const fetchImpl = ((_url: string, init?: RequestInit) =>
       new Promise((_resolve, reject) => {
