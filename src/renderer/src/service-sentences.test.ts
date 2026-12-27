@@ -1,9 +1,11 @@
 import { afterEach, expect, it } from "vitest";
 import source from "../../backend/agent-service.ts?raw";
+import schedules from "../../backend/schedule-store.ts?raw";
 import { SIGN_IN_ENDED } from "../../shared/turn-failure";
 import { errorText } from "./failure-note";
 import { LANGUAGE_OPTIONS, loadLanguage, t } from "./i18n";
 import { setLanguage } from "./preferences";
+import { STILL_STARTING } from "./service-sentences";
 
 const AGAIN =
   "The AI service had a brief problem, so this message is being sent again in 8 s (try 2 of 2).";
@@ -33,6 +35,19 @@ it("says the service's own sentences in every language, with their numbers and n
     if (code === "en") expect([again, fresh]).toEqual([AGAIN, FRESH]);
     else expect(`${again}${fresh}`).not.toMatch(/brief problem|grown too long/);
   }
+});
+
+it("says that Sahkarmi is still starting in every language", async () => {
+  expect(schedules).toContain(`"${STILL_STARTING}"`);
+  const all = new Set<string>();
+  for (const { code } of LANGUAGE_OPTIONS) {
+    await loadLanguage(code);
+    setLanguage(code);
+    const said = errorText(new Error(`Error invoking remote method 'x': Error: ${STILL_STARTING}`));
+    expect(said).toContain("Sahkarmi");
+    all.add(said);
+  }
+  expect(all.size).toBe(LANGUAGE_OPTIONS.length);
 });
 
 it("the service still writes these sentences", () => {

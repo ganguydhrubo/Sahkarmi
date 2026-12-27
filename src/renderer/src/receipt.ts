@@ -1,4 +1,5 @@
 import type { BotMessage } from "./data";
+import { failureNote } from "./failure-note";
 import { t } from "./i18n";
 
 /** "Done in 2 min · 6 steps · 2 files · 1 approval": only the parts that are not zero. */
@@ -31,7 +32,8 @@ export function receiptText(done: {
  * message, the other notes at the end. Tasks can follow each other without a new message of the
  * owner (an approval, a routine, a phone message), so the lines would pile up at the end.
  */
-export function withNotes(chat: BotMessage[], notes: BotMessage[]): BotMessage[] {
+export function withNotes(messages: BotMessage[], notes: BotMessage[]): BotMessage[] {
+  const chat = withOldFault(messages, notes);
   const lines = new Map<number, BotMessage[]>();
   const rest: BotMessage[] = [];
   for (const note of notes) {
@@ -42,4 +44,32 @@ export function withNotes(chat: BotMessage[], notes: BotMessage[]): BotMessage[]
   }
   if (lines.size === 0) return [...chat, ...rest];
   return [...chat.flatMap((message, index) => [message, ...(lines.get(index) ?? [])]), ...rest];
+}
+
+/** Faults with no other way on than to go on from where the work stopped. */
+export const STOPS_MIDWAY = new Set<NonNullable<BotMessage["fix"]>>([
+  "ai-error",
+  "ai-silent",
+  "network",
+]);
+
+/**
+ * The last message of the owner failed before the app was opened: its note, with the reason and the
+ * one button, is written again (fault 55). Notes of this run speak for themselves.
+ */
+function withOldFault(chat: BotMessage[], notes: BotMessage[]): BotMessage[] {
+  const last = chat.findLast((message) => message.author === "you");
+  if (!last?.failedFor || notes.some((note) => note.fix || note.goesOn)) return chat;
+  // Its work had begun: sent whole once more, the first half would be done twice.
+  const begun = chat.some((line) => line.kind === "tool" && line.turnId === last.turnId);
+  const midway = begun && STOPS_MIDWAY.has(last.failedFor);
+  const note: BotMessage = {
+    id: `old-fault-${last.id}`,
+    author: "bot",
+    body: midway ? t("workStopped") : failureNote("", last.failedFor).body,
+    time: last.time,
+    fix: last.failedFor,
+    ...(begun ? { resume: true } : {}),
+  };
+  return [...chat, note];
 }

@@ -2460,6 +2460,8 @@ export interface ConversationMessage {
   replyToMessageId?: string | null;
   attachments?: AttachmentSummary[];
   delivery?: Pick<QueueDelivery, "id" | "status" | "position">;
+  /** It failed before the app was opened: why, so the chat can still say it. */
+  failedFor?: import("./turn-failure").TurnErrorReason;
   exchange?: AgentExchangeSummary;
   reaction?: MessageReaction | null;
   tool?: ToolCallSummary;

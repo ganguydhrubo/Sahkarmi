@@ -130,7 +130,7 @@ import { placeOf, recordPlaceUse } from "./place-order";
 import { planStatusLine } from "./plan-status";
 import { finishSound, language, nextStepsOn, showOffice } from "./preferences";
 import { onPressFailed, pressFailed } from "./press-failed";
-import { receiptText, withNotes } from "./receipt";
+import { receiptText, STOPS_MIDWAY, withNotes } from "./receipt";
 import { REVEAL_MESSAGE_EVENT } from "./reveal-message";
 import {
   noteRoutineOfferShown,
@@ -423,8 +423,6 @@ const GOES_ON = new Set([
   "chat_renewed",
   "step_hung_goes_on",
 ]);
-/** Faults with no other way on than to go on from where the work stopped. */
-const STOPS_MIDWAY = new Set<NonNullable<BotMessage["fix"]>>(["ai-error", "ai-silent", "network"]);
 /** Sahkarmi goes on by itself after these: a note, not "Something went wrong" (A20). */
 const CALM_NOTES = new Set([
   "transient_retry",

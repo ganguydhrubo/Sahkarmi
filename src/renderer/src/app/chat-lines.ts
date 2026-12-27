@@ -65,6 +65,7 @@ export function toBotMessage(message: ConversationMessage): BotMessage {
     exchange: message.exchange,
     reaction: message.reaction,
     citations: message.citations,
+    failedFor: message.failedFor,
   };
 }
 

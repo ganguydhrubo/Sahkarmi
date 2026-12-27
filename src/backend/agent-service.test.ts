@@ -7222,6 +7222,21 @@ describe.sequential("AgentService wire protocol, queue and recovery", () => {
     expect(deliveries[1]?.text).toContain("Look first at what is already done");
   });
 
+  it("after a restart a failed message still knows why, and only after a restart (55)", async () => {
+    process.env.SAHKARMI_FAKE_FAIL_TURNS = "1";
+    process.env.SAHKARMI_FAKE_FAIL_MESSAGE = "HTTP 401: invalid api key";
+    const first = await readyService();
+    await first.target.sendMessage({ botId: "chief", text: "Make the stock list" });
+    await eventually(() => statusOf(first.target, "chief") === "failed");
+    const failedFor = async (target: AgentService) =>
+      (await target.readConversation("chief")).messages.find((item) => item.author === "user")
+        ?.failedFor;
+    expect(await failedFor(first.target)).toBeUndefined();
+    await first.target.stop();
+    const again = await readyService();
+    expect(await failedFor(again.target)).toBe("sign-in");
+  });
+
   it("unarchives an archived Codex thread, resumes it and runs the waiting message", async () => {
     process.env.SAHKARMI_FAKE_ARCHIVED_THREAD = "1";
     const first = await readyService();

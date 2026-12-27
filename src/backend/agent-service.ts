@@ -8641,6 +8641,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       }
     }
     for (const message of this.#mailbox.conversationMessages(botId)) {
+      // The note that said why is gone with the last run of the app (fault 55).
+      const why = message.status === "failed" ? this.#mailbox.failedBefore(message.id) : null;
+      if (why) message.failedFor = turnErrorReason(why);
       const index = snapshot.messages.findIndex((candidate) => candidate.id === message.id);
       if (index < 0) {
         snapshot.messages.push(message);

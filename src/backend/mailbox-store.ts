@@ -194,6 +194,8 @@ export class MailboxStore {
   #archive: Map<string, ArchivedRecord> | null = null;
   readonly #messageIndex = new Map<string, StoredMessage>();
   readonly #sourceTurnIndex = new Map<string, string>();
+  /** Messages that had failed before this start, with their stored error. */
+  readonly #failedBefore = new Map<string, string>();
 
   constructor(userDataPath: string, sharedRoot: string, options: MailboxStoreOptions = {}) {
     this.#statePath = join(userDataPath, "mailbox.json");
@@ -258,6 +260,9 @@ export class MailboxStore {
       ),
     );
     this.#state = await this.#readStateFile();
+    for (const { id, status, error } of this.#state.deliveries) {
+      if (status === "failed" && error) this.#failedBefore.set(id, error);
+    }
     this.#rebuildIndexes();
     if (this.#state.drafts.length > 0) {
       // Drafts never outlive the session that chose them.
@@ -547,6 +552,11 @@ export class MailboxStore {
         .filter((delivery) => delivery.recipientBotId === botId)
         .map((delivery) => this.#publicDelivery(delivery, positions)),
     };
+  }
+
+  /** The stored error of a message that had failed before this start of the app. */
+  failedBefore(deliveryId: string): string | null {
+    return this.#failedBefore.get(deliveryId) ?? null;
   }
 
   conversationMessages(botId: string): ConversationMessage[] {
