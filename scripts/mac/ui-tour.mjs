@@ -348,9 +348,11 @@ const screens = [
   ["Work", "work"],
   ["Approvals", "approvals"],
   ["Automate", "automate"],
-  ["All features", "all-features"],
-  ["Help", "help"],
+  ["Insights", "insights"],
+  ["Connections", "connections"],
+  ["Library", "library"],
   ["Settings", "settings"],
+  ["Help", "help"],
 ];
 for (const [label, name] of screens) {
   const before = session.problems.length;
@@ -366,8 +368,9 @@ for (const [label, name] of screens) {
     fail(`The ${label} screen threw: ${session.problems.slice(before).join(" | ")}`);
 }
 
-// Help opens as a panel over the chat list: close it so the answer below is in the picture.
-await session.evaluate(`document.querySelector(".help-panel-close")?.click()`);
+// Help opens the tour over the whole window: close it so the answer below is in the picture.
+await must(session.click("Skip", { exact: true }), "The Help tour has no Skip button.");
+await sleep(500);
 
 console.log("6. A real job for the free built-in AI");
 await session.click("Home", { exact: true });
