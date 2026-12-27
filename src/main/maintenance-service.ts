@@ -122,9 +122,21 @@ async function zipFolder(folder: string, target: string): Promise<void> {
   await runFile("/usr/bin/ditto", ["-c", "-k", "--keepParent", folder, target]);
 }
 
+/** Windows has no answer for Documents when the folder was moved or its drive is gone. */
+function saveFolder(): string {
+  for (const name of ["documents", "home"] as const) {
+    try {
+      return app.getPath(name);
+    } catch {
+      // The next one; without any, the save window opens where it last was.
+    }
+  }
+  return "";
+}
+
 export async function exportSahkarmiData(context: DataExportContext): Promise<ExportResult> {
   const destination = await askForDestination(context.parentWindow, {
-    defaultPath: join(app.getPath("documents"), `Sahkarmi-backup-${todayStamp()}.zip`),
+    defaultPath: join(saveFolder(), `Sahkarmi-backup-${todayStamp()}.zip`),
     filters: [{ name: "ZIP archive", extensions: ["zip"] }],
     showsTagField: false,
   });
@@ -178,7 +190,7 @@ export async function exportSahkarmiData(context: DataExportContext): Promise<Ex
 
 export async function exportDiagnostics(context: DiagnosticsExportContext): Promise<ExportResult> {
   const destination = await askForDestination(context.parentWindow, {
-    defaultPath: join(app.getPath("documents"), `Sahkarmi-diagnostics-${todayStamp()}.json`),
+    defaultPath: join(saveFolder(), `Sahkarmi-diagnostics-${todayStamp()}.json`),
     filters: [{ name: "JSON document", extensions: ["json"] }],
     showsTagField: false,
   });

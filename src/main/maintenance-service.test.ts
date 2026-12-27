@@ -15,7 +15,11 @@ const electron = vi.hoisted(() => ({
 vi.mock("electron", () => ({
   app: {
     getVersion: () => "4.5.6",
-    getPath: (name: string) => (name === "documents" ? electron.documents : `unused-${name}`),
+    getPath: (name: string) => {
+      if (name !== "documents") return `unused-${name}`;
+      if (!electron.documents) throw new Error("Failed to get 'documents' path");
+      return electron.documents;
+    },
     isPackaged: false,
   },
   dialog: { showSaveDialog: electron.showSaveDialog },
@@ -86,6 +90,16 @@ function backupBot(id: string) {
 function queue(statuses: string[], paused = false) {
   return { paused, deliveries: statuses.map((status, i) => ({ id: `d${i}`, status })) };
 }
+
+it("still opens the save window when Windows has no Documents folder", async () => {
+  electron.documents = "";
+  electron.showSaveDialog.mockResolvedValue({ canceled: true });
+  await expect(exportSahkarmiData({ parentWindow: null } as unknown as Context)).resolves.toEqual({
+    saved: false,
+  });
+  const options = electron.showSaveDialog.mock.calls[0]?.at(-1);
+  expect(options.defaultPath).toMatch(/^unused-home.*Sahkarmi-backup-.*\.zip$/);
+});
 
 describe("save dialog", () => {
   it("returns saved:false and writes nothing when the dialog is cancelled", async () => {
