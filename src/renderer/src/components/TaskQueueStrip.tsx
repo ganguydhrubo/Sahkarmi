@@ -386,7 +386,7 @@ export function TaskQueueStrip(props: TaskQueueStripProps) {
                 <button
                   type="button"
                   onClick={() => props.onCancel(delivery.id)}
-                  aria-label={`Cancel queued message ${delivery.position ?? ""}`.trim()}
+                  aria-label={`${t("cancel")}: ${friendlyTaskText(delivery.text)}`}
                 >
                   {t("cancel")}
                 </button>

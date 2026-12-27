@@ -21,7 +21,14 @@ import { intelTag, intelText } from "../intel-sentences";
 import { basisWord, plainOperations } from "../intel-words";
 import { language, speechLocale } from "../preferences";
 import { appNote } from "./app-note-words";
+import { detailNote } from "./detail-words";
 import LearnedWeek from "./LearnedWeek";
+
+/** "Claude coworkers", or one of the app's own two groups, in the owner's language. */
+function memoryGroup(label: string): string {
+  const ai = /^(.+) coworkers$/.exec(label)?.[1];
+  return ai ? `${ai} · ${t("navCoworkers")}` : detailNote(label);
+}
 
 /**
  * Settings > Intelligence. Everything shown comes from the local Intelligence Core; nothing
@@ -948,7 +955,7 @@ export function IntelligenceSettings() {
                       <For each={groups()}>
                         {(group) => (
                           <li>
-                            {group.label}: {group.mb} MB ({group.processes})
+                            {memoryGroup(group.label)}: {group.mb} MB ({group.processes})
                           </li>
                         )}
                       </For>

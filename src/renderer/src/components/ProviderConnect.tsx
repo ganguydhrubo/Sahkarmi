@@ -15,6 +15,7 @@ import { t } from "../i18n";
 import { speechLocale } from "../preferences";
 import { pressFailed } from "../press-failed";
 import { AiAccounts } from "./AiAccounts";
+import { detailNote } from "./detail-words";
 import { GeminiAccounts } from "./GeminiAccounts";
 import { ProviderLogo } from "./ProviderLogo";
 
@@ -117,7 +118,7 @@ export function ProviderConnect(props: { agentStatus: AgentStatus }) {
       const email = status(id)?.email;
       if (isOn()) return email ?? t("connectConnectedHere");
       if (found(id)) return t("connectFoundHere");
-      return rowProps.entry.tagline;
+      return detailNote(rowProps.entry.tagline);
     };
     return (
       <li

@@ -4,6 +4,7 @@ import type { ResourceKind } from "../../../shared/resource-access";
 import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
 import { AccessPicker, type AssignTargets, accessSummary, loadAssignTargets } from "./AssignAccess";
+import { detailNote } from "./detail-words";
 
 const KINDS: Array<{ kind: ResourceKind; label: MessageKey }> = [
   { kind: "api", label: "assignmentsKindApi" },
@@ -87,7 +88,7 @@ export function AssignmentsSettings() {
                               })}
                             </small>
                             <Show when={item.note}>
-                              <small class="assignments-note">{item.note}</small>
+                              <small class="assignments-note">{detailNote(item.note ?? "")}</small>
                             </Show>
                             <Show
                               when={editing() === key}

@@ -3074,7 +3074,7 @@ describe("the composer and the queue", () => {
     pausedQueue();
     await tap("Resume");
     pausedQueue();
-    await tap("Cancel queued message 1");
+    await tap("Cancel: Later");
 
     expect(vi.mocked(window.sahkarmi.agent.cancelQueuedMessage)).toHaveBeenCalled();
     expect(vi.mocked(window.sahkarmi.agent.setQueuePaused)).toHaveBeenCalledWith({

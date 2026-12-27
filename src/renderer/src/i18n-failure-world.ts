@@ -26,7 +26,7 @@ export const failureWorld: Record<string, FailureDictionary> = {
     failWhyPlanTooSmall:
       "خطة الذكاء الاصطناعي هذه أصغر من أن تكفي لعمل زميل: فهي تسمح في الدقيقة بكلمات أقل مما تحتاجه مهمة واحدة. الخطوة التالية: اختر نموذجًا آخر أو خطة أكبر من الإعدادات › الذكاء الاصطناعي والنماذج.",
     failWhyToolServer:
-      'تعذّر تشغيل خادم أدوات. الخطوة التالية: أصلحه باستخدام "Test server" في الإعدادات › خوادم MCP.',
+      'تعذّر تشغيل خادم أدوات. الخطوة التالية: أصلحه باستخدام "اختبار الخادم" في الإعدادات › خوادم MCP.',
     workStopped: "توقف العمل قبل أن يكتمل. عند الاستئناف يستمر من حيث توقف.",
     goOnFromThere: "تابع من حيث توقفت. انظر أولًا إلى ما تم إنجازه، ولا تكرره.",
     failWhyAiError:
@@ -53,7 +53,7 @@ export const failureWorld: Record<string, FailureDictionary> = {
     failWhyPlanTooSmall:
       "Dieser KI-Tarif ist zu klein für die Arbeit eines Kollegen: Er erlaubt pro Minute weniger Wörter, als ein Auftrag braucht. Nächster Schritt: unter Einstellungen › KI & Modelle ein anderes Modell oder einen größeren Tarif wählen.",
     failWhyToolServer:
-      'Ein Tool-Server konnte nicht starten. Nächster Schritt: mit "Test server" unter Einstellungen › MCP-Server beheben.',
+      'Ein Tool-Server konnte nicht starten. Nächster Schritt: mit "Server testen" unter Einstellungen › MCP-Server beheben.',
     workStopped:
       "Die Arbeit hat aufgehört, bevor sie fertig war. Beim Fortsetzen geht es dort weiter, wo sie stand.",
     goOnFromThere:
@@ -83,7 +83,7 @@ export const failureWorld: Record<string, FailureDictionary> = {
     failWhyPlanTooSmall:
       "Este plan de IA es demasiado pequeño para el trabajo de un compañero: permite menos palabras por minuto de las que necesita una sola tarea. Siguiente paso: elige otro modelo o un plan mayor en Ajustes › IA y modelos.",
     failWhyToolServer:
-      'No se pudo iniciar un servidor de herramientas. Siguiente paso: arréglalo con "Test server" en Ajustes › Servidores MCP.',
+      'No se pudo iniciar un servidor de herramientas. Siguiente paso: arréglalo con "Probar servidor" en Ajustes › Servidores MCP.',
     workStopped: "El trabajo se detuvo antes de terminar. Al reanudarlo, sigue desde donde estaba.",
     goOnFromThere:
       "Sigue desde donde te detuviste. Mira primero lo que ya está hecho y no lo repitas.",
@@ -112,7 +112,7 @@ export const failureWorld: Record<string, FailureDictionary> = {
     failWhyPlanTooSmall:
       "Ce forfait d'IA est trop petit pour le travail d'un collègue : il autorise moins de mots par minute qu'une seule tâche n'en demande. Étape suivante : choisissez un autre modèle ou un forfait plus grand dans Paramètres › IA et modèles.",
     failWhyToolServer:
-      "Un serveur d'outils n'a pas pu démarrer. Étape suivante : réparez-le avec \"Test server\" dans Paramètres › Serveurs MCP.",
+      "Un serveur d'outils n'a pas pu démarrer. Étape suivante : réparez-le avec \"Tester le serveur\" dans Paramètres › Serveurs MCP.",
     workStopped:
       "Le travail s'est arrêté avant la fin. À la reprise, il continue là où il en était.",
     goOnFromThere:
@@ -137,7 +137,7 @@ export const failureWorld: Record<string, FailureDictionary> = {
     failWhyPlanTooSmall:
       "תוכנית ה-AI הזו קטנה מדי לעבודה של עמית: היא מאפשרת בדקה פחות מילים ממה שמשימה אחת צריכה. הצעד הבא: בחרו מודל אחר או תוכנית גדולה יותר ב-הגדרות › AI ומודלים.",
     failWhyToolServer:
-      'שרת כלים לא הצליח לעלות. הצעד הבא: תקנו אותו עם "Test server" ב-הגדרות › שרתי MCP.',
+      'שרת כלים לא הצליח לעלות. הצעד הבא: תקנו אותו עם "בדיקת שרת" ב-הגדרות › שרתי MCP.',
     workStopped: "העבודה נעצרה לפני שהסתיימה. בהמשך היא תימשך מהמקום שבו נעצרה.",
     goOnFromThere:
       "נא להמשיך מהמקום שבו העבודה נעצרה. קודם יש לבדוק מה כבר נעשה, ולא לעשות זאת שוב.",
@@ -166,7 +166,7 @@ export const failureWorld: Record<string, FailureDictionary> = {
     failWhyPlanTooSmall:
       "Questo piano di IA è troppo piccolo per il lavoro di un collega: consente meno parole al minuto di quante ne serva un solo incarico. Prossimo passo: scegli un altro modello o un piano più grande in Impostazioni › IA e modelli.",
     failWhyToolServer:
-      'Un server di strumenti non è partito. Passo successivo: sistemalo con "Test server" in Impostazioni › Server MCP.',
+      'Un server di strumenti non è partito. Passo successivo: sistemalo con "Prova server" in Impostazioni › Server MCP.',
     workStopped: "Il lavoro si è fermato prima della fine. Riprendendolo, continua da dove era.",
     goOnFromThere:
       "Continua da dove ti sei fermato. Guarda prima che cosa è già fatto e non rifarlo.",
@@ -194,7 +194,7 @@ export const failureWorld: Record<string, FailureDictionary> = {
     failWhyPlanTooSmall:
       "この AI プランは同僚の仕事には小さすぎます。1 分あたりに使える語数が、1 件の仕事に必要な量より少ないためです。次のステップ: 設定 › AI とモデル で別のモデルか、より大きなプランを選んでください。",
     failWhyToolServer:
-      'ツールサーバーを起動できませんでした。次の一歩: 設定 › MCP サーバー の "Test server" で直してください。',
+      'ツールサーバーを起動できませんでした。次の一歩: 設定 › MCP サーバー の "サーバーをテスト" で直してください。',
     workStopped: "作業が終わる前に止まりました。再開すると、止まったところから続きます。",
     goOnFromThere:
       "止まったところから続けてください。まず済んでいることを確認し、同じことを繰り返さないでください。",
@@ -222,7 +222,7 @@ export const failureWorld: Record<string, FailureDictionary> = {
     failWhyPlanTooSmall:
       "이 AI 요금제는 동료의 작업에 비해 너무 작습니다. 한 작업에 필요한 양보다 분당 허용 단어 수가 적습니다. 다음 단계: 설정 › AI 및 모델에서 다른 모델이나 더 큰 요금제를 선택하세요.",
     failWhyToolServer:
-      '도구 서버를 시작하지 못했습니다. 다음 단계: 설정 › MCP 서버의 "Test server"로 고치세요.',
+      '도구 서버를 시작하지 못했습니다. 다음 단계: 설정 › MCP 서버의 "서버 테스트"로 고치세요.',
     workStopped: "작업이 끝나기 전에 멈췄습니다. 다시 시작하면 멈춘 곳부터 이어집니다.",
     goOnFromThere:
       "멈춘 곳부터 이어서 해 주세요. 먼저 이미 끝난 일을 확인하고, 같은 일을 다시 하지 마세요.",
@@ -251,7 +251,7 @@ export const failureWorld: Record<string, FailureDictionary> = {
     failWhyPlanTooSmall:
       "Dit AI-abonnement is te klein voor het werk van een collega: het staat per minuut minder woorden toe dan één opdracht nodig heeft. Volgende stap: kies onder Instellingen › AI en modellen een ander model of een groter abonnement.",
     failWhyToolServer:
-      'Een toolserver kon niet starten. Volgende stap: los het op met "Test server" onder Instellingen › MCP-servers.',
+      'Een toolserver kon niet starten. Volgende stap: los het op met "Server testen" onder Instellingen › MCP-servers.',
     workStopped:
       "Het werk stopte voordat het klaar was. Bij hervatten gaat het verder waar het was.",
     goOnFromThere:
@@ -281,7 +281,7 @@ export const failureWorld: Record<string, FailureDictionary> = {
     failWhyPlanTooSmall:
       "Ten plan AI jest za mały na pracę współpracownika: pozwala na mniej słów na minutę, niż potrzebuje jedno zadanie. Następny krok: wybierz inny model lub większy plan w Ustawienia › AI i modele.",
     failWhyToolServer:
-      'Serwer narzędzi nie mógł się uruchomić. Następny krok: napraw go przyciskiem "Test server" w Ustawienia › Serwery MCP.',
+      'Serwer narzędzi nie mógł się uruchomić. Następny krok: napraw go przyciskiem "Testuj serwer" w Ustawienia › Serwery MCP.',
     workStopped:
       "Praca zatrzymała się przed końcem. Po wznowieniu ruszy od miejsca, w którym stanęła.",
     goOnFromThere:
@@ -311,7 +311,7 @@ export const failureWorld: Record<string, FailureDictionary> = {
     failWhyPlanTooSmall:
       "Este plano de IA é pequeno demais para o trabalho de um colega: permite menos palavras por minuto do que uma única tarefa precisa. Próximo passo: escolha outro modelo ou um plano maior em Configurações › IA e modelos.",
     failWhyToolServer:
-      'Um servidor de ferramentas não conseguiu iniciar. Próximo passo: corrija com "Test server" em Configurações › Servidores MCP.',
+      'Um servidor de ferramentas não conseguiu iniciar. Próximo passo: corrija com "Testar servidor" em Configurações › Servidores MCP.',
     workStopped: "O trabalho parou antes de terminar. Ao retomar, ele continua de onde estava.",
     goOnFromThere:
       "Continue de onde você parou. Veja primeiro o que já está feito e não faça de novo.",
@@ -339,7 +339,7 @@ export const failureWorld: Record<string, FailureDictionary> = {
     failWhyPlanTooSmall:
       "Этот тариф ИИ слишком мал для работы сотрудника: он разрешает в минуту меньше слов, чем нужно одному заданию. Следующий шаг: выберите другую модель или больший тариф в Настройки › ИИ и модели.",
     failWhyToolServer:
-      'Сервер инструментов не запустился. Следующий шаг: исправьте его кнопкой "Test server" в Настройки › Серверы MCP.',
+      'Сервер инструментов не запустился. Следующий шаг: исправьте его кнопкой "Проверить сервер" в Настройки › Серверы MCP.',
     workStopped:
       "Работа остановилась, не дойдя до конца. После возобновления она продолжится с того же места.",
     goOnFromThere:
@@ -368,7 +368,7 @@ export const failureWorld: Record<string, FailureDictionary> = {
     failWhyPlanTooSmall:
       "Bu yapay zekâ planı bir çalışma arkadaşının işi için çok küçük: dakikada izin verdiği kelime sayısı tek bir işin gerektirdiğinden az. Sonraki adım: Ayarlar › Yapay zekâ ve modeller altından başka bir model veya daha büyük bir plan seçin.",
     failWhyToolServer:
-      'Bir araç sunucusu başlatılamadı. Sonraki adım: Ayarlar › MCP sunucuları içindeki "Test server" ile düzeltin.',
+      'Bir araç sunucusu başlatılamadı. Sonraki adım: Ayarlar › MCP sunucuları içindeki "Sunucuyu test et" ile düzeltin.',
     workStopped: "İş bitmeden durdu. Sürdürünce kaldığı yerden devam eder.",
     goOnFromThere:
       "Lütfen kaldığın yerden devam et. Önce nelerin yapıldığına bak ve onları tekrar yapma.",
@@ -391,7 +391,7 @@ export const failureWorld: Record<string, FailureDictionary> = {
     failWhyPlanTooSmall:
       "这个 AI 套餐太小，不够一位同事完成工作：它每分钟允许的字数少于一项工作所需。下一步：在 设置 › AI 与模型 中选择其他模型或更大的套餐。",
     failWhyToolServer:
-      '一个工具服务器无法启动。下一步：在 设置 › MCP 服务器 中用 "Test server" 修复。',
+      '一个工具服务器无法启动。下一步：在 设置 › MCP 服务器 中用 "测试服务器" 修复。',
     workStopped: "工作在完成之前停下了。继续后会从停下的地方接着做。",
     goOnFromThere: "请从停下的地方继续。先看看哪些已经做完，不要重复做。",
     failWhyAiError: "AI 因错误而停止。下一步：重新发送这条消息。AI 自己的原话在下面。",

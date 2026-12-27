@@ -138,19 +138,19 @@ export const ar: WorldDictionary = {
     "أثناء العمل يصبح صفّه برتقاليًا ويذكر ما يفعله، مع شارة صغيرة متحركة على صورته. في محادثة المدير (CEO) يظهر شريط في الأعلى بكل من يعمل الآن.",
   helpQSide: "هل أستطيع أن أسأل شيئًا والزميل مشغول؟",
   helpASide:
-    'نعم. اضغط "Ask on the side" فوق مربع الرسالة. يجيب ذكاء اصطناعي مجاني من المحادثة، ولا تتأثر المهمة.',
+    'نعم. اضغط "اسأل جانبيًا" فوق مربع الرسالة. يجيب ذكاء اصطناعي مجاني من المحادثة، ولا تتأثر المهمة.',
   helpQTeach: "كيف أعلّم زميلًا مهمة في المتصفح؟",
   helpATeach:
-    'افتح المتصفح، اضغط "Take over" ثم "Teach a task". نفّذ المهمة مرة واحدة، اضغط "Stop and save" وأعطها اسمًا. كلمات المرور والرموز لا تُسجَّل أبدًا.',
+    'افتح المتصفح، اضغط "تولَّ التحكم" ثم "علّم مهمة". نفّذ المهمة مرة واحدة، اضغط "إيقاف وحفظ" وأعطها اسمًا. كلمات المرور والرموز لا تُسجَّل أبدًا.',
   helpQTakeover: "كيف أسجّل الدخول أو أنضم إلى مكالمة في المتصفح؟",
   helpATakeover:
-    'اضغط "Take over". تصبح الصفحة لك: انقر واكتب واستخدم الميكروفون والكاميرا. اضغط "Hand back" عند الانتهاء.',
+    'اضغط "تولَّ التحكم". تصبح الصفحة لك: انقر واكتب واستخدم الميكروفون والكاميرا. اضغط "إعادة التحكم" عند الانتهاء.',
   helpQClear: "كيف أحذف رسالة أو أمسح محادثة؟",
   helpAClear:
-    'على الرسالة افتح النقاط الثلاث واختر "Remove from chat". لمسح المحادثة كلها انقر بالزر الأيمن على الزميل واضغط "Clear this chat" مرتين.',
+    'على الرسالة افتح النقاط الثلاث واختر "إزالة من المحادثة". لمسح المحادثة كلها انقر بالزر الأيمن على الزميل واضغط "مسح هذه المحادثة" مرتين.',
   helpQQuiet: "كيف أكتم زميلًا أو أجعل المحادثة غير مقروءة؟",
   helpAQuiet:
-    'انقر بالزر الأيمن على الزميل. الكتم يوقف صوته وإشعاراته. "Mark as unread" يبقي المحادثة في قائمتك. صوت الانتهاء موجود في الإعدادات > General.',
+    'انقر بالزر الأيمن على الزميل. الكتم يوقف صوته وإشعاراته. "وضع علامة غير مقروء" يبقي المحادثة في قائمتك. صوت الانتهاء موجود في الإعدادات > General.',
   helpQPhoneRun: "هل أستطيع بدء روتين من هاتفي؟",
   helpAPhoneRun:
     "نعم، بعد ربط Telegram في الإعدادات. أرسل /routines لرؤية الروتينات و /run مع الاسم لبدء واحد.",
@@ -296,19 +296,19 @@ export const de: WorldDictionary = {
     "Während der Arbeit wird seine Zeile orange und sagt, was er tut, mit einem kleinen bewegten Abzeichen am Bild. Im Chat des CEO zeigt eine Leiste oben alle, die gerade arbeiten.",
   helpQSide: "Kann ich etwas fragen, während ein Kollege beschäftigt ist?",
   helpASide:
-    'Ja. Drücken Sie "Ask on the side" über dem Nachrichtenfeld. Eine kostenlose KI antwortet aus dem Chat, die Aufgabe wird nicht gestört.',
+    'Ja. Drücken Sie "Nebenbei fragen" über dem Nachrichtenfeld. Eine kostenlose KI antwortet aus dem Chat, die Aufgabe wird nicht gestört.',
   helpQTeach: "Wie bringe ich einem Kollegen eine Aufgabe im Browser bei?",
   helpATeach:
-    'Browser öffnen, "Take over" drücken, dann "Teach a task". Die Aufgabe einmal ausführen, "Stop and save" drücken und einen Namen geben. Passwörter und Codes werden nie notiert.',
+    'Browser öffnen, "Übernehmen" drücken, dann "Eine Aufgabe beibringen". Die Aufgabe einmal ausführen, "Stoppen und speichern" drücken und einen Namen geben. Passwörter und Codes werden nie notiert.',
   helpQTakeover: "Wie melde ich mich im Browser an oder nehme an einem Anruf teil?",
   helpATakeover:
-    'Drücken Sie "Take over". Die Seite gehört dann Ihnen: klicken, tippen, Mikrofon und Kamera nutzen. Danach "Hand back" drücken.',
+    'Drücken Sie "Übernehmen". Die Seite gehört dann Ihnen: klicken, tippen, Mikrofon und Kamera nutzen. Danach "Zurückgeben" drücken.',
   helpQClear: "Wie entferne ich eine Nachricht oder leere einen Chat?",
   helpAClear:
-    'Bei der Nachricht die drei Punkte öffnen und "Remove from chat" wählen. Für den ganzen Chat: Rechtsklick auf den Kollegen und zweimal "Clear this chat".',
+    'Bei der Nachricht die drei Punkte öffnen und "Aus dem Chat entfernen" wählen. Für den ganzen Chat: Rechtsklick auf den Kollegen und zweimal "Diesen Chat leeren".',
   helpQQuiet: "Wie schalte ich einen Kollegen stumm oder markiere einen Chat als ungelesen?",
   helpAQuiet:
-    'Rechtsklick auf den Kollegen. Stumm schaltet Ton und Mitteilungen ab. "Mark as unread" hält den Chat in Ihrer Liste. Der Fertig-Ton steht unter Einstellungen > General.',
+    'Rechtsklick auf den Kollegen. Stumm schaltet Ton und Mitteilungen ab. "Als ungelesen markieren" hält den Chat in Ihrer Liste. Der Fertig-Ton steht unter Einstellungen > General.',
   helpQPhoneRun: "Kann ich eine Routine vom Handy starten?",
   helpAPhoneRun:
     "Ja, sobald Telegram in den Einstellungen verbunden ist. Senden Sie /routines für die Liste und /run mit dem Namen zum Starten.",
@@ -453,19 +453,19 @@ export const es: WorldDictionary = {
     "Mientras trabaja, su fila se pone naranja y dice qué hace, con una pequeña insignia en movimiento sobre su imagen. En el chat del CEO, una franja arriba muestra a todos los que trabajan.",
   helpQSide: "¿Puedo preguntar algo mientras un compañero está ocupado?",
   helpASide:
-    'Sí. Pulse "Ask on the side" encima del cuadro de mensaje. Una IA gratuita responde a partir del chat y la tarea no se interrumpe.',
+    'Sí. Pulse "Preguntar aparte" encima del cuadro de mensaje. Una IA gratuita responde a partir del chat y la tarea no se interrumpe.',
   helpQTeach: "¿Cómo le enseño a un compañero una tarea en el navegador?",
   helpATeach:
-    'Abra el navegador, pulse "Take over" y luego "Teach a task". Haga la tarea una vez, pulse "Stop and save" y póngale nombre. Las contraseñas y los códigos nunca se anotan.',
+    'Abra el navegador, pulse "Tomar el control" y luego "Enseñar una tarea". Haga la tarea una vez, pulse "Parar y guardar" y póngale nombre. Las contraseñas y los códigos nunca se anotan.',
   helpQTakeover: "¿Cómo inicio sesión o entro en una llamada en el navegador?",
   helpATakeover:
-    'Pulse "Take over". La página es suya: haga clic, escriba y use el micrófono y la cámara. Pulse "Hand back" al terminar.',
+    'Pulse "Tomar el control". La página es suya: haga clic, escriba y use el micrófono y la cámara. Pulse "Devolver" al terminar.',
   helpQClear: "¿Cómo quito un mensaje o vacío un chat?",
   helpAClear:
-    'En el mensaje abra los tres puntos y elija "Remove from chat". Para vaciar todo el chat, clic derecho en el compañero y pulse "Clear this chat" dos veces.',
+    'En el mensaje abra los tres puntos y elija "Quitar del chat". Para vaciar todo el chat, clic derecho en el compañero y pulse "Vaciar este chat" dos veces.',
   helpQQuiet: "¿Cómo silencio a un compañero o marco un chat como no leído?",
   helpAQuiet:
-    'Clic derecho en el compañero. Silenciar apaga su sonido y avisos. "Mark as unread" mantiene el chat en su lista. El sonido de fin está en Ajustes > General.',
+    'Clic derecho en el compañero. Silenciar apaga su sonido y avisos. "Marcar como no leído" mantiene el chat en su lista. El sonido de fin está en Ajustes > General.',
   helpQPhoneRun: "¿Puedo iniciar una rutina desde el móvil?",
   helpAPhoneRun:
     "Sí, cuando Telegram esté conectado en Ajustes. Envíe /routines para verlas y /run con el nombre para iniciar una.",
@@ -612,19 +612,19 @@ export const fr: WorldDictionary = {
     "Pendant qu’il travaille, sa ligne devient orange et dit ce qu’il fait, avec un petit badge animé sur son image. Dans le chat du CEO, une bande en haut montre tous ceux qui travaillent.",
   helpQSide: "Puis-je poser une question pendant qu’un collègue est occupé ?",
   helpASide:
-    'Oui. Appuyez sur "Ask on the side" au-dessus de la zone de message. Une IA gratuite répond à partir du chat, sans déranger la tâche.',
+    'Oui. Appuyez sur "Demander à côté" au-dessus de la zone de message. Une IA gratuite répond à partir du chat, sans déranger la tâche.',
   helpQTeach: "Comment apprendre à un collègue une tâche dans le navigateur ?",
   helpATeach:
-    'Ouvrez le navigateur, appuyez sur "Take over" puis "Teach a task". Faites la tâche une fois, appuyez sur "Stop and save" et donnez-lui un nom. Les mots de passe et les codes ne sont jamais notés.',
+    'Ouvrez le navigateur, appuyez sur "Prendre la main" puis "Apprendre une tâche". Faites la tâche une fois, appuyez sur "Arrêter et enregistrer" et donnez-lui un nom. Les mots de passe et les codes ne sont jamais notés.',
   helpQTakeover: "Comment me connecter ou rejoindre un appel dans le navigateur ?",
   helpATakeover:
-    'Appuyez sur "Take over". La page est à vous : cliquez, tapez, utilisez le micro et la caméra. Appuyez sur "Hand back" à la fin.',
+    'Appuyez sur "Prendre la main". La page est à vous : cliquez, tapez, utilisez le micro et la caméra. Appuyez sur "Rendre la main" à la fin.',
   helpQClear: "Comment retirer un message ou vider un chat ?",
   helpAClear:
-    'Sur le message, ouvrez les trois points et choisissez "Remove from chat". Pour vider tout le chat, clic droit sur le collègue et appuyez deux fois sur "Clear this chat".',
+    'Sur le message, ouvrez les trois points et choisissez "Retirer du chat". Pour vider tout le chat, clic droit sur le collègue et appuyez deux fois sur "Vider ce chat".',
   helpQQuiet: "Comment couper le son d’un collègue ou marquer un chat comme non lu ?",
   helpAQuiet:
-    'Clic droit sur le collègue. Le mode muet coupe son et notifications. "Mark as unread" garde le chat dans votre liste. Le son de fin est dans Réglages > General.',
+    'Clic droit sur le collègue. Le mode muet coupe son et notifications. "Marquer comme non lu" garde le chat dans votre liste. Le son de fin est dans Réglages > General.',
   helpQPhoneRun: "Puis-je lancer une routine depuis mon téléphone ?",
   helpAPhoneRun:
     "Oui, une fois Telegram connecté dans les réglages. Envoyez /routines pour les voir et /run avec le nom pour en lancer une.",
@@ -769,19 +769,19 @@ export const he: WorldDictionary = {
     "בזמן העבודה השורה שלו נהיית כתומה ומתארת מה הוא עושה, עם תג קטן נע על התמונה. בצ׳אט של ה-CEO פס למעלה מציג את כל מי שעובד.",
   helpQSide: "אפשר לשאול משהו כשעמית עסוק?",
   helpASide:
-    'כן. לחצו "Ask on the side" מעל תיבת ההודעה. בינה מלאכותית חינמית עונה מתוך הצ׳אט, והמשימה לא מופרעת.',
+    'כן. לחצו "לשאול בצד" מעל תיבת ההודעה. בינה מלאכותית חינמית עונה מתוך הצ׳אט, והמשימה לא מופרעת.',
   helpQTeach: "איך מלמדים עמית משימה בדפדפן?",
   helpATeach:
-    'פתחו את הדפדפן, לחצו "Take over" ואז "Teach a task". בצעו את המשימה פעם אחת, לחצו "Stop and save" ותנו לה שם. סיסמאות וקודים לעולם לא נרשמים.',
+    'פתחו את הדפדפן, לחצו "השתלטות" ואז "ללמד משימה". בצעו את המשימה פעם אחת, לחצו "עצירה ושמירה" ותנו לה שם. סיסמאות וקודים לעולם לא נרשמים.',
   helpQTakeover: "איך מתחברים או מצטרפים לשיחה בדפדפן?",
   helpATakeover:
-    'לחצו "Take over". הדף שלכם: לחצו, הקלידו והשתמשו במיקרופון ובמצלמה. בסיום לחצו "Hand back".',
+    'לחצו "השתלטות". הדף שלכם: לחצו, הקלידו והשתמשו במיקרופון ובמצלמה. בסיום לחצו "החזרת השליטה".',
   helpQClear: "איך מסירים הודעה או מנקים צ׳אט?",
   helpAClear:
-    'בהודעה פתחו את שלוש הנקודות ובחרו "Remove from chat". לניקוי כל הצ׳אט: לחיצה ימנית על העמית ולחיצה פעמיים על "Clear this chat".',
+    'בהודעה פתחו את שלוש הנקודות ובחרו "הסרה מהצ׳אט". לניקוי כל הצ׳אט: לחיצה ימנית על העמית ולחיצה פעמיים על "ניקוי הצ׳אט הזה".',
   helpQQuiet: "איך משתיקים עמית או מסמנים צ׳אט כלא נקרא?",
   helpAQuiet:
-    'לחיצה ימנית על העמית. השתקה מכבה את הצליל וההתראות. "Mark as unread" משאיר את הצ׳אט ברשימה. צליל הסיום נמצא בהגדרות > General.',
+    'לחיצה ימנית על העמית. השתקה מכבה את הצליל וההתראות. "סימון כלא נקרא" משאיר את הצ׳אט ברשימה. צליל הסיום נמצא בהגדרות > General.',
   helpQPhoneRun: "אפשר להפעיל שגרה מהטלפון?",
   helpAPhoneRun:
     "כן, אחרי חיבור Telegram בהגדרות. שלחו /routines כדי לראות אותן ו-/run עם השם כדי להפעיל.",
@@ -926,19 +926,19 @@ export const it: WorldDictionary = {
     "Mentre lavora, la sua riga diventa arancione e dice che cosa fa, con un piccolo distintivo animato sull’immagine. Nella chat del CEO una striscia in alto mostra chi sta lavorando.",
   helpQSide: "Posso chiedere qualcosa mentre un collega è occupato?",
   helpASide:
-    'Sì. Prema "Ask on the side" sopra la casella del messaggio. Un’IA gratuita risponde dalla chat e il lavoro non viene disturbato.',
+    'Sì. Prema "Chiedi a parte" sopra la casella del messaggio. Un’IA gratuita risponde dalla chat e il lavoro non viene disturbato.',
   helpQTeach: "Come insegno a un collega un lavoro nel browser?",
   helpATeach:
-    'Apra il browser, prema "Take over" e poi "Teach a task". Faccia il lavoro una volta, prema "Stop and save" e gli dia un nome. Password e codici non vengono mai annotati.',
+    'Apra il browser, prema "Prendi il controllo" e poi "Insegna un’attività". Faccia il lavoro una volta, prema "Ferma e salva" e gli dia un nome. Password e codici non vengono mai annotati.',
   helpQTakeover: "Come accedo o partecipo a una chiamata nel browser?",
   helpATakeover:
-    'Prema "Take over". La pagina è sua: clicchi, scriva, usi microfono e fotocamera. Alla fine prema "Hand back".',
+    'Prema "Prendi il controllo". La pagina è sua: clicchi, scriva, usi microfono e fotocamera. Alla fine prema "Restituisci".',
   helpQClear: "Come tolgo un messaggio o svuoto una chat?",
   helpAClear:
-    'Sul messaggio apra i tre puntini e scelga "Remove from chat". Per svuotare tutta la chat, clic destro sul collega e prema due volte "Clear this chat".',
+    'Sul messaggio apra i tre puntini e scelga "Togli dalla chat". Per svuotare tutta la chat, clic destro sul collega e prema due volte "Svuota questa chat".',
   helpQQuiet: "Come silenzio un collega o segno una chat come non letta?",
   helpAQuiet:
-    'Clic destro sul collega. Il silenzioso spegne suono e notifiche. "Mark as unread" tiene la chat nel suo elenco. Il suono di fine è in Impostazioni > General.',
+    'Clic destro sul collega. Il silenzioso spegne suono e notifiche. "Segna come non letto" tiene la chat nel suo elenco. Il suono di fine è in Impostazioni > General.',
   helpQPhoneRun: "Posso avviare una routine dal telefono?",
   helpAPhoneRun:
     "Sì, quando Telegram è collegato nelle impostazioni. Invii /routines per vederle e /run con il nome per avviarne una.",
@@ -1082,19 +1082,19 @@ export const ja: WorldDictionary = {
     "作業中は行がオレンジになり、していることが表示され、アイコンに小さく動くバッジが付きます。CEO のチャットでは、上の帯に作業中の全員が表示されます。",
   helpQSide: "同僚が忙しいときに質問できますか？",
   helpASide:
-    'はい。メッセージ欄の上の "Ask on the side" を押します。無料の AI がチャットをもとに答え、作業の邪魔はしません。',
+    'はい。メッセージ欄の上の "横で質問する" を押します。無料の AI がチャットをもとに答え、作業の邪魔はしません。',
   helpQTeach: "ブラウザーの仕事を同僚に教えるには？",
   helpATeach:
-    'ブラウザーを開き、"Take over"、次に "Teach a task" を押します。仕事を一度行い、"Stop and save" を押して名前を付けます。パスワードやコードは記録されません。',
+    'ブラウザーを開き、"操作を引き継ぐ"、次に "タスクを教える" を押します。仕事を一度行い、"停止して保存" を押して名前を付けます。パスワードやコードは記録されません。',
   helpQTakeover: "ブラウザーでサインインや通話をするには？",
   helpATakeover:
-    '"Take over" を押します。ページを自分で操作でき、クリック、入力、マイクとカメラが使えます。終わったら "Hand back" を押します。',
+    '"操作を引き継ぐ" を押します。ページを自分で操作でき、クリック、入力、マイクとカメラが使えます。終わったら "操作を戻す" を押します。',
   helpQClear: "メッセージを消す、チャットを空にするには？",
   helpAClear:
-    'メッセージの三点メニューから "Remove from chat" を選びます。チャット全体は、同僚を右クリックして "Clear this chat" を2回押します。',
+    'メッセージの三点メニューから "チャットから削除" を選びます。チャット全体は、同僚を右クリックして "このチャットを消去" を2回押します。',
   helpQQuiet: "同僚をミュートする、チャットを未読にするには？",
   helpAQuiet:
-    '同僚を右クリックします。ミュートで音と通知が止まります。"Mark as unread" でチャットが一覧に残ります。完了音は 設定 > General にあります。',
+    '同僚を右クリックします。ミュートで音と通知が止まります。"未読にする" でチャットが一覧に残ります。完了音は 設定 > General にあります。',
   helpQPhoneRun: "スマホからルーティンを開始できますか？",
   helpAPhoneRun:
     "はい。設定で Telegram を接続すると使えます。/routines で一覧、/run と名前で開始します。",
@@ -1239,19 +1239,19 @@ export const ko: WorldDictionary = {
     "일하는 동안 해당 줄이 주황색이 되고 하는 일을 보여 주며, 그림에 작은 움직이는 배지가 붙습니다. CEO 채팅에서는 위쪽 띠에 일하는 모든 동료가 보입니다.",
   helpQSide: "동료가 바쁠 때 질문해도 되나요?",
   helpASide:
-    '네. 메시지 상자 위의 "Ask on the side"를 누르세요. 무료 AI가 채팅을 바탕으로 답하며 작업은 방해받지 않습니다.',
+    '네. 메시지 상자 위의 "옆에서 물어보기"를 누르세요. 무료 AI가 채팅을 바탕으로 답하며 작업은 방해받지 않습니다.',
   helpQTeach: "브라우저 작업을 동료에게 어떻게 가르치나요?",
   helpATeach:
-    '브라우저를 열고 "Take over", 이어서 "Teach a task"를 누르세요. 작업을 한 번 하고 "Stop and save"를 눌러 이름을 붙입니다. 비밀번호와 코드는 절대 기록되지 않습니다.',
+    '브라우저를 열고 "넘겨받기", 이어서 "작업 가르치기"를 누르세요. 작업을 한 번 하고 "멈추고 저장"를 눌러 이름을 붙입니다. 비밀번호와 코드는 절대 기록되지 않습니다.',
   helpQTakeover: "브라우저에서 로그인하거나 통화에 참여하려면?",
   helpATakeover:
-    '"Take over"를 누르세요. 페이지를 직접 다룰 수 있습니다: 클릭, 입력, 마이크와 카메라 사용. 끝나면 "Hand back"을 누르세요.',
+    '"넘겨받기"를 누르세요. 페이지를 직접 다룰 수 있습니다: 클릭, 입력, 마이크와 카메라 사용. 끝나면 "돌려주기"을 누르세요.',
   helpQClear: "메시지를 지우거나 채팅을 비우려면?",
   helpAClear:
-    '메시지의 점 세 개를 열고 "Remove from chat"을 선택하세요. 채팅 전체는 동료를 오른쪽 클릭하고 "Clear this chat"을 두 번 누릅니다.',
+    '메시지의 점 세 개를 열고 "채팅에서 빼기"을 선택하세요. 채팅 전체는 동료를 오른쪽 클릭하고 "이 채팅 비우기"을 두 번 누릅니다.',
   helpQQuiet: "동료를 음소거하거나 채팅을 읽지 않음으로 표시하려면?",
   helpAQuiet:
-    '동료를 오른쪽 클릭하세요. 음소거하면 소리와 알림이 꺼집니다. "Mark as unread"는 채팅을 목록에 남깁니다. 완료 소리는 설정 > General에 있습니다.',
+    '동료를 오른쪽 클릭하세요. 음소거하면 소리와 알림이 꺼집니다. "읽지 않음으로 표시"는 채팅을 목록에 남깁니다. 완료 소리는 설정 > General에 있습니다.',
   helpQPhoneRun: "휴대폰에서 루틴을 시작할 수 있나요?",
   helpAPhoneRun:
     "네, 설정에서 Telegram을 연결하면 됩니다. /routines로 목록을 보고 /run과 이름을 보내 시작하세요.",
@@ -1397,19 +1397,19 @@ export const nl: WorldDictionary = {
     "Tijdens het werk wordt zijn rij oranje en staat er wat hij doet, met een klein bewegend badge op zijn afbeelding. In de chat van de CEO toont een strook bovenaan iedereen die werkt.",
   helpQSide: "Kan ik iets vragen terwijl een collega bezig is?",
   helpASide:
-    'Ja. Druk op "Ask on the side" boven het berichtvak. Een gratis AI antwoordt vanuit de chat en de taak wordt niet gestoord.',
+    'Ja. Druk op "Even tussendoor vragen" boven het berichtvak. Een gratis AI antwoordt vanuit de chat en de taak wordt niet gestoord.',
   helpQTeach: "Hoe leer ik een collega een taak in de browser?",
   helpATeach:
-    'Open de browser, druk op "Take over" en dan "Teach a task". Doe de taak één keer, druk op "Stop and save" en geef een naam. Wachtwoorden en codes worden nooit genoteerd.',
+    'Open de browser, druk op "Overnemen" en dan "Een taak aanleren". Doe de taak één keer, druk op "Stoppen en opslaan" en geef een naam. Wachtwoorden en codes worden nooit genoteerd.',
   helpQTakeover: "Hoe log ik in of neem ik deel aan een gesprek in de browser?",
   helpATakeover:
-    'Druk op "Take over". De pagina is van u: klikken, typen, microfoon en camera gebruiken. Druk daarna op "Hand back".',
+    'Druk op "Overnemen". De pagina is van u: klikken, typen, microfoon en camera gebruiken. Druk daarna op "Teruggeven".',
   helpQClear: "Hoe verwijder ik een bericht of wis ik een chat?",
   helpAClear:
-    'Open bij het bericht de drie puntjes en kies "Remove from chat". Voor de hele chat: rechtsklik op de collega en druk twee keer op "Clear this chat".',
+    'Open bij het bericht de drie puntjes en kies "Uit de chat halen". Voor de hele chat: rechtsklik op de collega en druk twee keer op "Deze chat leegmaken".',
   helpQQuiet: "Hoe demp ik een collega of markeer ik een chat als ongelezen?",
   helpAQuiet:
-    'Rechtsklik op de collega. Dempen zet geluid en meldingen uit. "Mark as unread" houdt de chat in uw lijst. Het klaar-geluid staat in Instellingen > General.',
+    'Rechtsklik op de collega. Dempen zet geluid en meldingen uit. "Markeren als ongelezen" houdt de chat in uw lijst. Het klaar-geluid staat in Instellingen > General.',
   helpQPhoneRun: "Kan ik een routine starten vanaf mijn telefoon?",
   helpAPhoneRun:
     "Ja, zodra Telegram in Instellingen is gekoppeld. Stuur /routines voor de lijst en /run met de naam om te starten.",
@@ -1555,19 +1555,19 @@ export const pl: WorldDictionary = {
     "Podczas pracy jego wiersz robi się pomarańczowy i mówi, co robi, a na obrazku jest mała ruchoma plakietka. W czacie CEO pasek u góry pokazuje wszystkich, którzy pracują.",
   helpQSide: "Czy mogę o coś zapytać, gdy współpracownik jest zajęty?",
   helpASide:
-    'Tak. Naciśnij "Ask on the side" nad polem wiadomości. Darmowa AI odpowie na podstawie czatu, a zadanie nie zostanie zakłócone.',
+    'Tak. Naciśnij "Zapytaj na boku" nad polem wiadomości. Darmowa AI odpowie na podstawie czatu, a zadanie nie zostanie zakłócone.',
   helpQTeach: "Jak nauczyć współpracownika zadania w przeglądarce?",
   helpATeach:
-    'Otwórz przeglądarkę, naciśnij "Take over", potem "Teach a task". Wykonaj zadanie raz, naciśnij "Stop and save" i nadaj nazwę. Hasła i kody nigdy nie są zapisywane.',
+    'Otwórz przeglądarkę, naciśnij "Przejmij", potem "Naucz zadania". Wykonaj zadanie raz, naciśnij "Zatrzymaj i zapisz" i nadaj nazwę. Hasła i kody nigdy nie są zapisywane.',
   helpQTakeover: "Jak się zalogować lub dołączyć do rozmowy w przeglądarce?",
   helpATakeover:
-    'Naciśnij "Take over". Strona jest Twoja: klikaj, pisz, używaj mikrofonu i kamery. Na koniec naciśnij "Hand back".',
+    'Naciśnij "Przejmij". Strona jest Twoja: klikaj, pisz, używaj mikrofonu i kamery. Na koniec naciśnij "Oddaj".',
   helpQClear: "Jak usunąć wiadomość lub wyczyścić czat?",
   helpAClear:
-    'Przy wiadomości otwórz trzy kropki i wybierz "Remove from chat". Aby wyczyścić cały czat, kliknij współpracownika prawym przyciskiem i naciśnij dwa razy "Clear this chat".',
+    'Przy wiadomości otwórz trzy kropki i wybierz "Usuń z czatu". Aby wyczyścić cały czat, kliknij współpracownika prawym przyciskiem i naciśnij dwa razy "Wyczyść ten czat".',
   helpQQuiet: "Jak wyciszyć współpracownika lub oznaczyć czat jako nieprzeczytany?",
   helpAQuiet:
-    'Kliknij współpracownika prawym przyciskiem. Wyciszenie wyłącza dźwięk i powiadomienia. "Mark as unread" zostawia czat na liście. Dźwięk zakończenia jest w Ustawienia > General.',
+    'Kliknij współpracownika prawym przyciskiem. Wyciszenie wyłącza dźwięk i powiadomienia. "Oznacz jako nieprzeczytane" zostawia czat na liście. Dźwięk zakończenia jest w Ustawienia > General.',
   helpQPhoneRun: "Czy mogę uruchomić rutynę z telefonu?",
   helpAPhoneRun:
     "Tak, gdy Telegram jest połączony w ustawieniach. Wyślij /routines, aby je zobaczyć, i /run z nazwą, aby uruchomić.",
@@ -1712,19 +1712,19 @@ export const pt: WorldDictionary = {
     "Enquanto trabalha, a linha dele fica laranja e diz o que está fazendo, com um pequeno selo animado na imagem. No chat do CEO, uma faixa no topo mostra todos os que estão trabalhando.",
   helpQSide: "Posso perguntar algo enquanto um colega está ocupado?",
   helpASide:
-    'Sim. Clique em "Ask on the side" acima da caixa de mensagem. Uma IA gratuita responde a partir do chat e a tarefa não é interrompida.',
+    'Sim. Clique em "Perguntar à parte" acima da caixa de mensagem. Uma IA gratuita responde a partir do chat e a tarefa não é interrompida.',
   helpQTeach: "Como ensino uma tarefa no navegador a um colega?",
   helpATeach:
-    'Abra o navegador, clique em "Take over" e depois em "Teach a task". Faça a tarefa uma vez, clique em "Stop and save" e dê um nome. Senhas e códigos nunca são anotados.',
+    'Abra o navegador, clique em "Assumir" e depois em "Ensinar uma tarefa". Faça a tarefa uma vez, clique em "Parar e salvar" e dê um nome. Senhas e códigos nunca são anotados.',
   helpQTakeover: "Como faço login ou entro numa chamada no navegador?",
   helpATakeover:
-    'Clique em "Take over". A página é sua: clique, digite, use o microfone e a câmera. Ao terminar, clique em "Hand back".',
+    'Clique em "Assumir". A página é sua: clique, digite, use o microfone e a câmera. Ao terminar, clique em "Devolver".',
   helpQClear: "Como removo uma mensagem ou limpo um chat?",
   helpAClear:
-    'Na mensagem, abra os três pontos e escolha "Remove from chat". Para limpar o chat todo, clique com o botão direito no colega e pressione "Clear this chat" duas vezes.',
+    'Na mensagem, abra os três pontos e escolha "Tirar do chat". Para limpar o chat todo, clique com o botão direito no colega e pressione "Limpar este chat" duas vezes.',
   helpQQuiet: "Como silencio um colega ou marco um chat como não lido?",
   helpAQuiet:
-    'Clique com o botão direito no colega. Silenciar desliga som e notificações. "Mark as unread" mantém o chat na sua lista. O som de conclusão está em Configurações > General.',
+    'Clique com o botão direito no colega. Silenciar desliga som e notificações. "Marcar como não lido" mantém o chat na sua lista. O som de conclusão está em Configurações > General.',
   helpQPhoneRun: "Posso iniciar uma rotina pelo celular?",
   helpAPhoneRun:
     "Sim, quando o Telegram estiver conectado nas configurações. Envie /routines para ver as rotinas e /run com o nome para iniciar uma.",
@@ -1869,19 +1869,19 @@ export const ru: WorldDictionary = {
     "Во время работы его строка становится оранжевой и сообщает, что он делает, а на картинке появляется маленький движущийся значок. В чате CEO полоса сверху показывает всех, кто работает.",
   helpQSide: "Можно ли спросить что-то, пока коллега занят?",
   helpASide:
-    'Да. Нажмите "Ask on the side" над полем сообщения. Бесплатный ИИ ответит по чату, и задача не прервётся.',
+    'Да. Нажмите "Спросить в сторонке" над полем сообщения. Бесплатный ИИ ответит по чату, и задача не прервётся.',
   helpQTeach: "Как научить коллегу задаче в браузере?",
   helpATeach:
-    'Откройте браузер, нажмите "Take over", затем "Teach a task". Выполните задачу один раз, нажмите "Stop and save" и дайте название. Пароли и коды никогда не записываются.',
+    'Откройте браузер, нажмите "Взять управление", затем "Научить задаче". Выполните задачу один раз, нажмите "Остановить и сохранить" и дайте название. Пароли и коды никогда не записываются.',
   helpQTakeover: "Как войти в аккаунт или присоединиться к звонку в браузере?",
   helpATakeover:
-    'Нажмите "Take over". Страница ваша: кликайте, печатайте, используйте микрофон и камеру. В конце нажмите "Hand back".',
+    'Нажмите "Взять управление". Страница ваша: кликайте, печатайте, используйте микрофон и камеру. В конце нажмите "Вернуть управление".',
   helpQClear: "Как удалить сообщение или очистить чат?",
   helpAClear:
-    'У сообщения откройте три точки и выберите "Remove from chat". Чтобы очистить весь чат, щёлкните коллегу правой кнопкой и дважды нажмите "Clear this chat".',
+    'У сообщения откройте три точки и выберите "Убрать из чата". Чтобы очистить весь чат, щёлкните коллегу правой кнопкой и дважды нажмите "Очистить этот чат".',
   helpQQuiet: "Как отключить звук коллеги или пометить чат непрочитанным?",
   helpAQuiet:
-    'Щёлкните коллегу правой кнопкой. Без звука отключает звук и уведомления. "Mark as unread" оставляет чат в списке. Звук завершения находится в Настройки > General.',
+    'Щёлкните коллегу правой кнопкой. Без звука отключает звук и уведомления. "Отметить как непрочитанное" оставляет чат в списке. Звук завершения находится в Настройки > General.',
   helpQPhoneRun: "Можно ли запустить рутину с телефона?",
   helpAPhoneRun:
     "Да, когда Telegram подключён в настройках. Отправьте /routines, чтобы увидеть список, и /run с названием, чтобы запустить.",
@@ -2027,19 +2027,19 @@ export const tr: WorldDictionary = {
     "Çalışırken satırı turuncu olur ve ne yaptığını yazar; resminde küçük hareketli bir rozet görünür. CEO sohbetinde üstteki şerit çalışan herkesi gösterir.",
   helpQSide: "Çalışma arkadaşı meşgulken soru sorabilir miyim?",
   helpASide:
-    'Evet. Mesaj kutusunun üstündeki "Ask on the side" düğmesine basın. Ücretsiz bir yapay zekâ sohbetten yanıt verir, iş etkilenmez.',
+    'Evet. Mesaj kutusunun üstündeki "Kenarda sor" düğmesine basın. Ücretsiz bir yapay zekâ sohbetten yanıt verir, iş etkilenmez.',
   helpQTeach: "Tarayıcıdaki bir işi çalışma arkadaşına nasıl öğretirim?",
   helpATeach:
-    'Tarayıcıyı açın, "Take over" ve ardından "Teach a task" düğmesine basın. İşi bir kez yapın, "Stop and save" düğmesine basıp ad verin. Parolalar ve kodlar asla kaydedilmez.',
+    'Tarayıcıyı açın, "Kontrolü al" ve ardından "Bir görev öğret" düğmesine basın. İşi bir kez yapın, "Durdur ve kaydet" düğmesine basıp ad verin. Parolalar ve kodlar asla kaydedilmez.',
   helpQTakeover: "Tarayıcıda nasıl oturum açar veya görüşmeye katılırım?",
   helpATakeover:
-    '"Take over" düğmesine basın. Sayfa sizindir: tıklayın, yazın, mikrofonu ve kamerayı kullanın. Bitince "Hand back" düğmesine basın.',
+    '"Kontrolü al" düğmesine basın. Sayfa sizindir: tıklayın, yazın, mikrofonu ve kamerayı kullanın. Bitince "Geri ver" düğmesine basın.',
   helpQClear: "Bir mesajı nasıl kaldırır veya sohbeti nasıl temizlerim?",
   helpAClear:
-    'Mesajda üç noktayı açıp "Remove from chat" seçin. Tüm sohbet için çalışma arkadaşına sağ tıklayın ve "Clear this chat" düğmesine iki kez basın.',
+    'Mesajda üç noktayı açıp "Sohbetten kaldır" seçin. Tüm sohbet için çalışma arkadaşına sağ tıklayın ve "Bu sohbeti temizle" düğmesine iki kez basın.',
   helpQQuiet: "Bir çalışma arkadaşını nasıl sessize alır veya sohbeti okunmadı yaparım?",
   helpAQuiet:
-    'Çalışma arkadaşına sağ tıklayın. Sessize almak sesini ve bildirimlerini kapatır. "Mark as unread" sohbeti listenizde tutar. Bitiş sesi Ayarlar > General içindedir.',
+    'Çalışma arkadaşına sağ tıklayın. Sessize almak sesini ve bildirimlerini kapatır. "Okunmadı olarak işaretle" sohbeti listenizde tutar. Bitiş sesi Ayarlar > General içindedir.',
   helpQPhoneRun: "Telefonumdan bir rutin başlatabilir miyim?",
   helpAPhoneRun:
     "Evet, Ayarlar’da Telegram bağlandıktan sonra. Rutinleri görmek için /routines, başlatmak için adıyla birlikte /run gönderin.",
@@ -2180,19 +2180,18 @@ export const zh: WorldDictionary = {
   helpADoing:
     "工作时，他那一行会变成橙色并写明正在做的事，头像上还有一个小的动态徽标。在 CEO 的聊天中，顶部的一条栏会显示所有正在工作的同事。",
   helpQSide: "同事忙的时候我能提问吗？",
-  helpASide: '能。点击消息框上方的 "Ask on the side"。免费的 AI 会根据聊天内容回答，不会打扰任务。',
+  helpASide: '能。点击消息框上方的 "旁边问一句"。免费的 AI 会根据聊天内容回答，不会打扰任务。',
   helpQTeach: "怎样教同事在浏览器里做一项工作？",
   helpATeach:
-    '打开浏览器，点击 "Take over"，再点击 "Teach a task"。把工作做一遍，点击 "Stop and save" 并起个名字。密码和验证码绝不会被记录。',
+    '打开浏览器，点击 "接管"，再点击 "教一个任务"。把工作做一遍，点击 "停止并保存" 并起个名字。密码和验证码绝不会被记录。',
   helpQTakeover: "怎样在浏览器里登录或加入通话？",
-  helpATakeover:
-    '点击 "Take over"。页面由你操作：点击、输入、使用麦克风和摄像头。完成后点击 "Hand back"。',
+  helpATakeover: '点击 "接管"。页面由你操作：点击、输入、使用麦克风和摄像头。完成后点击 "交还"。',
   helpQClear: "怎样移除一条消息或清空聊天？",
   helpAClear:
-    '在消息上打开三个点，选择 "Remove from chat"。要清空整个聊天，右键点击同事并按两次 "Clear this chat"。',
+    '在消息上打开三个点，选择 "从聊天中移除"。要清空整个聊天，右键点击同事并按两次 "清空此聊天"。',
   helpQQuiet: "怎样让同事静音或把聊天标为未读？",
   helpAQuiet:
-    '右键点击同事。静音会关闭他的声音和通知。"Mark as unread" 会让聊天留在你的列表中。完成提示音在 设置 > General。',
+    '右键点击同事。静音会关闭他的声音和通知。"标为未读" 会让聊天留在你的列表中。完成提示音在 设置 > General。',
   helpQPhoneRun: "能用手机启动例行任务吗？",
   helpAPhoneRun:
     "能，在设置中连接 Telegram 之后即可。发送 /routines 查看列表，发送 /run 加名称来启动。",

@@ -12,6 +12,7 @@ import { featureOn } from "../features";
 import { type MessageKey, t } from "../i18n";
 import { createLoad, Loaded } from "../load";
 import { speechLocale } from "../preferences";
+import { detailNote } from "./detail-words";
 import { EmptyAction, focusField } from "./EmptyState";
 import "./hub.css";
 import "./business.css";
@@ -334,12 +335,12 @@ export function BusinessView(props: { bots: BotProfile[] }) {
                       {t(SUPPORT_LABELS[integration.support])}
                     </span>
                   </div>
-                  <p>{integration.summary}</p>
+                  <p>{detailNote(integration.summary)}</p>
                   <dl>
                     <dt>{t("integrationAccess")}</dt>
-                    <dd>{integration.accessNeeded}</dd>
+                    <dd>{detailNote(integration.accessNeeded)}</dd>
                     <dt>{t("integrationToday")}</dt>
-                    <dd>{integration.workaround}</dd>
+                    <dd>{detailNote(integration.workaround)}</dd>
                   </dl>
                 </li>
               )}
