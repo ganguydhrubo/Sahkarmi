@@ -2,6 +2,7 @@ import { createSignal, For, Show } from "solid-js";
 import type { PinnedMessage } from "../../../shared/ipc";
 import { copyText } from "../clipboard";
 import { t } from "../i18n";
+import { pressFailed } from "../press-failed";
 
 /** First line of a pin, short enough for a chip. */
 export function pinTitle(text: string): string {
@@ -59,7 +60,9 @@ export function PinnedMessages(props: {
                   type="button"
                   class="link-button"
                   onClick={() => {
-                    void copyText(pin().text).then(() => setCopied(true));
+                    void copyText(pin().text)
+                      .then(() => setCopied(true))
+                      .catch(pressFailed);
                   }}
                 >
                   {copied() ? t("pinnedCopied") : t("pinnedCopy")}

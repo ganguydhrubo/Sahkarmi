@@ -3,6 +3,7 @@ import type { MyChromeStatus } from "../../../shared/ipc";
 import { copyText } from "../clipboard";
 import { errorText } from "../failure-note";
 import { t } from "../i18n";
+import { pressFailed } from "../press-failed";
 
 /** While waiting for the extension to link, look again every few seconds. */
 const LINK_POLL_MS = 3_000;
@@ -50,8 +51,9 @@ export function MyChromeSettings() {
       await copyText(code);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
-    } catch {
+    } catch (error) {
       setCopied(false);
+      pressFailed(error);
     }
   }
 

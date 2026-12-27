@@ -16,6 +16,7 @@ import { copyText } from "../clipboard";
 import type { BotProfile } from "../data";
 import { errorText } from "../failure-note";
 import { t, tCount } from "../i18n";
+import { pressFailed } from "../press-failed";
 import { AgentAvatar } from "./AgentAvatar";
 import { TeamLimitNote } from "./AiBackupHealth";
 import GoalCard from "./GoalCard";
@@ -258,8 +259,9 @@ export function OrchestratorView(props: {
       await copyText(report);
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
-    } catch {
+    } catch (error) {
       setCopied(false);
+      pressFailed(error);
     }
   };
 

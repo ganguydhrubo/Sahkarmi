@@ -14,6 +14,7 @@ import type {
 import { searchCommands } from "../command-search";
 import { runCommand } from "../commands";
 import type { BotMessage, BotProfile } from "../data";
+import { frameWord } from "../frame-words";
 import { t } from "../i18n";
 import { Conversation, FIRST_LOOK } from "./Conversation";
 import { Dialog } from "./ui/Dialog";
@@ -2071,5 +2072,119 @@ describe("A web page that did not open (A20)", () => {
     expect(navigate).toHaveBeenCalledWith("t1", "reload");
     view.setState("browserTabs", [page("t1")]);
     expect(document.querySelector(".browser-failed-strip")).toBeNull();
+  });
+});
+
+describe("Buttons that show only now and then", () => {
+  const reply = (body: string, extra: Partial<BotMessage> = {}) => ({
+    messages: [note("m1", "bot", body, extra)],
+  });
+  const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+
+  it("one tap on an offered answer sends it", () => {
+    const view = mount(reply("Which day?\nCHOICES: Monday | Tuesday"));
+    click("Tuesday");
+    expect(view.onSendMessage).toHaveBeenCalledOnce();
+    expect(JSON.stringify(vi.mocked(view.onSendMessage).mock.calls[0])).toContain("Tuesday");
+  });
+
+  it("a rule heard in a chat is kept or refused, and a learned thing is taken back", () => {
+    const onUndoLearned = vi.fn();
+    const learned = { source: "rule", undone: false } as unknown as BotMessage["learned"];
+    const view = mount({ ...reply("Always write in blue", { learned }), onUndoLearned });
+    const buttons = () => [...ofBot().querySelectorAll<HTMLElement>(".message-resend")];
+    fireEvent.click(buttons()[0] as HTMLElement);
+    expect(onUndoLearned).toHaveBeenLastCalledWith("m1", true);
+    fireEvent.click(buttons()[1] as HTMLElement);
+    expect(onUndoLearned.mock.lastCall).toEqual(["m1"]);
+    view.setState("messages", [
+      note("m2", "bot", "Likes blue", {
+        status: "Learned",
+        learned: { source: "chat", undone: false } as unknown as BotMessage["learned"],
+      }),
+    ]);
+    click(t("learnedUndo"));
+    expect(onUndoLearned.mock.lastCall).toEqual(["m2"]);
+  });
+
+  it("a source number opens the document it came from", () => {
+    const openSource = vi.fn(async () => undefined);
+    Object.assign(window.sahkarmi, { knowledge: { openSource } });
+    const citations = [
+      { id: "S1", kbId: "kb", documentId: "doc", fileName: "Kites.pdf", excerpt: "Red kites" },
+    ] as unknown as BotMessage["citations"];
+    mount(reply("Red sells best [S1].", { citations }));
+    fireEvent.click(document.querySelector(".citation-pill") as HTMLElement);
+    expect(openSource).toHaveBeenCalledWith("kb", "doc");
+  });
+
+  it("a branched chat opens the one it came from, and older messages are fetched", () => {
+    const onLoadEarlier = vi.fn();
+    const bot = teammate("b-new", "Asha copy", {
+      branchedFrom: { botId: kabir.id, name: "Kabir Notes" } as BotProfile["branchedFrom"],
+    });
+    const view = mount({ ...reply("Hello"), bot, earlierCount: 40, onLoadEarlier });
+    click(t("openSource"));
+    expect(view.onSelectAgent).toHaveBeenCalledWith(kabir.id);
+    click(t("loadEarlier", { count: "40" }));
+    expect(onLoadEarlier).toHaveBeenCalled();
+  });
+
+  it("the effort is saved from the message box and from the settings", async () => {
+    window.localStorage.setItem("sahkarmi:composer-more", "open");
+    const view = mount();
+    fireEvent.change(document.querySelector(".composer-effort select") as HTMLElement, {
+      target: { value: "high" },
+    });
+    await waitFor(() => expect(view.onUpdateBot).toHaveBeenCalledOnce());
+    expect(JSON.stringify(vi.mocked(view.onUpdateBot).mock.calls[0])).toContain(
+      '"reasoningEffort":"high"',
+    );
+    openSettings();
+    fireEvent.change(document.querySelector(".agent-settings-thinking-row select") as HTMLElement, {
+      target: { value: "low" },
+    });
+    await waitFor(() => expect(view.onUpdateBot).toHaveBeenCalledTimes(2));
+    expect(JSON.stringify(vi.mocked(view.onUpdateBot).mock.calls[1])).toContain(
+      '"reasoningEffort":"low"',
+    );
+    window.localStorage.removeItem("sahkarmi:composer-more");
+  });
+
+  it("without an AI the message box has one button that opens the AI settings", () => {
+    const onOpenAiSettings = vi.fn();
+    mount({
+      agentStatus: { ...readyStatus, phase: "blocked", providers: [] } as AgentStatus,
+      onOpenAiSettings,
+    });
+    fireEvent.click(document.querySelector(".composer-connect-link") as HTMLElement);
+    expect(onOpenAiSettings).toHaveBeenCalledOnce();
+  });
+
+  it("a picture the side pane cannot show opens over the chat, with Open and Show in folder", async () => {
+    const scan = file("a9", "scan.tiff", {
+      ...{ previewKind: "image", previewUrl: "sahkarmi-attachment://a9" },
+    } as Partial<AttachmentSummary>);
+    mount(reply("Look", { attachments: [scan] }));
+    click("Preview scan.tiff");
+    const box = await screen.findByRole("dialog");
+    fireEvent.click(within(box).getByRole("button", { name: "Show in folder" }));
+    fireEvent.click(within(box).getByRole("button", { name: "Open" }));
+    await waitFor(() => expect(bridge.agent.openAttachment).toHaveBeenCalledTimes(2));
+    expect(bridge.agent.openAttachment.mock.calls).toEqual([
+      [{ attachmentId: "a9", action: "reveal" }],
+      [{ attachmentId: "a9", action: "open" }],
+    ]);
+  });
+
+  it("reads a reply aloud, and says so when this computer has no voice", async () => {
+    const speak = vi.fn(async () => null);
+    Object.assign(window.sahkarmi, {
+      voice: { speak, onEvent: () => () => undefined, getState: async () => null },
+    });
+    mount(reply("Namaste"));
+    fireEvent.click(within(ofBot()).getByRole("button", { name: frameWord("more-actions") }));
+    fireEvent.click(screen.getByRole("menuitem", { name: t("voiceReadAloud") }));
+    expect(await screen.findByText(t("voiceNoVoice"))).toBeInTheDocument();
   });
 });

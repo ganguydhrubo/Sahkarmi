@@ -16,7 +16,10 @@ export function copySelectionAsPlainText(event: ClipboardEvent): void {
   event.preventDefault();
 }
 
-/** Copies text, falling back to a hidden textarea where the async clipboard is unavailable or refuses. */
+/**
+ * Copies text, falling back to a hidden textarea where the async clipboard is unavailable or
+ * refuses. Rejects when nothing was copied, so no button says "Copied" for nothing.
+ */
 export async function copyText(text: string): Promise<void> {
   if (navigator.clipboard?.writeText) {
     try {
@@ -32,6 +35,7 @@ export async function copyText(text: string): Promise<void> {
   input.style.opacity = "0";
   document.body.append(input);
   input.select();
-  document.execCommand("copy");
+  const done = document.execCommand("copy");
   input.remove();
+  if (!done) throw new Error("The text was not copied.");
 }

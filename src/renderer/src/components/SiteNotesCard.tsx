@@ -1,6 +1,7 @@
 import { createEffect, createSignal, For, on, onCleanup, onMount, Show } from "solid-js";
 import { copyText } from "../clipboard";
 import { t } from "../i18n";
+import { pressFailed } from "../press-failed";
 import { refreshSiteNotes, siteNotesApi, siteNotesView } from "../site-notes-store";
 import { noteUsageEvent } from "../usage-count";
 
@@ -138,9 +139,12 @@ export function ShareLine(props: { place: "home" | "settings" | "about" }) {
             class="share-button"
             onClick={() => {
               noteUsageEvent({ name: "share_clicked", fields: { place: props.place } });
-              void copyText(href());
-              setCopied(true);
-              setTimeout(() => setCopied(false), 4_000);
+              void copyText(href())
+                .then(() => {
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 4_000);
+                })
+                .catch(pressFailed);
             }}
           >
             {t("shareSahkarmi")}

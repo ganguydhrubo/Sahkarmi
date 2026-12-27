@@ -6,6 +6,7 @@ import type { BotProfile } from "../data";
 import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
 import { needsYouTotal, type OwnerAsk } from "../owner-asks";
+import { pressFailed } from "../press-failed";
 import { ApprovalCard, type ApprovalDecide } from "./ApprovalCard";
 import { EmptyState } from "./EmptyState";
 import LapsedApprovals from "./LapsedApprovals";
@@ -38,10 +39,12 @@ function PhoneCommands() {
                 class="link-button"
                 onClick={() => {
                   const text = entry.usage.split(" ")[0] ?? entry.usage;
-                  void copyText(text).then(() => {
-                    setCopied(entry.usage);
-                    setTimeout(() => setCopied(null), 1500);
-                  });
+                  void copyText(text)
+                    .then(() => {
+                      setCopied(entry.usage);
+                      setTimeout(() => setCopied(null), 1500);
+                    })
+                    .catch(pressFailed);
                 }}
               >
                 {copied() === entry.usage ? t("apPhoneCopied") : t("apPhoneCopy")}

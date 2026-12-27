@@ -5,6 +5,7 @@ import { errorText } from "../failure-note";
 import { t } from "../i18n";
 import { createLoad, Loaded } from "../load";
 import { language, speechLocale } from "../preferences";
+import { pressFailed } from "../press-failed";
 import { wallWord } from "../wall-words";
 import { EmptyAction } from "./EmptyState";
 import "./hub.css";
@@ -91,7 +92,7 @@ export function SharedFilesView(props: { compact?: boolean } = {}) {
                 class="files-path-copy own-look"
                 aria-label={t("routineWebhookCopy")}
                 title={t("routineWebhookCopy")}
-                onClick={() => void copyText(listing()?.root ?? "")}
+                onClick={() => void copyText(listing()?.root ?? "").catch(pressFailed)}
               >
                 ⧉
               </button>

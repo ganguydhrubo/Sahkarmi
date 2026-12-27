@@ -4,6 +4,7 @@ import { copyText } from "../clipboard";
 import type { BotProfile } from "../data";
 import { errorText } from "../failure-note";
 import { t } from "../i18n";
+import { pressFailed } from "../press-failed";
 import { TelegramGuide } from "./TelegramGuide";
 
 /** While waiting for the owner to send the code from their phone, check every few seconds. */
@@ -23,8 +24,9 @@ export function TelegramSettings(props: { bots: BotProfile[] }) {
       await copyText(`/start ${code}`);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
-    } catch {
+    } catch (error) {
       setCopied(false);
+      pressFailed(error);
     }
   }
 

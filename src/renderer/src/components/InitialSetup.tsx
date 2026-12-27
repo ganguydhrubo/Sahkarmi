@@ -25,6 +25,7 @@ import { ProviderPicker, type ProviderPickerOption } from "./ProviderPicker";
 import { Dialog } from "./ui/Dialog";
 import "./first-run.css";
 import { errorText } from "../failure-note";
+import { pressFailed } from "../press-failed";
 
 /** "More AIs": the Settings lists in the shared dialog (loads only when opened). */
 const FirstRunMoreAis = lazy(() => import("./FirstRunMoreAis"));
@@ -247,9 +248,13 @@ export function InitialSetup(props: InitialSetupProps) {
   };
   const [copied, setCopied] = createSignal(false);
   async function copyCode(code: string) {
-    await copyText(code);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+    try {
+      await copyText(code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch (error) {
+      pressFailed(error);
+    }
   }
   async function cancelSignIn(id: AgentProviderId) {
     await window.sahkarmi.providerSetup.cancel?.(id).catch(() => undefined);

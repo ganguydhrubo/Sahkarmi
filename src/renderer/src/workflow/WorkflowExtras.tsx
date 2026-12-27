@@ -17,6 +17,7 @@ import type { BotProfile } from "../data";
 import { type MessageKey, t, tCount } from "../i18n";
 import { learnWord } from "../learn-words";
 import { speechLocale } from "../preferences";
+import { pressFailed } from "../press-failed";
 import { BOX_KINDS } from "./canvas-model";
 
 const api = () => window.sahkarmi.workflows;
@@ -376,8 +377,12 @@ export function StartExtras(props: {
               <button
                 type="button"
                 onClick={() => {
-                  void copyText(url()).then(() => setCopied(true));
-                  setTimeout(() => setCopied(false), 2000);
+                  void copyText(url())
+                    .then(() => {
+                      setCopied(true);
+                      setTimeout(() => setCopied(false), 2000);
+                    })
+                    .catch(pressFailed);
                 }}
               >
                 {copied() ? t("wfCopied") : t("wfCopy")}

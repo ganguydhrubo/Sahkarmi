@@ -24,4 +24,11 @@ describe("copyText", () => {
     expect(copied).toBe("kite");
     expect(document.querySelector("textarea")).toBeNull();
   });
+
+  it("says no when nothing was copied, so no button claims it (67)", async () => {
+    vi.stubGlobal("navigator", {});
+    Object.defineProperty(document, "execCommand", { configurable: true, value: () => false });
+    await expect(copyText("kite")).rejects.toThrow("not copied");
+    expect(document.querySelector("textarea")).toBeNull();
+  });
 });

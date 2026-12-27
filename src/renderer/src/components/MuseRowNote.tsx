@@ -12,6 +12,7 @@ import { t } from "../i18n";
 import { language } from "../preferences";
 import { rememberSettingsSection } from "../settings-section";
 import "./muse-code.css";
+import { pressFailed } from "../press-failed";
 import { museCodeText } from "./muse-code-text";
 
 /**
@@ -33,9 +34,13 @@ export function MuseRowNote(props: {
   });
   const [copied, setCopied] = createSignal(false);
   async function copy(code: string) {
-    await copyText(code);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+    try {
+      await copyText(code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch (error) {
+      pressFailed(error);
+    }
   }
   const command = () => (platform() === "win32" ? MUSE_INSTALL_WINDOWS : MUSE_INSTALL_UNIX);
   if (props.part === "missing") {
