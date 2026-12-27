@@ -467,7 +467,7 @@ export function App() {
     language() === "en"
       ? knownModels()
       : knownModels().map((option) =>
-          option.id === "opencode-free" ? { ...option, label: noteWord("freeModel") } : option,
+          option.id === "opencode-free" ? { ...option, name: noteWord("freeModel") } : option,
         ),
   );
   // The daily usage picture asks the window two things: the usual Quick/Careful/Free, the brief.

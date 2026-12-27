@@ -139,7 +139,6 @@ import {
   type MediaPreview,
   ONBOARDING_CHOICES,
   type RightPanelMode,
-  reasoningLabel,
   SETTINGS_PANEL_MAX,
   SETTINGS_PANEL_MIN,
 } from "./conversation/model";
@@ -861,6 +860,7 @@ export function addressToUrl(value: string): string {
 }
 
 import { displayName, roleLine } from "../display-name";
+import { reasoningLabel } from "../effort-words";
 import { lastWorkStopped } from "../last-work";
 import { morningWord } from "../morning-words";
 import { noteWord } from "../note-words";

@@ -701,9 +701,9 @@ const gap: Record<string, string> = {
   waitMemory:
     "Ta wiadomość czeka na wolną pamięć i zacznie się sama, gdy tylko się zwolni. Teraz pracuje {working} współpracowników. Zamknięcie innych aplikacji pomaga.",
   waitMemoryLimit:
-    "Ta wiadomość czeka: Sahkarmi jest blisko ustawionego przez Ciebie limitu pamięci. Zacznie się sama, gdy pamięć się zwolni. Limit możesz podnieść w Settings > Features.",
+    "Ta wiadomość czeka: Sahkarmi jest blisko ustawionego przez Ciebie limitu pamięci. Zacznie się sama, gdy pamięć się zwolni. Limit możesz podnieść w Ustawienia › Funkcje.",
   waitTurn:
-    "Pracuje już {working} współpracowników, więc ta wiadomość czeka na swoją kolej i zacznie się, gdy ktoś skończy. Liczbę możesz zmienić w Settings > Features.",
+    "Pracuje już {working} współpracowników, więc ta wiadomość czeka na swoją kolej i zacznie się, gdy ktoś skończy. Liczbę możesz zmienić w Ustawienia › Funkcje.",
   connectDisconnect: "Rozłącz",
   connectDisconnectClaude:
     "Odłączyć Claude od Sahkarmi? Twoi współpracownicy, czaty i pliki zostaną. Współpracownicy korzystający z Claude poczekają, aż znów połączysz Claude (tym lub innym kontem) albo wybierzesz inny model.",

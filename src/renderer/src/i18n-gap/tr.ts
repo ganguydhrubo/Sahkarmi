@@ -701,9 +701,9 @@ const gap: Record<string, string> = {
   waitMemory:
     "Bu mesaj boş bellek bekliyor ve bellek boşalır boşalmaz kendiliğinden başlayacak. Şu an {working} iş arkadaşı çalışıyor. Diğer uygulamaları kapatmak yardımcı olur.",
   waitMemoryLimit:
-    "Bu mesaj bekliyor: Sahkarmi belirlediğiniz bellek sınırına yakın. Bellek boşalır boşalmaz kendiliğinden başlayacak. Sınırı Settings > Features bölümünden yükseltebilirsiniz.",
+    "Bu mesaj bekliyor: Sahkarmi belirlediğiniz bellek sınırına yakın. Bellek boşalır boşalmaz kendiliğinden başlayacak. Sınırı Ayarlar › Özellikler bölümünden yükseltebilirsiniz.",
   waitTurn:
-    "Zaten {working} iş arkadaşı çalışıyor, bu yüzden bu mesaj sırasını bekliyor ve biri bitirir bitirmez başlayacak. Sayıyı Settings > Features bölümünden değiştirebilirsiniz.",
+    "Zaten {working} iş arkadaşı çalışıyor, bu yüzden bu mesaj sırasını bekliyor ve biri bitirir bitirmez başlayacak. Sayıyı Ayarlar › Özellikler bölümünden değiştirebilirsiniz.",
   connectDisconnect: "Bağlantıyı kes",
   connectDisconnectClaude:
     "Claude'un Sahkarmi ile bağlantısı kesilsin mi? Çalışma arkadaşlarınız, sohbetleriniz ve dosyalarınız kalır. Claude kullanan çalışma arkadaşları, Claude'u yeniden bağlayana (bu veya başka bir hesapla) ya da başka bir model seçene kadar bekler.",

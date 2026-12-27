@@ -9,9 +9,9 @@ export const intelligenceBn: IntelligenceDictionary = {
   intelModeObserve: "দেখছে",
   intelModeAdaptive: "অ্যাডাপটিভ",
   intelModeHintOff:
-    'কিছুই রেকর্ড হয় না। Settings > Features-এ "Intelligence: learn from finished work" চালু করুন।',
+    'কিছুই রেকর্ড হয় না। সেটিংস › ফিচার-এ "Intelligence: learn from finished work" চালু করুন।',
   intelModeHintObserve:
-    "Sahkarmi শেষ হওয়া কাজ রেকর্ড করে, তা থেকে শেখে আর পরামর্শ দেয়। কিছুই বদলায় না। অ্যাডাপটিভ টিম রান Settings > Features-এ চালু করুন।",
+    "Sahkarmi শেষ হওয়া কাজ রেকর্ড করে, তা থেকে শেখে আর পরামর্শ দেয়। কিছুই বদলায় না। অ্যাডাপটিভ টিম রান সেটিংস › ফিচার-এ চালু করুন।",
   intelModeHintAdaptive:
     "টিম রানে কোনো কাজ ভালো রেকর্ডের সহকর্মীর কাছে যেতে পারে, যে কাজে সাধারণ সহকর্মী দুর্বল সেখানে অন্যরা পরীক্ষামূলক কাজ পেতে পারে, সরানো সহকর্মীর জায়গায় অন্য কেউ আসতে পারে, আর একইভাবে দুবার ব্যর্থ কাজ থামানো হতে পারে। প্রতিটি সিদ্ধান্ত নিচে দেখা যায়।",
   intelRefresh: "রিফ্রেশ",
@@ -114,7 +114,7 @@ export const intelligenceBn: IntelligenceDictionary = {
   intelRuntimes: "Sahkarmi আর তার AI রানটাইম এখন",
   intelControlsTitle: "শেখা ফিরিয়ে নিন",
   intelControlsHint:
-    "Settings > Features-এ ইন্টেলিজেন্স বন্ধ করলেই এটি থেমে যায়। ব্যর্থতার পূর্বাভাস আগের সংস্করণে ফেরাতে পারেন, বা এই ওয়ার্কস্পেসে শেখা সব ভুলে যেতে পারেন।",
+    "সেটিংস › ফিচার-এ ইন্টেলিজেন্স বন্ধ করলেই এটি থেমে যায়। ব্যর্থতার পূর্বাভাস আগের সংস্করণে ফেরাতে পারেন, বা এই ওয়ার্কস্পেসে শেখা সব ভুলে যেতে পারেন।",
   intelRollback: "এই সংস্করণে ফিরুন",
   intelRollbackNone: "এখনও কোনো আগের সংস্করণ নেই।",
   intelReset: "এই ওয়ার্কস্পেসের শেখা ভুলে যান",

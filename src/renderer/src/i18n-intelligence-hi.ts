@@ -9,9 +9,9 @@ export const intelligenceHi: IntelligenceDictionary = {
   intelModeObserve: "देख रहा है",
   intelModeAdaptive: "अडैप्टिव",
   intelModeHintOff:
-    'कुछ भी रिकॉर्ड नहीं होता। Settings > Features में "Intelligence: learn from finished work" चालू करें।',
+    'कुछ भी रिकॉर्ड नहीं होता। सेटिंग्स › फ़ीचर में "Intelligence: learn from finished work" चालू करें।',
   intelModeHintObserve:
-    "Sahkarmi पूरे हुए काम को रिकॉर्ड करता है, उससे सीखता है और सलाह देता है। यह कुछ नहीं बदलता। अडैप्टिव टीम रन Settings > Features में चालू करें।",
+    "Sahkarmi पूरे हुए काम को रिकॉर्ड करता है, उससे सीखता है और सलाह देता है। यह कुछ नहीं बदलता। अडैप्टिव टीम रन सेटिंग्स › फ़ीचर में चालू करें।",
   intelModeHintAdaptive:
     "टीम रन में कोई काम बेहतर रिकॉर्ड वाले सहकर्मी को जा सकता है, जिस काम में सामान्य सहकर्मी कमजोर है उसमें दूसरों को आज़माइशी काम मिल सकते हैं, हटाए गए सहकर्मी की जगह कोई और ले सकता है, और एक ही तरह से दो बार फेल हुआ काम रोका जा सकता है। हर फैसला नीचे दिखता है।",
   intelRefresh: "रिफ्रेश",
@@ -114,7 +114,7 @@ export const intelligenceHi: IntelligenceDictionary = {
   intelRuntimes: "Sahkarmi और उसके AI रनटाइम अभी",
   intelControlsTitle: "सीखा हुआ वापस लें",
   intelControlsHint:
-    "Settings > Features में इंटेलिजेंस बंद करते ही यह रुक जाता है। आप फेल होने के अनुमान को पुराने संस्करण पर ला सकते हैं, या इस वर्कस्पेस में सीखा सब कुछ भुला सकते हैं।",
+    "सेटिंग्स › फ़ीचर में इंटेलिजेंस बंद करते ही यह रुक जाता है। आप फेल होने के अनुमान को पुराने संस्करण पर ला सकते हैं, या इस वर्कस्पेस में सीखा सब कुछ भुला सकते हैं।",
   intelRollback: "इस संस्करण पर लौटें",
   intelRollbackNone: "अभी कोई पुराना संस्करण नहीं।",
   intelReset: "इस वर्कस्पेस का सीखा हुआ भुला दें",

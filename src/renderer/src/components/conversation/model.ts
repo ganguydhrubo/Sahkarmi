@@ -206,9 +206,3 @@ export const AVATAR_SHAPE_LABELS: Record<BotAvatarShape, string> = {
   cloud: "cloud",
   teardrop: "teardrop",
 };
-
-/** Readable name of a reasoning effort: "xhigh" reads "Extra high", the rest are capitalised. */
-export function reasoningLabel(effort: AgentReasoningEffort): string {
-  if (effort === "xhigh") return "Extra high";
-  return effort.charAt(0).toUpperCase() + effort.slice(1);
-}

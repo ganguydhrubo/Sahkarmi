@@ -19,7 +19,7 @@ export const handsOnBn: HandsOnDictionary = {
   homeSampleRunning: "নমুনা খুলছে…",
   alwaysAllow: "সবসময় অনুমতি দিন",
   alwaysAllowHint:
-    "আপনি এটা তিনবার অনুমতি দিয়েছেন। এই সহকর্মী কি এমন কাজ সবসময় করতে পারবে? Settings › Permissions-এ যখন খুশি সরান।",
+    "আপনি এটা তিনবার অনুমতি দিয়েছেন। এই সহকর্মী কি এমন কাজ সবসময় করতে পারবে? সেটিংস › অনুমতি-এ যখন খুশি সরান।",
   engineInterruptedMore: "আর {count}টি থেমে যাওয়া কাজ",
   engineDismissAll: "সব সরান",
   lvLive: "Open Dive",

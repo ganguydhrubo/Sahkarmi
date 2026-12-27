@@ -14,6 +14,7 @@ import {
 import { formatTime } from "../app/chat-lines";
 import { copyText } from "../clipboard";
 import type { BotProfile } from "../data";
+import { reasoningLabel } from "../effort-words";
 import { errorText } from "../failure-note";
 import { t, tCount } from "../i18n";
 import { pressFailed } from "../press-failed";
@@ -62,11 +63,6 @@ const STATUS_KEYS: Record<string, Parameters<typeof t>[0]> = {
 function statusLabel(status: string): string {
   const key = STATUS_KEYS[status];
   return key ? t(key) : status;
-}
-
-function effortLabel(effort: AgentReasoningEffort): string {
-  if (effort === "xhigh") return "Extra high";
-  return `${effort.slice(0, 1).toUpperCase()}${effort.slice(1)}`;
 }
 
 /** Older runs have no verdict: read their pass/fail. */
@@ -402,7 +398,7 @@ export function OrchestratorView(props: {
                       }}
                     >
                       <For each={effortChoices()}>
-                        {(effort) => <option value={effort}>{effortLabel(effort)}</option>}
+                        {(effort) => <option value={effort}>{reasoningLabel(effort)}</option>}
                       </For>
                     </select>
                   </label>
