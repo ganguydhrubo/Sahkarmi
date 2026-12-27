@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readdir, readFile, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 
 /**
@@ -24,6 +24,8 @@ interface Entry {
   bytes: number;
   /** Kept only in case: when it was written before the turn. Unchanged at its end, it is let go. */
   before?: number;
+  /** When the kept file was written: put back with it (a Mac's copy would get the time of now). */
+  was?: number;
   /** When the file was last written as the turn ended (null: gone). Absent: the turn never ended. */
   after?: number | null;
 }
@@ -35,6 +37,10 @@ export interface UndoResult {
 }
 
 const writtenAt = async (path: string) => (await stat(path).catch(() => null))?.mtimeMs ?? null;
+
+/** The same moment; setting a file's time may lose the parts below a millisecond. */
+const sameTime = (one: number | null, other: number | null) =>
+  one === other || (one !== null && other !== null && Math.abs(one - other) < 1);
 
 interface Manifest {
   botId: string;
@@ -175,7 +181,7 @@ export class UndoStore {
       await mkdir(dir, { recursive: true });
       await copyFile(path, join(dir, copy));
       const before = inCase ? { before: info.mtimeMs } : {};
-      manifest.entries.push({ path, copy, bytes: info.size, ...before });
+      manifest.entries.push({ path, copy, bytes: info.size, was: info.mtimeMs, ...before });
       this.#sinceLook += info.size;
       kept += 1;
     }
@@ -236,7 +242,7 @@ export class UndoStore {
     let restored = 0;
     let kept = 0;
     for (const entry of [...manifest.entries].reverse()) {
-      if (entry.after !== undefined && (await writtenAt(entry.path)) !== entry.after) {
+      if (entry.after !== undefined && !sameTime(await writtenAt(entry.path), entry.after)) {
         kept += 1;
         continue;
       }
@@ -245,6 +251,9 @@ export class UndoStore {
       } else {
         await mkdir(dirname(entry.path), { recursive: true });
         await copyFile(join(dir, entry.copy), entry.path);
+        // Else the undo of the turn before would take this for somebody's newer work.
+        const was = entry.was === undefined ? null : new Date(entry.was);
+        if (was) await utimes(entry.path, was, was).catch(() => undefined);
       }
       restored += 1;
     }

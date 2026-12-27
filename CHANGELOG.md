@@ -75,7 +75,8 @@ All notable changes to Sahkarmi are documented here. The project follows
 - Names and descriptions in Settings > Features, the ready jobs, reasons, and lines in Activity,
   Voice and Connections are said in your language.
 - A step of a team's plan is listed by its name, not by the whole message to the coworker.
-- Undo keeps the order of two tasks that ended in the same moment.
+- Undo keeps the order of two steps that ended in the same moment, and on a Mac it puts back a
+  task of several steps whole.
 - Home says Stopped, not "Couldn't finish", for a job you stopped.
 - A button that did not work says so in more places: links, teaching a job, the waiting list.
 - "Copy address" waits until there is an address, and says Copied.

@@ -44,6 +44,27 @@ describe("undo a coworker's changes (A11 G2 layer 2)", () => {
     expect(await store.turns("asha")).toEqual([]);
   });
 
+  it("undoes two turns on one file where a copied file gets the time of now, as on a Mac (78)", async () => {
+    const store = new UndoStore(join(root, "user-data"));
+    const list = join(work, "list.txt");
+    await writeFile(list, "one");
+    await utimes(list, new Date(), new Date(Date.now() - 60_000));
+    for (const [turn, words] of [
+      ["t1", "two"],
+      ["t2", "three"],
+    ] as const) {
+      await store.backup("asha", turn, [list], [work]);
+      await writeFile(list, words);
+      await store.seal("asha", turn);
+      const kept = join(root, "user-data", "undo", "asha", turn, "0.keep");
+      await utimes(kept, new Date(), new Date(Date.now() + 5_000));
+    }
+    expect(await store.turns("asha")).toEqual(["t2", "t1"]);
+    expect(await store.undo("asha", "t2")).toEqual({ restored: 1, kept: 0 });
+    expect(await store.undo("asha", "t1")).toEqual({ restored: 1, kept: 0 });
+    expect(await readFile(list, "utf8")).toBe("one");
+  });
+
   it("leaves a file alone that somebody changed after the turn", async () => {
     const store = new UndoStore(join(root, "user-data"));
     const mine = join(work, "mine.txt");
