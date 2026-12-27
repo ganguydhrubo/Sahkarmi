@@ -1593,7 +1593,8 @@ describe.sequential("Gemini start-up, accounts and idle sleep", { timeout: 30_00
   });
 
   it("a tool call is a sign of life, also when the agent says nothing of it (3r)", async () => {
-    process.env.SAHKARMI_ACP_SILENT_TURN_MS = "300";
+    // Shorter than the tool takes (2.5 s); a busy build machine needs more to answer at all.
+    process.env.SAHKARMI_ACP_SILENT_TURN_MS = process.env.CI ? "1000" : "300";
     try {
       const store = new BotStore(join(root, "user-data"), join(root, "home"));
       const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
@@ -1610,7 +1611,8 @@ describe.sequential("Gemini start-up, accounts and idle sleep", { timeout: 30_00
   });
 
   it("asks a silent Gemini once more by itself, and tells the owner once if that is silent too", async () => {
-    process.env.SAHKARMI_ACP_SILENT_TURN_MS = "300";
+    const silentMs = process.env.CI ? 1_500 : 300;
+    process.env.SAHKARMI_ACP_SILENT_TURN_MS = String(silentMs);
     try {
       const store = new BotStore(join(root, "user-data"), join(root, "home"));
       const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
@@ -1629,7 +1631,7 @@ describe.sequential("Gemini start-up, accounts and idle sleep", { timeout: 30_00
       // Silent both times: two tries, one line.
       await service.sendMessage({ botId: "meera-support", text: "never answer" });
       await waitFor(() => errors.length > 0);
-      await new Promise((resolve) => setTimeout(resolve, 900));
+      await new Promise((resolve) => setTimeout(resolve, silentMs * 3));
       expect(errors.map((error) => error.reason)).toEqual(["ai-silent"]);
       expect(rows().filter((row) => row.text === "never answer")).toHaveLength(2);
       // The next message starts as usual.
