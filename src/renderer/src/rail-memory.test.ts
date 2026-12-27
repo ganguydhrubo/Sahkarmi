@@ -40,6 +40,24 @@ describe("rail memory", () => {
     expect(railDoneAt().has("a")).toBe(false);
   });
 
+  it("says a part is finished when its task left the queue before the turn ended (27 Dec)", () => {
+    const part = { kind: "writing", line: "Count the kites", from: "lead" } as never;
+    const ending = { kind: "thinking", line: "Working" } as never;
+    noteRailState({ a: "idle" }, {}, 1000);
+    noteRailState({ a: "working" }, { a: part }, 2000);
+    noteRailState({ a: "working" }, { a: ending }, 3000);
+    noteRailState({ a: "idle" }, {}, 3100);
+    expect(railTimeline()[0]).toMatchObject({
+      kind: "done",
+      lead: "lead",
+      line: "Count the kites",
+    });
+    // The owner's own task after that is nobody's part.
+    noteRailState({ a: "working" }, { a: ending }, 4000);
+    noteRailState({ a: "idle" }, {}, 5000);
+    expect(railTimeline().map((entry) => entry.kind)).toEqual(["done", "gave"]);
+  });
+
   it("counts Done from when the work ended, not from the app's start (A13 point 12)", () => {
     const now = 10_000_000;
     noteRailState({ a: "working" }, {}, now);

@@ -50,8 +50,15 @@ export function noteRailState(
   for (const [botId, status] of Object.entries(statuses)) {
     if (!status) continue;
     const job = work[botId];
-    next[botId] = { status, from: job?.from, line: job?.line ?? "" };
     const before = last[botId];
+    // The task leaves the queue a moment before its turn ends: until the coworker rests, the
+    // part is still the one its lead gave.
+    const kept = !job?.from && status !== "idle" && before?.from ? before : undefined;
+    next[botId] = {
+      status,
+      from: kept?.from ?? job?.from,
+      line: kept?.line ?? job?.line ?? "",
+    };
     if (!before && status === "working") foundWorking.add(botId);
     if (status === "working" && job?.from && before?.from !== job.from) {
       entries.push({ at: now, kind: "gave", lead: job.from, botId, line: job.line });
