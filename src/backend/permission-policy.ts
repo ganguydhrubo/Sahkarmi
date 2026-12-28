@@ -498,8 +498,13 @@ export function classifyClaudeTool(
     return { category: classifyCommand(command), paths: [], action: redact(command), detail };
   }
   switch (toolName) {
+    case "Glob": {
+      // Its pattern can name a folder as well, whole or from `path` on.
+      const pattern = firstString(input, ["pattern"]) ?? "";
+      const detail = `Glob "${path ? resolve(path, pattern) : pattern}"`;
+      return { category: "file_read", paths, action: `Glob ${path ?? ""}`.trim(), detail };
+    }
     case "Read":
-    case "Glob":
     case "Grep":
     case "LS":
       return { category: "file_read", paths, action: `${toolName} ${path ?? ""}`.trim() };

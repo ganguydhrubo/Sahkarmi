@@ -3,7 +3,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { chmod, mkdir, mkdtemp, readFile, rm, truncate, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   type AgentEvent,
@@ -5201,6 +5201,59 @@ describe("AgentService team, authority and accounts", () => {
         allowed: false,
         reason: expect.stringContaining("belongs to the workspace"),
       });
+    },
+  );
+
+  it.each([
+    ["Glob", (folder: string) => ({ pattern: join(folder, "*.csv") })],
+    ["Glob", (folder: string) => ({ path: dirname(folder), pattern: `${basename(folder)}/*` })],
+    ["Grep", (folder: string) => ({ pattern: "price", path: folder })],
+    ["Read", (folder: string) => ({ file_path: join(folder, "prices.csv") })],
+  ])("the wall holds for a coworker on Claude that looks with %s (R2)", async (toolName, ask) => {
+    const { store, mailbox } = openStores();
+    await store.initialize();
+    const first = store.workspaces().activeWorkspaceId;
+    const second = (await store.createWorkspace("Bakery")).activeWorkspaceId;
+    process.env.SAHKARMI_FAKE_SERVER_REQUEST = JSON.stringify({
+      method: "sahkarmi/permission",
+      params: { source: "claude", toolName, input: ask(store.placeIn(first).shared) },
+    });
+    const target = new AgentService(store, mailbox, quietBrowser());
+    service = target;
+    await target.initialize();
+    const bot = await target.createBot(second, "Baker");
+    await target.sendMessage({ botId: bot.id, text: "Look for prices" });
+    const reply = async () =>
+      (await codexTraffic()).find((message) => message.id === "agent-server-custom");
+    await eventually(async () => (await reply()) !== undefined);
+    expect((await reply())?.result).toMatchObject({ allowed: false });
+  });
+
+  it.each([
+    ["Glob", { pattern: "**/*.csv" }],
+    ["Glob", { pattern: "../Sales*" }],
+    ["Grep", { pattern: "price|cost", glob: "*.{csv,md}" }],
+    ["Glob", { pattern: "**/{Shared,Downloads}/**" }],
+    ["PowerShell", { command: "Get-ChildItem -Recurse -Filter *.csv | Select-Object Name" }],
+  ])(
+    "a coworker on Claude searches its own folder freely with %s (R2)",
+    async (toolName, input) => {
+      const { store, mailbox } = openStores();
+      await store.initialize();
+      const second = (await store.createWorkspace("Bakery")).activeWorkspaceId;
+      process.env.SAHKARMI_FAKE_SERVER_REQUEST = JSON.stringify({
+        method: "sahkarmi/permission",
+        params: { source: "claude", toolName, input },
+      });
+      const target = new AgentService(store, mailbox, quietBrowser());
+      service = target;
+      await target.initialize();
+      const bot = await target.createBot(second, "Baker");
+      await target.sendMessage({ botId: bot.id, text: "Look for prices" });
+      const reply = async () =>
+        (await codexTraffic()).find((message) => message.id === "agent-server-custom");
+      await eventually(async () => (await reply()) !== undefined);
+      expect((await reply())?.result).toMatchObject({ allowed: true });
     },
   );
 
