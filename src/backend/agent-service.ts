@@ -306,6 +306,7 @@ import {
   insideAny,
   outwardTool,
   type PermissionRequest,
+  wholeAction,
 } from "./permission-policy";
 import { DEFERRED_APPROVAL_REASON, type PermissionService } from "./permission-service";
 import { allowedInPractice, PRACTICE_REFUSAL, practiceTool } from "./practice-run";
@@ -5813,9 +5814,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const botId =
       (threadId ? (this.#threadToBot.get(threadId) ?? null) : null) ?? options.botId ?? null;
     const looks = request.category === "file_read" || request.paths.length === 0;
-    // The shown action is cut short for a long command; the detail has all of it.
-    const command = request.detail ? `${request.action}\n${request.detail}` : request.action;
-    const strayed = botId ? await this.#strayed(botId, request.paths, command, looks) : null;
+    const strayed = botId
+      ? await this.#strayed(botId, request.paths, wholeAction(request), looks)
+      : null;
     if (strayed) return { allowed: false, reason: strayed };
     if (botId && this.#practising.has(botId) && !allowedInPractice(request)) {
       return { allowed: false, reason: PRACTICE_REFUSAL };
@@ -10158,7 +10159,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const own = this.#helpers.mayDo(threadId, request);
     const roots = this.#workspaceRoots(owner);
     const allowed =
-      !(await this.#strayed(owner, request.paths, request.action)) &&
+      !(await this.#strayed(owner, request.paths, wholeAction(request))) &&
       (own ??
         (!this.#permissions ||
           this.#permissions.evaluate({ ...request, botId: owner, provider }, roots).effective ===

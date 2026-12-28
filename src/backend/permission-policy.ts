@@ -69,7 +69,8 @@ export interface PermissionRequest {
   action: string;
   /**
    * The whole command or action, redacted but not shortened and with its line breaks kept, for
-   * the folded technical detail on the owner's card. Set by PermissionService.
+   * the folded technical detail on the owner's card. Given by whoever shortens `action`;
+   * PermissionService redacts it, and fills it in from `action` when it is missing.
    */
   detail?: string;
   /** The arguments of a tool call: the owner's yes covers these and no others. */
@@ -478,7 +479,7 @@ export function classifyCommand(command: string): PermissionCategory {
 export function classifyClaudeTool(
   toolName: string,
   input: Record<string, unknown>,
-): { category: PermissionCategory; paths: string[]; action: string } {
+): Pick<PermissionRequest, "category" | "paths" | "action" | "detail"> {
   const path = firstString(input, ["file_path", "notebook_path", "path"]);
   const paths = path ? [path] : [];
   switch (toolName) {
@@ -497,7 +498,9 @@ export function classifyClaudeTool(
     case "BashOutput":
     case "KillShell": {
       const command = firstString(input, ["command"]) ?? "";
-      return { category: classifyCommand(command), paths: [], action: redact(command) };
+      // `action` is cut short: every check, and the owner's card, needs the whole command.
+      const detail = command || undefined;
+      return { category: classifyCommand(command), paths: [], action: redact(command), detail };
     }
     case "WebFetch":
     case "WebSearch":
@@ -655,6 +658,11 @@ export function redact(value: string, max = 240): string {
   let text = value.replace(/\s+/g, " ").trim();
   for (const pattern of SECRET_PATTERNS) text = text.replace(pattern, "[redacted]");
   return text.length > max ? `${text.slice(0, max)}…` : text;
+}
+
+/** All that is known of a step, for checks that look for a folder or a danger in its words. */
+export function wholeAction(request: Pick<PermissionRequest, "action" | "detail">): string {
+  return request.detail ? `${request.action}\n${request.detail}` : request.action;
 }
 
 /** Longest command shown in full on a card; approval-store keeps 4,000 characters of detail. */

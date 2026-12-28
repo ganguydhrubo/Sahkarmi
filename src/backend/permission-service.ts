@@ -19,6 +19,7 @@ import {
   allowedLevels,
   DEFAULT_PERMISSION_LEVELS,
   decide,
+  MAX_DETAIL_CHARS,
   type PermissionDecision,
   type PermissionRequest,
   redact,
@@ -382,7 +383,11 @@ export class PermissionService {
       action: redact(request.action),
       detail: redactDetail(request.detail ?? request.action),
     };
-    const decision = this.evaluate(safeRequest, workspaceRoots);
+    // The card stops at a limit; what a longer command does after it is judged as well.
+    const whole = request.detail ?? request.action;
+    const judged =
+      whole.length > MAX_DETAIL_CHARS ? { ...safeRequest, detail: whole } : safeRequest;
+    const decision = this.evaluate(judged, workspaceRoots);
     if (decision.effective === "allow") {
       if (decision.grant) {
         await this.#consumeGrant(decision.grant.id);

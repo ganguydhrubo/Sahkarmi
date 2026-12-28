@@ -5176,6 +5176,31 @@ describe("AgentService team, authority and accounts", () => {
     expect(started).toContain(JSON.stringify(store.placeOf(one.id).shared).slice(1, -1));
   });
 
+  it("the wall holds at the end of a long command of a coworker on Claude (R2)", async () => {
+    const { store, mailbox } = openStores();
+    await store.initialize();
+    const first = store.workspaces().activeWorkspaceId;
+    const second = (await store.createWorkspace("Bakery")).activeWorkspaceId;
+    const foreign = join(store.placeIn(first).shared, "prices.csv");
+    const command = `echo ${"a".repeat(400)} && type "${foreign}"`;
+    process.env.SAHKARMI_FAKE_SERVER_REQUEST = JSON.stringify({
+      method: "sahkarmi/permission",
+      params: { source: "claude", toolName: "Bash", input: { command } },
+    });
+    const target = new AgentService(store, mailbox, quietBrowser());
+    service = target;
+    await target.initialize();
+    const bot = await target.createBot(second, "Baker");
+    await target.sendMessage({ botId: bot.id, text: "Read the prices" });
+    const reply = async () =>
+      (await codexTraffic()).find((message) => message.id === "agent-server-custom");
+    await eventually(async () => (await reply()) !== undefined);
+    expect((await reply())?.result).toMatchObject({
+      allowed: false,
+      reason: expect.stringContaining("belongs to the workspace"),
+    });
+  });
+
   it("lists only the coworker's own workspace, naming the CEO", async () => {
     const { target, workspaceId, store } = await team({ tool: "list_agents", arguments: {} });
     await target.setWorkspaceCeo(workspaceId, "mitra-lead");

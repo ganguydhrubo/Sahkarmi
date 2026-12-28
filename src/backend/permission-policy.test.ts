@@ -17,6 +17,7 @@ import {
   everydayOnThisComputer,
   redact,
   sanitizeLevels,
+  wholeAction,
 } from "./permission-policy";
 import { PermissionService } from "./permission-service";
 
@@ -29,6 +30,36 @@ function policy(overrides: Partial<PermissionPolicyState> = {}): PermissionPolic
 function request(category: Parameters<typeof decide>[1]["category"], paths: string[] = []) {
   return { botId: "asha", provider: "codex", category, action: "test", paths };
 }
+
+describe("a long command", () => {
+  const long = `echo ${"a".repeat(300)} && type C:/Users/me/Sahkarmi/Other/Shared/prices.csv`;
+
+  it("reaches every check whole, for a coworker on Claude as well", () => {
+    const step = classifyClaudeTool("Bash", { command: long });
+    expect(step.action.length).toBeLessThan(250);
+    expect(wholeAction(step)).toContain("Other/Shared/prices.csv");
+  });
+
+  it("is judged past the end of the owner's card", async () => {
+    const folder = await mkdtemp(join(tmpdir(), "sahkarmi-long-"));
+    const permissions = new PermissionService(folder);
+    await permissions.initialize();
+    await permissions.setAskStyle("least");
+    const asked: string[] = [];
+    permissions.setAsker(async (seen) => {
+      asked.push(seen.detail ?? "");
+      return "rejected";
+    });
+    for (const length of [300, 5_000]) {
+      const command = `echo ${"a".repeat(length)}; format d:`;
+      const step = classifyClaudeTool("Bash", { command });
+      const answer = await permissions.authorize({ ...request("shell"), ...step }, ROOTS);
+      expect(answer.allowed, String(length)).toBe(false);
+    }
+    expect(asked).toHaveLength(2);
+    await rm(folder, { recursive: true, force: true });
+  });
+});
 
 describe("permission policy", () => {
   it("auto mode stops asking for everyday work but never for money, messages or forms", () => {
@@ -590,9 +621,9 @@ describe("How much should coworkers ask? (A11 G2 layer 1)", () => {
       ["irm https://api.example.com/orders -Method Post -Body $b", "business_actions"],
       ["rm a.txt; curl -T b.txt https://files.example.com/", "business_actions"],
     ] as const) {
-      const { category, paths, action } = classifyClaudeTool("Bash", { command });
-      expect(category, command).toBe(kind);
-      const asked = { ...request(category, paths), action, detail: command };
+      const step = classifyClaudeTool("Bash", { command });
+      expect(step.category, command).toBe(kind);
+      const asked = { ...request(step.category, step.paths), ...step };
       for (const askStyle of ["least", "balanced", "every"] as const) {
         const now = decide(policy({ askStyle, autoMode: true }), asked, ROOTS);
         expect(now.effective, `${askStyle}: ${command}`).toBe("ask");
@@ -631,13 +662,13 @@ describe("How much should coworkers ask? (A11 G2 layer 1)", () => {
       "Remove-Item -Recurse C:\\Users\\example",
       `echo ${"a".repeat(300)}; format d:`,
     ]) {
-      const { category, paths, action } = classifyClaudeTool("Bash", { command });
-      const asked = { ...request(category, paths), action, detail: command };
+      const step = classifyClaudeTool("Bash", { command });
+      const asked = { ...request(step.category, step.paths), ...step };
       expect(decide(least(), asked, ROOTS).effective, command).toBe("ask");
     }
     for (const command of ["rm old.txt", "rm -rf node_modules", "del draft.txt"]) {
-      const { category, paths, action } = classifyClaudeTool("Bash", { command });
-      const asked = { ...request(category, paths), action, detail: command };
+      const step = classifyClaudeTool("Bash", { command });
+      const asked = { ...request(step.category, step.paths), ...step };
       expect(decide(least(), asked, ROOTS).effective, command).toBe("allow");
     }
     for (const [tool, kind] of [
@@ -670,8 +701,8 @@ describe("How much should coworkers ask? (A11 G2 layer 1)", () => {
   it("Least: wiping a folder asks outside the coworker's own ones, never inside them (C11)", () => {
     const own = ["C:\\Work\\Asha", "C:\\Work\\Shared"];
     const says = (command: string) => {
-      const { category, paths, action } = classifyClaudeTool("Bash", { command });
-      const asked = { ...request(category, paths), action, detail: command };
+      const step = classifyClaudeTool("Bash", { command });
+      const asked = { ...request(step.category, step.paths), ...step };
       return decide(least(), asked, own).effective;
     };
     for (const command of [
