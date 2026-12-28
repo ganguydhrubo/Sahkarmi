@@ -238,9 +238,12 @@ body[data-edition=aira] .top{position:relative;inset:auto}
   <main class="wrap">
     <nav class="trail" aria-label="Breadcrumb"><a href="/">Sahkarmi</a> <span aria-hidden="true">›</span> <span aria-current="page">Changelog</span></nav>
     <h1>Sahkarmi changelog</h1>
-    <p class="lead">Every released version of the Sahkarmi desktop app, newest first. Version 0.41.0 is the latest. Each version links to its GitHub release, where the installer, checksums and build attestation are attached. Versions 0.36.0 and earlier link to the archived repository, where those releases are kept.</p>
+    <p class="lead">Every released version of the Sahkarmi desktop app, newest first. Version 0.43.0 is the latest. Each version links to its GitHub release, where the installer, checksums and build attestation are attached. Versions 0.36.0 and earlier link to the archived repository, where those releases are kept.</p>
     <p>The same list is kept in <a href="https://github.com/ganguydhrubo/Sahkarmi/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">CHANGELOG.md</a> in the repository. The project follows <a href="https://semver.org/" target="_blank" rel="noopener noreferrer">Semantic Versioning</a>. Some early versions were tagged but not published, so a few numbers are missing.</p>
     <ul class="toc">
+      <li><a href="#v0-43-0">0.43.0</a></li>
+      <li><a href="#v0-42-1">0.42.1</a></li>
+      <li><a href="#v0-42-0">0.42.0</a></li>
       <li><a href="#v0-41-0">0.41.0</a></li>
       <li><a href="#v0-40-0">0.40.0</a></li>
       <li><a href="#v0-39-0">0.39.0</a></li>
@@ -328,6 +331,105 @@ body[data-edition=aira] .top{position:relative;inset:auto}
       <li><a href="#v0-2-2">0.2.2</a></li>
       <li><a href="#v0-2-1">0.2.1</a></li>
       <li><a href="#v0-2-0">0.2.0</a></li>
+    </ul>
+
+    <h2 id="v0-43-0"><a href="https://github.com/ganguydhrubo/Sahkarmi/releases/tag/v0.43.0" target="_blank" rel="noopener noreferrer">Version 0.43.0</a> <span class="date">28 December 2026</span></h2>
+    <h3>Added</h3>
+    <ul>
+      <li><strong>Money</strong> page from your own files: money leaks (each with its sum and the place it came from), sales chances, warnings, and a Value page that sets what was gained against the real cost. The app's own arithmetic decides, not the AI.</li>
+      <li><strong>Goals that plan themselves</strong>: one question, a plan that can change, drafts only, a closing report.</li>
+      <li><strong>How much should coworkers ask?</strong> Least, Balanced or Ask every time. A new install starts on Least; an existing one keeps its setting. Payments, outside messages and wiping files still ask.</li>
+      <li><strong>Undo</strong> for the files a task changed, on the finished task and in the coworker's settings.</li>
+      <li><strong>Compress chat</strong> in the chat's top bar, for every AI, and by itself before a chat gets too long.</li>
+      <li><strong>Automatic rules</strong> (when this happens, do that), dashboards the app draws from a coworker's numbers, and 24 ready jobs that try themselves on sample data.</li>
+      <li><strong>Playbooks</strong>: a way of working that worked is written down and read before the next such task.</li>
+      <li>One suggestion at a time to connect an app, a skill, an API or a coworker when a task needs it, with a switch to turn suggestions off.</li>
+      <li>Coworkers can search, read and draft in the connected mailbox (sending always asks), split a big job among up to four read-only helpers, and learn a process by being shown it once.</li>
+      <li><strong>Free memory now</strong>, and the reason in plain words when a message waits for memory or for an AI.</li>
+      <li>Share a coworker or a routine as one small file, without sign-ins, folders or chats in it.</li>
+      <li>A private "Your Year" card at the end of the year.</li>
+    </ul>
+    <h3>Changed</h3>
+    <ul>
+      <li>Free memory and what each AI really uses decide how many coworkers work at once, up to your number.</li>
+      <li>The side menu has a word under every icon, and Insights, Connections and Library of their own.</li>
+      <li>A waiting update installs at the next start, and says in your language why one did not install.</li>
+      <li>Each workspace has its own Shared and Downloads folders, sent files and playbooks.</li>
+      <li>Smaller download for each system.</li>
+    </ul>
+    <h3>Fixed</h3>
+    <ul>
+      <li>A fault is said once, in one line, with one button; the technical text is under Show details.</li>
+      <li>An AI that does not start is asked once more by itself; work cut off by a restart carries on once.</li>
+      <li>An approval that ran out of time says so on Approvals and Home, with Ask me again.</li>
+      <li>A schedule that could not start says why, with Run now.</li>
+      <li>The same mail, payment or post is not sent twice after a break, a restart or a time limit.</li>
+      <li>The window answers better while many coworkers write at once.</li>
+      <li>Handed-over files are found by coworkers on Gemini.</li>
+      <li>A Windows shutdown no longer counts as a crash.</li>
+      <li>A task cut off by closing the app goes on at the next start, with every AI.</li>
+      <li>After a restart a failed task still says why it failed.</li>
+      <li>A message that Sahkarmi carried on by itself no longer offers "Send again".</li>
+      <li>The note about a failed task stands above the request that came after it.</li>
+      <li>Texts in another language read in their own direction, also in Arabic, Hebrew and Urdu.</li>
+      <li>Help names every button as it reads in your language.</li>
+      <li>A link in the built-in browser that opens another program (mail, phone) says that it was not opened.</li>
+      <li>Closing Sahkarmi ends the AI programs too, also after a crash; before, some kept running and held memory. Leftovers of an earlier run are closed at the next start.</li>
+      <li>Opened again right after a crash, Sahkarmi waits a moment for its records instead of running without them.</li>
+      <li>A bill entered twice in one table, one row under the other, is found.</li>
+      <li>"Your sign-in has ended", "being sent again" and "carries on in a fresh chat" are said in your language.</li>
+      <li>The contact address in About and Help is dhrubo@sahkarmi.site.</li>
+      <li>The folder menu in the side bar moves and deletes the right folder.</li>
+      <li>Testing an API that is already in use no longer switches it off, and its choice of coworkers stays.</li>
+      <li>A cancelled goal no longer says work is in progress.</li>
+      <li>The browser strip shows and answers only this coworker's own question.</li>
+      <li>A customer brought back in Money shows its cards again.</li>
+      <li>A workflow that waits for your answer can be stopped and deleted, and never sends after that.</li>
+      <li>Mail can go back to the CEO or the first coworker by itself.</li>
+      <li>"Copied" is said only when the text was really copied.</li>
+      <li>Export works on a PC whose Documents folder is missing or was moved.</li>
+      <li>Cancelling one voice download no longer stops another one.</li>
+      <li>The first team project no longer freezes the window for some seconds.</li>
+      <li>A coworker that could not be deleted comes back in the list, with the reason.</li>
+      <li>The workflow picture shows its signs properly, and taking out an arrow raises no hidden error.</li>
+      <li>The English voice downloads again: its maker replaced the file on 26 December. When a maker replaces a file, the app now says so.</li>
+      <li>The wall between workspaces also holds for a folder named by a short name or a link.</li>
+      <li>Names and descriptions in Settings &gt; Features, the ready jobs, reasons, and lines in Activity, Voice and Connections are said in your language.</li>
+      <li>A step of a team's plan is listed by its name, not by the whole message to the coworker.</li>
+      <li>Undo keeps the order of two steps that ended in the same moment, and on a Mac it puts back a task of several steps whole.</li>
+      <li>Home says Stopped, not "Couldn't finish", for a job you stopped.</li>
+      <li>A button that did not work says so in more places: links, teaching a job, the waiting list.</li>
+      <li>"Copy address" waits until there is an address, and says Copied.</li>
+      <li>When Google's program has lost a step, the coworker goes on after one minute instead of five.</li>
+      <li>Reasons in Insights, step results and notes from Sahkarmi are said in your language.</li>
+    </ul>
+
+    <h2 id="v0-42-1"><a href="https://github.com/ganguydhrubo/Sahkarmi/releases/tag/v0.42.1" target="_blank" rel="noopener noreferrer">Version 0.42.1</a> <span class="date">20 December 2026</span></h2>
+    <h3>Fixed</h3>
+    <ul>
+      <li>Mac: the Sahkarmi logo no longer sits under the red, yellow and green window buttons beside the icon column.</li>
+      <li>Mac: voice downloads no longer say there is not enough free space when there is (an Intel Mac with 103 GB free was refused); Sahkarmi now also asks macOS's own disk tool.</li>
+      <li>First Mac version of the 0.42 design; Windows gets the same build (no change in use).</li>
+    </ul>
+
+    <h2 id="v0-42-0"><a href="https://github.com/ganguydhrubo/Sahkarmi/releases/tag/v0.42.0" target="_blank" rel="noopener noreferrer">Version 0.42.0</a> <span class="date">20 December 2026</span></h2>
+    <h3>Added</h3>
+    <ul>
+      <li><strong>A new look for the whole app</strong>: one navy brand style, one button and switch style, calmer pages, a top bar on every screen with each hub's tabs under it, and every page checked at three window sizes and in 17 languages.</li>
+      <li><strong>Open Dive</strong> (was "Hands-on"; the name stays in Latin letters in every language): talk to a coworker while it sees your screen, from the top bar or "Open Dive: {name}". The first Open Dive asks what you will speak (the app language's own voice first, each with its size) and shows three things to try; the card says which language it listens in, with Change, and warns before it starts when that voice cannot hear the app's language. When "open X" could mean a Sahkarmi page or a button in the app in front, it asks which one instead of guessing. A two-word scrap asks "Did you mean …?" instead of becoming a task, and nothing heard is used while a sign-in field waits.</li>
+      <li><strong>One thing asks at a time:</strong> while a request, a sign-in field or a question waits, the task strip, Open Dive and the plan fold to one line, and a request shows its exact command above Allow once and Do not allow.</li>
+      <li><strong>Performance level</strong> (Settings › Features › Speed and memory): Sahkarmi picks Light, Standard or Strong for this computer at every start. On Automatic, closing other apps lets more coworkers work at once; on Light (about 4 GB) one coworker's AI works at a time, nothing warms up early and decorative motion rests, with the same design.</li>
+      <li><strong>Meta Muse</strong>, three ways: an API key preset in Your own AI; Muse Glimmer for computers strong enough to run it (with an honest line on what it needs); and sign-in with Muse Code (Beta), several accounts, Sahkarmi's approval gate in charge of every step Muse asks about.</li>
+      <li><strong>First run</strong>: a language screen with the team, then one screen to choose the AI (sign in right in its card), then a first Home that shows what to try.</li>
+      <li><strong>Task strip</strong>: running and waiting tasks as rows, one line you can fold, History with search, filters and days; the app's own notes are no longer counted as tasks.</li>
+      <li>A holiday banner on Home until 4 January (close it once and it stays closed).</li>
+      <li>A recovery page if a window ever goes blank, and the start time measured at the first screen.</li>
+    </ul>
+    <h3>Changed</h3>
+    <ul>
+      <li>"Hands-on" is now "Open Dive"; the desktop helper is "Advanced control (beta)".</li>
+      <li>Settings' section list is one row on a narrow window, so the page keeps the room.</li>
+      <li>Updates: a test build such as 0.42.0-rc.1 is updated by the official 0.42.0 release.</li>
     </ul>
 
     <h2 id="v0-41-0"><a href="https://github.com/ganguydhrubo/Sahkarmi/releases/tag/v0.41.0" target="_blank" rel="noopener noreferrer">Version 0.41.0</a> <span class="date">11 December 2026</span></h2>

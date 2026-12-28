@@ -33,7 +33,7 @@ Product details and platform limits follow. See the [complete answer directory](
 - The Mac app is not notarised by Apple yet. After a DMG download, macOS stops the first open with a box titled "Sahkarmi" Not Opened ("Apple could not verify..."). Click Done, not Move to Trash. Then open System Settings, Privacy & Security, scroll down to Security, click Open Anyway and confirm with the Mac password or Touch ID. Open Sahkarmi again and choose Open. This is needed one time only. Homebrew installs skip all of this.
 - Updates on Mac: the app says when a new version is out and opens the download; drag the new app into Applications. With Homebrew: `brew upgrade --cask sahkarmi`.
 - On Mac as on Windows: coworkers controlling desktop apps (macOS asks once for Accessibility and Screen Recording), voice typing that runs on the computer, and guided MCP server installs. Windows only: the Tally connector and the Microsoft Store, winget and Scoop installs.
-- Checksums for the Mac files: `SHA256SUMS-macos.txt` on the release page. Verify with `shasum -a 256 ~/Downloads/Sahkarmi-0.37.0-arm64.dmg`.
+- Checksums for the Mac files: `SHA256SUMS-macos.txt` on the release page. Verify with `shasum -a 256 ~/Downloads/Sahkarmi-*-arm64.dmg`.
 
 ## Aira (Android)
 

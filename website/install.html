@@ -296,8 +296,8 @@ body[data-edition=aira] .top{position:relative;inset:auto}
 <pre><code>Get-FileHash .\Sahkarmi-*-x64.exe -Algorithm SHA256</code></pre>
     <p>To check the provenance attestation with the GitHub CLI: <code>gh attestation verify Sahkarmi-&lt;version&gt;-x64.exe --repo ganguydhrubo/Sahkarmi</code>.</p>
     <h3>Mac (Terminal)</h3>
-    <p>The Mac files are listed in <code>SHA256SUMS-macos.txt</code> on the release page. They have checksums; the provenance attestation is for the Windows installer. For example, for the Apple Silicon file of version 0.37.0 (the Intel file ends with <code>-x64.dmg</code>):</p>
-<pre class="wrap"><code>shasum -a 256 ~/Downloads/Sahkarmi-0.37.0-arm64.dmg</code></pre>
+    <p>The Mac files are listed in <code>SHA256SUMS-macos.txt</code> on the release page. They have checksums; the provenance attestation is for the Windows installer. For example, for the Apple Silicon file (the Intel file ends with <code>-x64.dmg</code>):</p>
+<pre class="wrap"><code>shasum -a 256 ~/Downloads/Sahkarmi-*-arm64.dmg</code></pre>
     <p>The result must be the same as the line for that file in <code>SHA256SUMS-macos.txt</code>.</p>
 
     <h2 id="first-launch">First launch</h2>
