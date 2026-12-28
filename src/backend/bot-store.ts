@@ -35,12 +35,14 @@ import { isRecord } from "./protocol";
 import type { LearnedPlaces } from "./skill-library";
 import {
   crossing,
+  type DiskMemory,
   folderName,
   type Place,
   type PlaceState,
   placeAt,
   placeKeys,
   standingFolder,
+  withMemory,
 } from "./workspace-places";
 
 /** A coworker as kept in bots.json; the same shape the renderer sees. */
@@ -256,7 +258,10 @@ export class BotStore {
   /** Where the playbooks a coworker may use lie; without one, those of the workspace on screen. */
   learnedPlaces(botId: string | null = null): LearnedPlaces {
     const shared = [...new Set([...this.sharedRootsOf(botId), this.#sharedRoot])];
-    return { shared, may: (path) => this.crossing(botId, [path]) === null };
+    // These places serve one pass over the playbooks, and the disk's answers are kept that long.
+    const answers: DiskMemory = new Map();
+    const may = (path: string) => withMemory(answers, () => this.crossing(botId, [path]) === null);
+    return { shared, may };
   }
 
   /** The first workspace's Shared folder when it still has files of before the walls, for others. */

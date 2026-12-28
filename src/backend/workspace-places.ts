@@ -96,6 +96,25 @@ interface Known {
 /** Set only while a check inside `withKnownPlaces` runs, which is in one go. */
 let known: Known | null = null;
 
+/** What the disk said within one pass over many files; for `withMemory`. */
+export type DiskMemory = Map<string, string | null>;
+let memory: DiskMemory | null = null;
+
+/**
+ * Runs a check that asks the disk at once, but the same question only one time for one `answers`.
+ * A list of 79 playbooks beside 13 other workspaces held the app for 3.5 s without it (fault 86).
+ * Keep `answers` for one pass only: a folder may be moved or linked afterwards.
+ */
+export function withMemory<T>(answers: DiskMemory, check: () => T): T {
+  const before = memory;
+  memory = answers;
+  try {
+    return check();
+  } finally {
+    memory = before;
+  }
+}
+
 const fileTimes = (at: { isFile(): boolean; birthtimeMs: number; mtimeMs: number }): Times =>
   at.isFile() ? { born: at.birthtimeMs, changed: at.mtimeMs } : null;
 
@@ -119,11 +138,16 @@ function realOf(path: string): string | null {
     if (real === undefined) known.missing.real.add(path);
     return real ?? null;
   }
+  const heard = memory?.get(path);
+  if (heard !== undefined) return heard;
+  let real: string | null = null;
   try {
-    return realpathSync.native(path);
+    real = realpathSync.native(path);
   } catch {
-    return null;
+    // Not there: a new file, or a folder nobody made yet.
   }
+  memory?.set(path, real);
+  return real;
 }
 
 /**

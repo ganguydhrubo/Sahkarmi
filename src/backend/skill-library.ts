@@ -343,6 +343,8 @@ export function learnedSkillNames(
       // Nothing learnt here yet.
     }
     for (const name of names) {
+      // Each one more is a question to the disk that holds the app.
+      if (found.length >= limit) return found;
       const id = name.slice(0, -3);
       const path = join(root, name);
       if (!name.endsWith(".md") || seen.has(id) || !allow(id) || may?.(path) === false) continue;
@@ -356,7 +358,7 @@ export function learnedSkillNames(
       }
     }
   }
-  return found.slice(0, limit);
+  return found;
 }
 
 /** Names of installed skills, read synchronously when a coworker thread starts. */

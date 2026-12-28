@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 import { BotStore } from "./bot-store";
 import { MailboxStore } from "./mailbox-store";
 import { LearnedSkills, learnedSkillNames } from "./skill-library";
-import { disk, spellings, withKnownPlaces } from "./workspace-places";
+import { type DiskMemory, disk, spellings, withKnownPlaces, withMemory } from "./workspace-places";
 
 let root: string;
 beforeEach(async () => {
@@ -255,4 +255,37 @@ it("a command that goes down from above reaches in as well; a plain look at the 
   expect(store.crossing(b.id, [], `ls "${above}"`)).toBeNull();
   // The whole computer is not Sahkarmi's folder: other checks look at that.
   expect(store.crossing(b.id, [], `find "${root}" -name "*.csv"`)).toBeNull();
+});
+
+it("asks the disk each question once in a pass over many files, and afresh in the next (86)", async () => {
+  const folder = join(root, "Learned");
+  await mkdir(folder);
+  const files = Array.from({ length: 40 }, (_, index) => join(folder, `skill-${index}.md`));
+  const answers: DiskMemory = new Map();
+  for (const file of files) withMemory(answers, () => spellings(file));
+  // The files are not there: 40 questions for them and one for their folder, not 80.
+  expect(answers.size).toBe(41);
+  const real = spellings(folder);
+  await rm(folder, { recursive: true });
+  expect(withMemory(answers, () => spellings(folder))).toEqual(real);
+  expect(withMemory(new Map(), () => spellings(folder))).toEqual(spellings(folder));
+  // Outside a pass nothing is remembered.
+  expect(answers.get(folder)).not.toBeNull();
+});
+
+it("stops looking at playbooks when the instructions have enough names (86)", async () => {
+  const store = await open();
+  const bot = await store.createBot(store.workspaces().activeWorkspaceId);
+  const places = store.learnedPlaces(bot.id);
+  const skills = new LearnedSkills(places.shared[0] ?? "");
+  for (const name of ["One", "Two", "Three", "Four"]) {
+    await skills.save({ name, whenToUse: "For a test", steps: "Do it step by step.", author: "A" });
+  }
+  let looked = 0;
+  const may = () => {
+    looked += 1;
+    return true;
+  };
+  expect(learnedSkillNames({ ...places, may }, 2)).toHaveLength(2);
+  expect(looked).toBe(2);
 });
