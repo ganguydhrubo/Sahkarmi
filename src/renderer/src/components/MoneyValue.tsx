@@ -592,6 +592,10 @@ function Tables(props: { report: ValueReport }) {
 }
 
 /** The page as rows: for people in the PDF, with plain numbers in the CSV. */
+/** Hours as a number a sheet can add up, with the word for its own column. */
+const plainHours = (minutes: number) => String(Math.round((minutes / 60) * 100) / 100);
+const hoursWord = () => valueWord("hours", { n: "" }).trim();
+
 function rowsOf(report: ValueReport, forPeople: boolean): string[][] {
   const { currency } = report.settings;
   const sums: string[][] = [
@@ -601,8 +605,9 @@ function rowsOf(report: ValueReport, forPeople: boolean): string[][] {
       forPeople
         ? totalText(report, group)
         : group === "time"
-          ? String(report.minutes / 60)
+          ? plainHours(report.minutes)
           : (report[group] ?? valueWord("no-cost")),
+      ...(group === "time" && !forPeople ? [hoursWord()] : []),
     ]),
     [valueWord("net"), forPeople ? amountText(report.net, currency) : report.net],
     [
@@ -614,8 +619,8 @@ function rowsOf(report: ValueReport, forPeople: boolean): string[][] {
     line.day,
     valueWord(line.group),
     lineName(line),
-    forPeople ? lineValue(line) : (line.amount ?? String((line.minutes ?? 0) / 60)),
-    line.amount === null ? "" : (line.currency ?? ""),
+    forPeople ? lineValue(line) : (line.amount ?? plainHours(line.minutes ?? 0)),
+    line.amount === null ? (forPeople ? "" : hoursWord()) : (line.currency ?? ""),
     lineNote(line),
     line.sum ?? "",
     line.places.map(placeText).join("; "),

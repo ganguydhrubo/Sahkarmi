@@ -436,12 +436,13 @@ describe("the value page", () => {
   });
 
   it("without a cost says so, and saves plain numbers in the CSV", async () => {
-    const calls = await open({ cost: null, percent: null, perChecked: null });
+    const calls = await open({ cost: null, percent: null, perChecked: null, minutes: 50 });
     expect(screen.getAllByText("Cost not entered").length).toBe(2);
     await fireEvent.click(screen.getByRole("button", { name: "CSV" }));
     expect(await screen.findByRole("status")).toHaveTextContent("Value.csv");
     const { rows } = calls.exportValue.mock.lastCall?.[0] ?? { rows: [] };
     expect(rows).toContainEqual(["Money recovered", "2400"]);
+    expect(rows).toContainEqual(["Time given back", "0.83", "hours"]);
   });
 
   it("has a line on Home on a calm day only", async () => {
