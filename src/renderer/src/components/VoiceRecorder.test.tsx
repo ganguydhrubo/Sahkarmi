@@ -6,6 +6,7 @@ const world = vi.hoisted(() => ({
   micError: null as null | string,
   calls: [] as string[],
   say: (_text: string) => undefined as unknown,
+  busy: (_busy: boolean) => undefined as unknown,
   stopLocal: async () => undefined as unknown,
 }));
 
@@ -24,9 +25,11 @@ vi.mock("../voice-recorder", async (original) => ({
   },
 }));
 vi.mock("../local-dictation", () => ({
+  warmDictation: () => world.calls.push("warm"),
   LocalDictation: class {
-    constructor(on: { onText: (text: string) => void }) {
+    constructor(on: { onText: (text: string) => void; onBusy: (busy: boolean) => void }) {
       world.say = on.onText;
+      world.busy = on.onBusy;
     }
     start = async () => undefined;
     pause = () => world.calls.push("local-pause");
@@ -186,6 +189,16 @@ describe("speaking into the message box", () => {
     await waitFor(() => expect(onAttach).toHaveBeenCalledWith([], "Send the bill to Riya"));
     expect(onError).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.getByLabelText("Message")).toHaveFocus());
+  });
+
+  it("loads the voice engine at the press, and says when it is writing", async () => {
+    await press("Record a voice note");
+    // From cold the engine needs 5 to 9 seconds: it must not wait for the first phrase.
+    expect(world.calls.indexOf("warm")).toBeGreaterThanOrEqual(0);
+    expect(world.calls.indexOf("warm")).toBeLessThan(world.calls.indexOf("start"));
+    await button("Pause");
+    world.busy(true);
+    expect(await screen.findByText("Writing what you said…")).toBeInTheDocument();
   });
 
   it("Done with nothing said tells so; Cancel keeps nothing", async () => {

@@ -355,6 +355,7 @@ const dictation = vi.hoisted(() => ({
   onText: (_text: string, _endedAt?: number) => undefined as unknown,
 }));
 vi.mock("../local-dictation", () => ({
+  warmDictation: () => undefined,
   LocalDictation: class {
     constructor(callbacks: { onText: (text: string, endedAt?: number) => unknown }) {
       dictation.onText = callbacks.onText;

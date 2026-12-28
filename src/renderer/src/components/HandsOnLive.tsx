@@ -32,7 +32,7 @@ import {
   spokenLanguage,
   voiceLanguageRows,
 } from "../live-voice";
-import { LocalDictation } from "../local-dictation";
+import { LocalDictation, warmDictation } from "../local-dictation";
 import { language } from "../preferences";
 import type { SpokenBot } from "../spoken-request";
 import {
@@ -535,6 +535,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
         await updateVoiceSettings({ dictationModel: current.id });
       }
       if (stale(run)) return;
+      warmDictation();
       await window.sahkarmi.live?.start();
       if (stale(run)) return abandon();
       dictation = new LocalDictation(

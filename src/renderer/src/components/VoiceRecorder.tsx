@@ -13,7 +13,7 @@ import { voiceModelForLanguage } from "../../../shared/voice-languages";
 import { errorText } from "../failure-note";
 import { featureOn } from "../features";
 import { type MessageKey, t } from "../i18n";
-import { LocalDictation } from "../local-dictation";
+import { LocalDictation, warmDictation } from "../local-dictation";
 import { language, speechLocale } from "../preferences";
 import { noteUsageEvent } from "../usage-count";
 import {
@@ -368,15 +368,20 @@ export function VoiceRecorder(props: {
       setMode("setup");
       return;
     }
+    // The box answers the press at once, whatever has to be made ready behind it.
+    setMode(!asNote && (model?.installed || localDictationReady()) ? "dictate" : "note");
+    dispatch({ type: "start" });
     if (!asNote && model?.installed && !spokenReady()) {
       try {
         await window.sahkarmi.voice.setSettings({ dictationModel: model.id });
       } catch {
         // The model already in use keeps working.
       }
+      if (!open()) return; // Cancelled meanwhile: the microphone stays off.
     }
-    setMode(!asNote && localDictationReady() ? "dictate" : "note");
-    dispatch({ type: "start" });
+    const onThisPc = !asNote && localDictationReady();
+    if (onThisPc) warmDictation();
+    else setMode("note");
     try {
       await controller.start();
       dispatch({ type: "permission-granted" });
@@ -658,9 +663,11 @@ export function VoiceRecorder(props: {
                     ? t("voiceLocalWriting")
                     : state().transcript.trim()
                       ? `…${state().transcript.trim().slice(-90)}`
-                      : dictationMode() === "online" && active()
-                        ? t("voiceDictationDisclosure")
-                        : t(PHASE_KEYS[phase()])}
+                      : writing()
+                        ? t("voiceLocalWriting")
+                        : dictationMode() === "online" && active()
+                          ? t("voiceDictationDisclosure")
+                          : t(PHASE_KEYS[phase()])}
                 </Show>
               </span>
             </div>

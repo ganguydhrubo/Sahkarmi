@@ -168,6 +168,17 @@ export interface LocalDictationOptions extends SegmenterOptions {
 }
 
 /**
+ * Starts the voice engine and loads its model the moment the microphone is pressed. From cold
+ * that takes 5 to 9 seconds; waiting for the first phrase made voice typing stand still that long.
+ * A moment of silence does it, so nothing is loaded while voice is not used.
+ */
+export function warmDictation(): void {
+  void window.sahkarmi.voice
+    .transcribe(new Float32Array(DICTATION_SAMPLE_RATE / 5))
+    .catch(() => undefined); // The first real phrase says what is wrong.
+}
+
+/**
  * Live dictation on this PC: the microphone is read at 16 kHz, cut into phrases at each pause,
  * and every phrase is turned into text by the downloaded model, in order.
  */

@@ -1,7 +1,7 @@
 import { createSignal, onCleanup, Show } from "solid-js";
 import { errorText } from "../failure-note";
 import { t } from "../i18n";
-import { LocalDictation } from "../local-dictation";
+import { LocalDictation, warmDictation } from "../local-dictation";
 import { speechLocale } from "../preferences";
 import { cleanVoiceError, localDictationReady } from "../voice-store";
 
@@ -65,6 +65,7 @@ export function VoiceInputButton(props: {
     });
     local = dictation;
     setListening(true);
+    warmDictation();
     try {
       await dictation.start();
     } catch (error) {
