@@ -59,26 +59,29 @@
 - **🤝 A team, not one bot.** Each coworker has its own role, browser, memory and task queue, and they pass work to each other.
 - **🌍 In your language.** The whole app in 17 languages, including हिन्दी and বাংলা, with right-to-left layout for Arabic and Hebrew.
 
-## 🆕 New in 0.42
+## 🆕 New in 0.43
 
-- **A new look for the whole app.** One navy brand style, calmer pages, and a top bar on every
-  screen with each hub's tabs under it, checked at three window sizes and in all 17 languages.
-- **Open Dive.** Talk to a coworker while it watches your screen. It tells you which language it is
-  listening in, suggests three things to try, and asks "did you mean…?" instead of guessing.
-- **One thing asks at a time.** While a request, a sign-in field or a question is waiting, the task
-  strip and the plan fold to one line, and a request shows its exact command above
-  **Allow once** and **Do not allow**.
-- **Performance level** (Settings › Features › Speed and memory). Sahkarmi picks Light, Standard or
-  Strong for this computer at every start; Light runs in about 4 GB with the same design.
-- **Meta Muse** as a provider: an API key preset, Muse Glimmer for computers strong enough to run
-  it, or sign-in with Muse Code (beta). Every step it asks about still goes through Sahkarmi's
-  approval gate.
-- **A clearer first run** and a **task strip** that lists running and waiting tasks, with history,
-  search and filters.
+Version 0.43 is out for Windows and for Mac together.
 
-Earlier releases added the Office view of your team, saved logins locked by Windows, your own AI
-(Ollama, LM Studio or any OpenAI-compatible service), browser profiles per client, Windows desktop
-app control, and photos, files and voice notes over Telegram.
+- **Money.** A Money page from your own files: money leaks (each with its sum and the place it
+  came from), sales chances, warnings, and a Value page that sets what was gained against the real
+  cost. The app's own arithmetic decides, not the AI.
+- **Goals that plan themselves.** One question, a plan that can change, drafts only, and a closing
+  report.
+- **How much should coworkers ask?** Least, Balanced or Ask every time. Payments, outside messages
+  and wiping files still ask.
+- **Undo and Compress chat.** Undo the files a task changed, and compress a long chat with any AI.
+- **Automatic rules, dashboards and playbooks.** "When this happens, do that", dashboards the app
+  draws from a coworker's numbers, 24 ready jobs that try themselves on sample data, and a way of
+  working that worked is written down and read before the next such task.
+- **Each workspace on its own.** Its own Shared and Downloads folders, sent files and playbooks.
+- **Lighter and steadier.** Free memory decides how many coworkers work at once, closing Sahkarmi
+  ends the AI programs too, a waiting update installs at the next start, and the download is smaller.
+
+Earlier releases added the navy look for the whole app, Open Dive, the Performance level, Meta Muse,
+the Office view of your team, saved logins locked by Windows, your own AI (Ollama, LM Studio or any
+OpenAI-compatible service), browser profiles per client, Windows desktop app control, and photos,
+files and voice notes over Telegram.
 Full history: [CHANGELOG.md](CHANGELOG.md).
 
 ## 🚀 Get started in 2 minutes
@@ -98,8 +101,8 @@ scoop bucket add sahkarmi https://github.com/ganguydhrubo/scoop-sahkarmi; scoop 
 
 | Platform | Status |
 | --- | --- |
-| Windows 10 / 11, 64-bit | ✅ Built and tested for every release, updates itself |
-| macOS 12 or later (Apple Silicon and Intel) | ✅ Available from version 0.37 ([download page](https://sahkarmi.site/ai-agent-for-mac.html)); newer Mac builds follow after testing |
+| Windows 10 / 11, 64-bit | ✅ Version 0.43. Built and tested for every release, updates itself |
+| macOS 12 or later (Apple Silicon and Intel) | ✅ Version 0.43, out together with Windows ([download page](https://sahkarmi.site/ai-agent-for-mac.html)) |
 | Linux | ❌ Not supported. A build command exists in the repository, but no Linux build is tested or released. |
 
 Full steps, checksums, troubleshooting and uninstall: **[sahkarmi.site/install.html](https://sahkarmi.site/install.html)**.
