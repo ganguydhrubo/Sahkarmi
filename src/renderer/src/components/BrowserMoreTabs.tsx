@@ -23,6 +23,8 @@ const SHOWN_ROWS = 60;
 export function BrowserMoreTabs(props: {
   botId: string | null;
   tabs: BrowserTab[];
+  /** Every open page: a search finds the ones in the strip too. */
+  allTabs?: BrowserTab[];
   onOpen: (tabId: string) => void;
   onReopen: (url: string) => void;
 }) {
@@ -40,7 +42,9 @@ export function BrowserMoreTabs(props: {
       .filter((row) => !words || `${row.title} ${row.url}`.toLowerCase().includes(words))
       .slice(0, SHOWN_ROWS);
   };
-  const open = createMemo(() => found(props.tabs));
+  const open = createMemo(() =>
+    found(search().trim() ? (props.allTabs ?? props.tabs) : props.tabs),
+  );
   const gone = createMemo(() => found(closed() ?? []));
   return (
     <section class="browser-more" aria-label={t("browserMoreTabs")}>

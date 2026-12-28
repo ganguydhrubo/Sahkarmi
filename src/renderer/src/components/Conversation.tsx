@@ -4813,6 +4813,7 @@ export function Conversation(props: ConversationProps) {
             <BrowserMoreTabs
               botId={props.bot?.id ?? null}
               tabs={otherTabs()}
+              allTabs={browserTabs()}
               onOpen={(tabId) => {
                 setMoreTabsOpen(false);
                 openBrowserPage(tabId);
