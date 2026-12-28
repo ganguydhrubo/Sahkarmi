@@ -40,6 +40,22 @@ describe("a long command", () => {
     expect(wholeAction(step)).toContain("Other/Shared/prices.csv");
   });
 
+  it("is a command under any name: PowerShell on Windows, or a tool of tomorrow (87)", () => {
+    const command = "Get-Content C:/Users/me/Sahkarmi/Other/Shared/prices.csv";
+    const bash = classifyClaudeTool("Bash", { command });
+    for (const tool of ["PowerShell", "Monitor", "SomethingNew"]) {
+      expect(classifyClaudeTool(tool, { command }), tool).toEqual(bash);
+    }
+    expect(classifyClaudeTool("PowerShell", { command: "Remove-Item a.txt" }).category).toBe(
+      "file_delete",
+    );
+    // A tool server's own field called "command" is no command of this computer.
+    expect(classifyClaudeTool("mcp__game__play", { command: "rm a" }).category).toBe("shell");
+    expect(classifyClaudeTool("mcp__bank__create_payment", { command: "x" }).category).toBe(
+      "payments",
+    );
+  });
+
   it("is judged past the end of the owner's card", async () => {
     const folder = await mkdtemp(join(tmpdir(), "sahkarmi-long-"));
     const permissions = new PermissionService(folder);

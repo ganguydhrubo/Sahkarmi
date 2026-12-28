@@ -303,6 +303,7 @@ import {
   classifyBrowserAction,
   classifyClaudeTool,
   classifyCommand,
+  claudeCommand,
   insideAny,
   outwardTool,
   type PermissionRequest,
@@ -6185,8 +6186,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     input: Record<string, unknown>,
   ): string | null {
     if (!botId || !this.#outside) return null;
-    if (toolName === "Bash") {
-      const call = outsideCommand(getString(input, "command") ?? "");
+    const command = claudeCommand(toolName, input);
+    if (command !== null) {
+      const call = outsideCommand(command);
       return call ? this.#outside.refusal(botId, call) : null;
     }
     const [, server = "", tool] = toolName.split("__");
@@ -6232,7 +6234,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         client.provider,
         threadId,
         toolName.startsWith("mcp__") ? { ...classified, args: input } : classified,
-        { command: CLAUDE_COMMAND_TOOLS.has(toolName) },
+        { command: CLAUDE_COMMAND_TOOLS.has(toolName) || claudeCommand(toolName, input) !== null },
       );
       if (verdict.allowed && botId) {
         if (toolName === "WebFetch" || toolName === "WebSearch") {

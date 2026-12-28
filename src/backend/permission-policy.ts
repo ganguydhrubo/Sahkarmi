@@ -476,12 +476,27 @@ export function classifyCommand(command: string): PermissionCategory {
 }
 
 /** Claude Code tool names → category. */
+/**
+ * The command a tool of Claude runs, or null. Bash has a twin on Windows, PowerShell, and a tool
+ * may come that nobody here knows yet: whatever carries a command is one (fault 87).
+ */
+export function claudeCommand(toolName: string, input: Record<string, unknown>): string | null {
+  if (toolName.startsWith("mcp__")) return null;
+  return firstString(input, ["command"]) ?? (toolName === "Bash" ? "" : null);
+}
+
 export function classifyClaudeTool(
   toolName: string,
   input: Record<string, unknown>,
 ): Pick<PermissionRequest, "category" | "paths" | "action" | "detail"> {
   const path = firstString(input, ["file_path", "notebook_path", "path"]);
   const paths = path ? [path] : [];
+  const command = claudeCommand(toolName, input);
+  if (command !== null) {
+    // `action` is cut short: every check, and the owner's card, needs the whole command.
+    const detail = command || undefined;
+    return { category: classifyCommand(command), paths: [], action: redact(command), detail };
+  }
   switch (toolName) {
     case "Read":
     case "Glob":
@@ -494,14 +509,9 @@ export function classifyClaudeTool(
     case "MultiEdit":
     case "NotebookEdit":
       return { category: "file_modify", paths, action: `${toolName} ${path ?? ""}`.trim() };
-    case "Bash":
     case "BashOutput":
-    case "KillShell": {
-      const command = firstString(input, ["command"]) ?? "";
-      // `action` is cut short: every check, and the owner's card, needs the whole command.
-      const detail = command || undefined;
-      return { category: classifyCommand(command), paths: [], action: redact(command), detail };
-    }
+    case "KillShell":
+      return { category: classifyCommand(""), paths: [], action: "" };
     case "WebFetch":
     case "WebSearch":
       return {
