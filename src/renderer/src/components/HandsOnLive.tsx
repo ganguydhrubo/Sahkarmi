@@ -535,7 +535,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
         await updateVoiceSettings({ dictationModel: current.id });
       }
       if (stale(run)) return;
-      warmDictation();
+      void warmDictation();
       await window.sahkarmi.live?.start();
       if (stale(run)) return abandon();
       dictation = new LocalDictation(

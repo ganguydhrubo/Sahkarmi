@@ -380,7 +380,7 @@ export function VoiceRecorder(props: {
       if (!open()) return; // Cancelled meanwhile: the microphone stays off.
     }
     const onThisPc = !asNote && localDictationReady();
-    if (onThisPc) warmDictation();
+    if (onThisPc) void warmDictation();
     else setMode("note");
     try {
       await controller.start();

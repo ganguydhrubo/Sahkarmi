@@ -172,10 +172,12 @@ export interface LocalDictationOptions extends SegmenterOptions {
  * that takes 5 to 9 seconds; waiting for the first phrase made voice typing stand still that long.
  * A moment of silence does it, so nothing is loaded while voice is not used.
  */
-export function warmDictation(): void {
-  void window.sahkarmi.voice
-    .transcribe(new Float32Array(DICTATION_SAMPLE_RATE / 5))
-    .catch(() => undefined); // The first real phrase says what is wrong.
+export async function warmDictation(): Promise<void> {
+  try {
+    await window.sahkarmi.voice.transcribe(new Float32Array(DICTATION_SAMPLE_RATE / 5));
+  } catch {
+    // The first real phrase says what is wrong.
+  }
 }
 
 /**

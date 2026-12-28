@@ -65,7 +65,7 @@ export function VoiceInputButton(props: {
     });
     local = dictation;
     setListening(true);
-    warmDictation();
+    void warmDictation();
     try {
       await dictation.start();
     } catch (error) {
