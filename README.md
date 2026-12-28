@@ -6,8 +6,17 @@
 
 <p align="center">
   <strong>Your AI team. On your own PC. Free and open source.</strong><br />
-  AI coworkers that do real work on your computer: they browse websites, use your desktop apps,
-  work with your files and run on a schedule, and they <em>ask you first</em> before anything is posted, sent or paid.
+  Sahkarmi is a free, open-source desktop app (Apache License 2.0) for Windows and macOS that gives one person
+  or a small business a team of AI coworkers: AI agents that browse websites in their own built-in browser,
+  use your desktop apps, work with your files and run on a schedule, and they <em>ask you first</em> before
+  anything is posted, sent or paid.
+</p>
+
+<p align="center">
+  <sub>Open-source desktop AI agent (computer-use agent) for Windows and Mac · AI coworker app ·
+  open-source alternative to Claude Cowork<br />
+  Works with free built-in models (OpenCode), your Claude plan, your ChatGPT plan (Codex), Google Antigravity,
+  local models (Ollama, LM Studio), or any OpenAI-compatible service with your own key.</sub>
 </p>
 
 <p align="center">
