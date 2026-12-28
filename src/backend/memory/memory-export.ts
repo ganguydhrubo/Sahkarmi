@@ -1,7 +1,5 @@
+import { csvCell, csvFile } from "../../shared/csv";
 import type { AgentMemory } from "../../shared/ipc";
-
-/** Text a spreadsheet would run as a formula is kept as text. */
-const cell = (value: string) => `"${value.replace(/^(?=[=+\-@\t\r])/, "'").replace(/"/g, '""')}"`;
 
 /** All memories with where they came from and what they said before; opens in any spreadsheet. */
 export function memoriesCsv(memories: readonly AgentMemory[]): string {
@@ -32,7 +30,7 @@ export function memoriesCsv(memories: readonly AgentMemory[]): string {
         one.at,
         state,
       ]
-        .map(cell)
+        .map(csvCell)
         .join(",");
     const { validFrom, validUntil, source } = more;
     const now = { content: memory.content, validFrom, validUntil, source, at: memory.updatedAt };
@@ -43,5 +41,5 @@ export function memoriesCsv(memories: readonly AgentMemory[]): string {
       ...(more.versions ?? []).map((one) => row(one, "earlier")),
     ];
   });
-  return `\ufeff${[head, ...rows].join("\r\n")}\r\n`;
+  return csvFile([head, ...rows]);
 }

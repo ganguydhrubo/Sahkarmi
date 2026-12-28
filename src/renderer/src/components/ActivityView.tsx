@@ -9,6 +9,7 @@ import {
   onMount,
   Show,
 } from "solid-js";
+import { csvCell, csvFile } from "../../../shared/csv";
 import {
   PERMISSION_CATEGORIES,
   type PermissionAuditEntry,
@@ -85,7 +86,6 @@ export function ActivityView(props: {
       "decision",
       "reason",
     ];
-    const quote = (value: string) => `"${value.replaceAll('"', '""')}"`;
     const rows = visible().map((entry) =>
       [
         entry.at,
@@ -97,10 +97,10 @@ export function ActivityView(props: {
         entry.decision,
         entry.reason,
       ]
-        .map(quote)
+        .map(csvCell)
         .join(","),
     );
-    const blob = new Blob([[header.join(","), ...rows].join("\n")], { type: "text/csv" });
+    const blob = new Blob([csvFile([header.join(","), ...rows])], { type: "text/csv" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
     link.download = `sahkarmi-activity-${new Date().toISOString().slice(0, 10)}.csv`;
