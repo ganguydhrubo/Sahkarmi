@@ -12,7 +12,7 @@ const usageWhat = () => USAGE_WHAT[language()] ?? USAGE_WHAT.en;
 const FOUNDER_LINKEDIN = "https://www.linkedin.com/in/dhrubojyoti-gangopadhyay";
 const FOUNDER_TELEGRAM = "https://t.me/druboG";
 const FOUNDER_EMAIL = FOUNDER.email;
-/** Where a business asks for a paid licence; the licence needs this to be easy to find. */
+/** Where to ask a question about the licence. */
 const LICENCE_EMAIL = "dhrubo@sahkarmi.site";
 
 interface LinkItem {

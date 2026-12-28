@@ -5,7 +5,7 @@ export const pages = [
   ],
   [
     "/download.html",
-    "Download Sahkarmi for Windows 10 or 11 and macOS 12 or later. It is free for noncommercial use and qualifying small businesses. The current public release is <span data-release-version>{{version}}</span>.",
+    "Download Sahkarmi for Windows 10 or 11 and macOS 12 or later. It is free and open source. The current public release is <span data-release-version>{{version}}</span>.",
   ],
   [
     "/ai-agent-for-windows.html",
@@ -21,15 +21,15 @@ export const pages = [
   ],
   [
     "/coworkers/browser-task-agent.html",
-    "The browser task agent is a Sahkarmi AI coworker that works through websites in its own browser profile. Sahkarmi is free for noncommercial use and qualifying small businesses on Windows and Mac; get it from the download page.",
+    "The browser task agent is a Sahkarmi AI coworker that works through websites in its own browser profile. Sahkarmi is free and open source on Windows and Mac; get it from the download page.",
   ],
   [
     "/coworkers/workflow-automation-specialist.html",
-    "The workflow automation specialist is a Sahkarmi AI coworker for repeat office tasks with review steps. Sahkarmi is free for noncommercial use and qualifying small businesses on Windows and Mac.",
+    "The workflow automation specialist is a Sahkarmi AI coworker for repeat office tasks with review steps. Sahkarmi is free and open source on Windows and Mac.",
   ],
   [
     "/use-cases.html",
-    "Sahkarmi gives small teams AI coworkers for repeat work in files, websites and desktop apps. It is free for noncommercial use and qualifying small businesses on Windows and Mac, with a free AI option built in.",
+    "Sahkarmi gives small teams AI coworkers for repeat work in files, websites and desktop apps. It is free and open source on Windows and Mac, with a free AI option built in.",
   ],
   [
     "/coworkers/executive-assistant.html",
@@ -37,11 +37,11 @@ export const pages = [
   ],
   [
     "/guides/what-is-an-ai-agent.html",
-    "An AI agent uses a model and tools to carry out steps toward a goal, with a person reviewing consequential actions. Sahkarmi puts such AI coworkers on a Windows or Mac computer and is free for noncommercial use and qualifying small businesses.",
+    "An AI agent uses a model and tools to carry out steps toward a goal, with a person reviewing consequential actions. Sahkarmi puts such AI coworkers on a Windows or Mac computer and is free and open source.",
   ],
   [
     "/skills-mcp-apps.html",
-    "Sahkarmi can connect AI coworkers to tools through skills, MCP servers and apps. The desktop app is free for noncommercial use and qualifying small businesses on Windows and Mac.",
+    "Sahkarmi can connect AI coworkers to tools through skills, MCP servers and apps. The desktop app is free and open source on Windows and Mac.",
   ],
   [
     "/compare/chatgpt-agent-alternative.html",
@@ -65,7 +65,7 @@ export const pages = [
   ],
   [
     "/guides/chatgpt-codex-ai-coworkers.html",
-    "Sahkarmi puts AI coworkers on your Windows or Mac desktop and can connect to an existing Codex CLI sign-in. The app is free for noncommercial use and qualifying small businesses, and also includes a free AI option.",
+    "Sahkarmi puts AI coworkers on your Windows or Mac desktop and can connect to an existing Codex CLI sign-in. The app is free and open source, and also includes a free AI option.",
   ],
   [
     "/compare/manus-alternative.html",
@@ -89,10 +89,10 @@ export const pages = [
   ],
   [
     "/ai-for-small-business.html",
-    "Sahkarmi gives small businesses AI coworkers for office work with files, websites and desktop apps. It is free for qualifying small businesses on Windows and Mac, with a free AI option built in.",
+    "Sahkarmi gives small businesses AI coworkers for office work with files, websites and desktop apps. It is free for a business of any size on Windows and Mac, with a free AI option built in.",
   ],
   [
     "/teams.html",
-    "Sahkarmi gives teams AI coworkers that can share work while each keeps a separate workspace and task queue. The Windows and Mac desktop app is free for qualifying small businesses.",
+    "Sahkarmi gives teams AI coworkers that can share work while each keeps a separate workspace and task queue. The Windows and Mac desktop app is free for a business of any size.",
   ],
 ];

@@ -4,8 +4,8 @@ const copy = {
     "Sahkarmi runs AI coworkers on 64-bit Windows 10 and 11 PCs, with a built-in free model for getting started. Use the Microsoft Store or the direct installer for an x64 computer, then try comparing two files before granting access to more folders.",
   ],
   "/pricing.html": [
-    "Free AI agent pricing and licence terms",
-    "Sahkarmi is free for noncommercial use and qualifying small businesses, with no Sahkarmi subscription required to start. Built-in free models have provider limits, and choosing a paid model can cost extra, so check both your business eligibility and the model you intend to use.",
+    "Free AI agent pricing and open-source licence",
+    "Sahkarmi is free and open source for every person and every business, with no subscription, no account and no card form. Built-in free models have provider limits, and choosing a paid model can cost extra, so check the model you intend to use.",
   ],
   "/computer-use.html": [
     "Computer use agent for Windows and Mac",
@@ -32,8 +32,8 @@ const copy = {
     "Sahkarmi is an OpenClaw alternative for people who prefer installing a desktop app and choosing a ready-made coworker for a job. Compare how much setup each option needs for a weekly report, including file access, model choice and review before delivery.",
   ],
   "/open-source-ai-agent.html": [
-    "Is Sahkarmi an open source desktop AI agent?",
-    "Sahkarmi is source available under the Big Time Public License, which limits commercial use, so it does not qualify as open source. It is free for noncommercial use and qualifying small businesses, and you can read the licence before choosing it for your desktop.",
+    "Free open-source AI agent for Windows and Mac",
+    "Sahkarmi is a free, open-source desktop AI agent for Windows and Mac, licensed under the Apache License 2.0. It is free for everyone, at home and at work, in a business of any size, and all of its source code is public on GitHub.",
   ],
   "/ai-agent-with-built-in-browser.html": [
     "AI agent with a built-in browser",
@@ -53,7 +53,7 @@ const copy = {
   ],
   "/ai-for-small-business.html": [
     "AI agents for small business office work",
-    "Sahkarmi gives a small business AI coworkers for accounts, sales and customer support on a Windows PC or Mac. It is free for qualifying small businesses, so check the licence terms and start with a task such as matching invoices against a payment list.",
+    "Sahkarmi gives a small business AI coworkers for accounts, sales and customer support on a Windows PC or Mac. It is free for a business of any size, so start with a task such as matching invoices against a payment list.",
   ],
   "/teams.html": [
     "AI agents for teams on Windows and Mac",

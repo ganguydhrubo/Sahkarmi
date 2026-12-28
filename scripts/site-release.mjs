@@ -11,10 +11,7 @@ export function releaseCopy(version) {
       "Made by",
       '<a href="https://www.linkedin.com/in/dhrubojyoti-gangopadhyay/">Dhrubojyoti Gangopadhyay</a>',
     ],
-    [
-      "Free AI built in",
-      '<a href="/pricing.html">Free for noncommercial use and qualifying small businesses.</a>',
-    ],
+    ["Free AI built in", '<a href="/pricing.html">Free and open source.</a>'],
     ["17 interface languages", "Windows 10 or 11 and macOS 12 or later."],
     [
       "Latest version: <span data-release-version>" + version + "</span>",
