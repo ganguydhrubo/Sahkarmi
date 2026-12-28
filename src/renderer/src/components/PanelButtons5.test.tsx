@@ -120,7 +120,7 @@ it("the permission log is narrowed, read again, saved as a file and cleared afte
   expect(container.querySelectorAll(".activity-row")).toHaveLength(1);
   await press(t("activityExport"));
   expect(pressed).toHaveBeenCalledOnce();
-  expect(saved.split("\n")).toHaveLength(2);
+  expect(saved.trimEnd().split("\r\n")).toHaveLength(2);
   expect(saved).toContain('"Asha"');
   expect(saved).toContain('"said ""no"""');
   await press(t("usageRefresh"));
