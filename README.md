@@ -5,7 +5,7 @@
 <h1 align="center">Sahkarmi <sub><sup>(सहकर्मी · Coworkers)</sup></sub></h1>
 
 <p align="center">
-  <strong>Your AI team. On your own PC. Free to start.</strong><br />
+  <strong>Your AI team. On your own PC. Free and open source.</strong><br />
   AI coworkers that do real work on your computer: they browse websites, use your desktop apps,
   work with your files and run on a schedule, and they <em>ask you first</em> before anything is posted, sent or paid.
 </p>
@@ -14,7 +14,7 @@
   <a href="https://github.com/ganguydhrubo/Sahkarmi/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/ganguydhrubo/Sahkarmi?label=release&color=E8772E"></a>
   <a href="https://github.com/ganguydhrubo/Sahkarmi/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/ganguydhrubo/Sahkarmi/total?color=E8772E"></a>
   <a href="https://apps.microsoft.com/detail/9PD6BP3NGVST"><img alt="Microsoft Store" src="https://img.shields.io/badge/Microsoft%20Store-get%20it-1E2A5A?logo=microsoft"></a>
-  <a href="LICENSE"><img alt="Licence: Big Time Public License 2.0.0, source available" src="https://img.shields.io/badge/licence-Big%20Time%202.0.0-1E2A5A"></a>
+  <a href="LICENSE"><img alt="Licence: Apache 2.0, open source" src="https://img.shields.io/badge/licence-Apache%202.0-1E2A5A"></a>
   <a href="https://github.com/ganguydhrubo/Sahkarmi/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/ganguydhrubo/Sahkarmi/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/ganguydhrubo/Sahkarmi/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/ganguydhrubo/Sahkarmi?color=E8772E"></a>
 </p>
@@ -167,7 +167,7 @@ Also: [ChatGPT Dots](https://sahkarmi.site/compare/chatgpt-dots-alternative.html
   [Gemini](https://sahkarmi.site/guides/gemini-plan-ai-coworkers.html)
 - **Pay nobody:** [the free built-in models](https://sahkarmi.site/guides/opencode-free-models-app.html) ·
   [Ollama and LM Studio on your own PC](https://sahkarmi.site/guides/ollama-lm-studio-ai-agent.html)
-- **[Is Sahkarmi open source?](https://sahkarmi.site/guides/is-sahkarmi-open-source.html)** — the plain answer: no, it is source-available.
+- **[Is Sahkarmi open source?](https://sahkarmi.site/guides/is-sahkarmi-open-source.html)** — the plain answer: yes, under the Apache License 2.0.
 - **A worked example:** [build an Excel report from your own files](https://sahkarmi.site/guides/excel-report.html)
 
 All guides: [sahkarmi.site/guides/](https://sahkarmi.site/guides/)
@@ -314,19 +314,19 @@ By contributing you agree your contribution is licensed under the project's lice
 
 ## 📄 Licence
 
-**Source available. Free for personal use and for small businesses; larger companies need a licence.**
+**Open source. Free for everyone, at home and at work, in a business of any size.**
 
-From version 0.39, Sahkarmi is licensed under the [Big Time Public License 2.0.0](LICENSE)
-(https://bigtimelicense.com/versions/2.0.0). The code is public to read, but this is not an open-source licence.
+Sahkarmi is licensed under the [Apache License 2.0](LICENSE)
+(https://www.apache.org/licenses/LICENSE-2.0). You may use it, change it and share it, also for commercial work.
 
 | Who | Licence |
 | --- | --- |
 | Personal use, study, hobby and research | ✅ Free |
 | Charities, schools, public research, health, safety and government bodies | ✅ Free |
-| A business with **fewer than 20 people**, **under USD 1 million** revenue last tax year and **under USD 1 million** investment in the last five years | ✅ Free |
-| A larger business | 💼 Paid licence: write to [dhrubo@sahkarmi.site](mailto:dhrubo@sahkarmi.site) |
+| A business of any size | ✅ Free |
 
-The exact terms are in [LICENSE](LICENSE); this table is a summary. Versions 0.38 and earlier stay under the
+The exact terms are in [LICENSE](LICENSE); this table is a summary. Versions 0.39.0 to 0.43.0 were first released
+under the Big Time Public License 2.0.0; since 29 December 2026 they are also offered under the
 Apache License 2.0. Copyright and bundled software: [NOTICE](NOTICE) and [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).
 
 Sahkarmi is an independent project. It is not affiliated with, endorsed by or sponsored by OpenAI,

@@ -32,7 +32,7 @@ Where a page did not state a fact, the website says so instead of guessing.
 - Not found: a free built-in model, a general approve-before-send step, interface languages.
 
 ## Sahkarmi
-- README.md and LICENSE (Big Time Public License 2.0.0 from version 0.39), website/llms.txt.
+- README.md and LICENSE (Apache License 2.0), website/llms.txt.
 
 ## ChatGPT Dots
 - https://openai.com/dots/ : description, own cloud computer and browser, 24/7, Slack and Teams, first dot included

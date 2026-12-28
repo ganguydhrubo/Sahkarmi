@@ -133,7 +133,7 @@ for (const key of [...found.keys()].sort((a, b) => a.localeCompare(b, "en"))) {
 const output = `${[
   "THIRD-PARTY NOTICES",
   "",
-  "Sahkarmi is licensed under the Big Time Public License 2.0.0 (see LICENSE and NOTICE).",
+  "Sahkarmi is licensed under the Apache License 2.0 (see LICENSE and NOTICE).",
   "It includes the open-source libraries listed below. Each one stays under its own licence,",
   "printed here as its authors require. Electron, Chromium, OpenCode, KaTeX and Mermaid licence",
   "files are also in the app's resources/licenses folder; fonts are covered in NOTICE.",

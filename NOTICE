@@ -1,12 +1,22 @@
 Sahkarmi (सहकर्मी)
-Required Notice: Copyright 2026 Dhrubojyoti Gangopadhyay (https://sahkarmi.site)
+Copyright 2026 Dhrubojyoti Gangopadhyay (https://sahkarmi.site)
 
-Licensed under the Big Time Public License 2.0.0 (see LICENSE, or
-https://bigtimelicense.com/versions/2.0.0).
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
 
-For a commercial licence (business use), contact dhrubo@sahkarmi.site.
+    http://www.apache.org/licenses/LICENSE-2.0
 
-Versions 0.38 and earlier were released under the Apache License 2.0 and stay under it.
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+Licence history: versions 0.38 and earlier were released under the Apache License 2.0.
+Versions 0.39.0 to 0.43.0 were first released under the Big Time Public License 2.0.0.
+Since 29 December 2026 the copyright holder also offers those versions under the
+Apache License 2.0, so every version of Sahkarmi may be used under the Apache License 2.0.
 
 Bundled software:
   OpenCode — MIT License, Copyright (c) 2025 opencode

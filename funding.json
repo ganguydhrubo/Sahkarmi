@@ -6,7 +6,7 @@
     "role": "owner",
     "name": "Dhrubojyoti Gangopadhyay",
     "email": "gangulydhrubo@gmail.com",
-    "description": "Maintainer of Sahkarmi, a free, source-available desktop application that gives Indian small businesses a team of AI coworkers which run on the owner's own computer, in English, Hindi and Bengali. Sixteen years in revenue operations for cement and steel distribution across India; sole maintainer, no company, no funding to date.",
+    "description": "Maintainer of Sahkarmi, a free, open-source desktop application that gives Indian small businesses a team of AI coworkers which run on the owner's own computer, in English, Hindi and Bengali. Sixteen years in revenue operations for cement and steel distribution across India; sole maintainer, no company, no funding to date.",
     "webpageUrl": {
       "url": "https://sahkarmi.site"
     }
@@ -15,14 +15,14 @@
     {
       "guid": "sahkarmi",
       "name": "Sahkarmi",
-      "description": "A free, source-available Windows application that gives a small business a team of AI coworkers. They browse, research, draft, work across 1,660 connected apps and run scheduled routines on the owner's own PC, and they ask the owner before paying, sending or posting anything. The interface is complete in English, Hindi and Bengali, and partly translated into nine more Indian languages. Everything is stored on the user's machine; there is no cloud service and no analytics. Built for the long tail of India's 7.8 crore MSMEs, who cannot afford per-seat cloud AI and cannot risk automated systems acting alone on money or customers. Live on the Microsoft Store, 69 releases since the repository went public on 19 October 2026.",
+      "description": "A free, open-source Windows application that gives a small business a team of AI coworkers. They browse, research, draft, work across 1,660 connected apps and run scheduled routines on the owner's own PC, and they ask the owner before paying, sending or posting anything. The interface is complete in English, Hindi and Bengali, and partly translated into nine more Indian languages. Everything is stored on the user's machine; there is no cloud service and no analytics. Built for the long tail of India's 7.8 crore MSMEs, who cannot afford per-seat cloud AI and cannot risk automated systems acting alone on money or customers. Live on the Microsoft Store, 69 releases since the repository went public on 19 October 2026.",
       "webpageUrl": {
         "url": "https://sahkarmi.site"
       },
       "repositoryUrl": {
         "url": "https://github.com/ganguydhrubo/sahakarmi"
       },
-      "licenses": ["Big Time Public License 2.0.0"],
+      "licenses": ["spdx:Apache-2.0"],
       "tags": [
         "ai",
         "agents",

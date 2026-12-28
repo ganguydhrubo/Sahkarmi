@@ -5,6 +5,13 @@ All notable changes to Sahkarmi are documented here. The project follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Sahkarmi is open source again, under the Apache License 2.0.** It is free for everyone,
+  at home and at work, in a business of any size; no paid licence is needed. Versions 0.39.0 to
+  0.43.0 were first released under the Big Time Public License 2.0.0; since 29 December 2026 they
+  are also offered under the Apache License 2.0.
+
 ## [0.43.0] - 2026-12-28
 
 ### Added

@@ -1,7 +1,6 @@
 # Getting help
 
-Sahkarmi is free for personal use and for small businesses, and its source is available to
-read (see LICENSE). A very small team looks after it in their spare time, so help
+Sahkarmi is free and open source under the Apache License 2.0 (see LICENSE). A very small team looks after it in their spare time, so help
 is best effort.
 
 ## Where to ask
