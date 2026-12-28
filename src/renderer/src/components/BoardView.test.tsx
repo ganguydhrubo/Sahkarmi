@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
+import { createSignal } from "solid-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   type BoardActionResult,
@@ -693,5 +694,42 @@ describe("Home's morning line", () => {
     api.board.summary.mockResolvedValue({ finishedYesterday: 0, waiting: 3 });
     render(() => <HomeBoardSummary onOpen={() => undefined} />);
     expect(await screen.findByText("3 tasks are waiting for your approval")).toBeInTheDocument();
+  });
+});
+
+describe("a long history on the Board", () => {
+  it("draws the newest cards first and leaves unchanged cards alone when work moves on", async () => {
+    install();
+    const many = Array.from({ length: 70 }, (_, index) =>
+      delivery(`d${index}`, "asha", {
+        status: "completed",
+        text: `Count the kites of kind ${index}`,
+        createdAt: new Date(Date.now() - (index + 1) * 60_000).toISOString(),
+      }),
+    );
+    const running = delivery("now", "vikram", { status: "running", text: "Call the shop" });
+    const [work, setWork] = createSignal(queues(...many, running));
+    const { container } = render(() => (
+      <BoardView
+        bots={TEAM}
+        queues={work()}
+        approvals={[]}
+        leadBotId="mitra"
+        defaultBotId="asha"
+        onOpenCoworker={vi.fn()}
+        onOpenApprovals={vi.fn()}
+      />
+    ));
+    await waitFor(() => expect(container.querySelector('[data-card="delivery:d0"]')).toBeTruthy());
+    const done = () => container.querySelectorAll(".board-column-done .board-card").length;
+    expect(done()).toBe(50);
+    const card = container.querySelector('[data-card="delivery:d0"]');
+
+    setWork(queues(...many.map((item) => ({ ...item })), { ...running, status: "completed" }));
+    expect(container.querySelector(".board-column-done .board-count")?.textContent).toBe("71");
+    expect(container.querySelector('[data-card="delivery:d0"]')).toBe(card);
+
+    fireEvent.click(within(container).getByRole("button", { name: /71/ }));
+    expect(done()).toBe(71);
   });
 });

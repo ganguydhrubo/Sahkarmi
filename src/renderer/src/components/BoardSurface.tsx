@@ -79,6 +79,9 @@ export function formatSpan(fromIso: string, now: number): string {
   }
 }
 
+/** A column draws its newest cards first; the rest come with "Show all". */
+const FIRST_CARDS = 50;
+
 export interface BoardSurfaceProps {
   cards: BoardCard[];
   bots: BotProfile[];
@@ -129,6 +132,9 @@ export function BoardSurface(props: BoardSurfaceProps) {
     BOARD_COLUMNS.filter((column) => status() === "all" || column === status()),
   );
   const cardsIn = (column: BoardColumnId) => visible().filter((card) => card.column === column);
+  const [whole, setWhole] = createSignal<readonly BoardColumnId[]>([]);
+  const drawnIn = (column: BoardColumnId) =>
+    whole().includes(column) ? cardsIn(column) : cardsIn(column).slice(0, FIRST_CARDS);
   const filtered = () => coworker() !== "all" || status() !== "all" || onlyMine();
   const waitingCount = () => props.cards.filter((card) => card.waiting).length;
 
@@ -387,7 +393,7 @@ export function BoardSurface(props: BoardSurfaceProps) {
                     <span class="board-count">{cardsIn(column).length}</span>
                   </h2>
                   <ul class="board-cards">
-                    <For each={cardsIn(column)}>
+                    <For each={drawnIn(column)}>
                       {(card) => (
                         <li
                           class={`board-card board-card-${card.kind}`}
@@ -581,6 +587,15 @@ export function BoardSurface(props: BoardSurfaceProps) {
                       )}
                     </For>
                   </ul>
+                  <Show when={drawnIn(column).length < cardsIn(column).length}>
+                    <button
+                      type="button"
+                      class="board-link"
+                      onClick={() => setWhole((current) => [...current, column])}
+                    >
+                      {t("boardShowAll")} ({cardsIn(column).length})
+                    </button>
+                  </Show>
                   <Show when={cardsIn(column).length === 0}>
                     <p class="board-column-empty">
                       {filtered() ? t("boardEmptyFiltered") : t(COLUMN_HINTS[column])}

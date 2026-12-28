@@ -19,6 +19,7 @@ import {
   type BoardState,
   buildBoardCards,
   emptyBoardState,
+  keepUnchangedCards,
   taskTitle,
 } from "../../../shared/board";
 import type {
@@ -128,8 +129,8 @@ export function BoardView(props: BoardViewProps) {
     });
   });
 
-  const cards = createMemo(() =>
-    buildBoardCards({
+  const cards = createMemo<BoardCard[]>((before) => {
+    const list = buildBoardCards({
       botIds: props.bots.map((bot) => bot.id),
       queues: props.queues,
       runs: runs(),
@@ -140,8 +141,9 @@ export function BoardView(props: BoardViewProps) {
     }).map((card) =>
       // App notes in a queue read as words, not as the raw note meant for the coworker.
       card.kind === "delivery" ? { ...card, title: taskTitle(friendlyTaskText(card.text)) } : card,
-    ),
-  );
+    );
+    return keepUnchangedCards(before, list);
+  }, []);
   const selectedCard = () => cards().find((card) => card.key === selected()) ?? null;
 
   function report(problem: BoardProblem | undefined, next: BoardState) {

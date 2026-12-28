@@ -278,6 +278,17 @@ export function firstLine(text: string, max = 90): string {
 
 /** A task's title from the owner's words: the first line without Markdown marks. */
 export function taskTitle(text: string): string {
+  const known = titles.get(text);
+  if (known !== undefined) return known;
+  const title = titleFrom(text);
+  // The Board asks for the same few hundred titles at every step of every coworker.
+  if (titles.size >= 5_000) titles.clear();
+  titles.set(text, title);
+  return title;
+}
+const titles = new Map<string, string>();
+
+function titleFrom(text: string): string {
   const cleaned = text
     .split(/\r?\n/)
     .map((line) =>
@@ -633,6 +644,18 @@ export function buildBoardCards(inputs: BoardInputs): BoardCard[] {
   }
 
   return cards.sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt));
+}
+
+/**
+ * The new list with every unchanged card as the same object as before, so the page draws again
+ * only what changed (and an open menu or the keyboard focus on a card stays where it is).
+ */
+export function keepUnchangedCards(before: readonly BoardCard[], after: BoardCard[]): BoardCard[] {
+  const known = new Map(before.map((card) => [card.key, card]));
+  return after.map((card) => {
+    const old = known.get(card.key);
+    return old && JSON.stringify(old) === JSON.stringify(card) ? old : card;
+  });
 }
 
 /** "Yesterday your team finished N tasks, M wait for your OK" (the owner's own calendar day). */
