@@ -873,6 +873,7 @@ import { noteWord } from "../note-words";
 import { pressFailed } from "../press-failed";
 import { REVEAL_MESSAGE_EVENT } from "../reveal-message";
 import { ruleStopWord } from "../rule-stop-words";
+import { watchSeen } from "../watch-seen";
 
 export { REVEAL_MESSAGE_EVENT };
 
@@ -1751,15 +1752,14 @@ export function Conversation(props: ConversationProps) {
   }
   /** Loads the next older messages when the "Show earlier" button scrolls into view. */
   function watchEarlier(button: HTMLButtonElement) {
-    if (typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting) && hiddenCount() > 0) showEarlier();
+    const stop = watchSeen(
+      button,
+      () => {
+        if (hiddenCount() > 0) showEarlier();
       },
       { root: scrollElement ?? null, rootMargin: "200px 0px 0px 0px" },
     );
-    observer.observe(button);
-    onCleanup(() => observer.disconnect());
+    onCleanup(stop);
   }
   const messagesById = createMemo(
     () => new Map(props.messages.map((message) => [message.id, message] as const)),

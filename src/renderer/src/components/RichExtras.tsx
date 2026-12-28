@@ -1,5 +1,6 @@
 import { createResource, createSignal, type JSX, onCleanup, Show } from "solid-js";
 import { t } from "../i18n";
+import { watchSeen } from "../watch-seen";
 
 /**
  * Diagrams (```mermaid) and maths ($$ … $$, ```math) in replies. The libraries are big, so they
@@ -75,16 +76,15 @@ export function createNear(): [ref: (element: Element) => void, near: () => bool
   const [near, setNear] = createSignal(typeof IntersectionObserver === "undefined");
   const ref = (element: Element) => {
     if (near()) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
+    const stop = watchSeen(
+      element,
+      () => {
+        stop();
         setNear(true);
-        observer.disconnect();
       },
       { rootMargin: NEAR_MARGIN },
     );
-    observer.observe(element);
-    onCleanup(() => observer.disconnect());
+    onCleanup(stop);
   };
   return [ref, near];
 }

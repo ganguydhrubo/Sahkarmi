@@ -19,6 +19,7 @@ import type { BotProfile } from "../data";
 import { type MessageKey, t } from "../i18n";
 import { createLoad, Loaded } from "../load";
 import { speechLocale } from "../preferences";
+import { watchSeen } from "../watch-seen";
 import { AgentAvatar } from "./AgentAvatar";
 import "./activity-view.css";
 import { detailNote } from "./detail-words";
@@ -64,16 +65,12 @@ export function ActivityView(props: {
     () => new Intl.DateTimeFormat(speechLocale(), { dateStyle: "short", timeStyle: "short" }),
   );
   const names = createMemo(() => new Map(props.bots.map((bot) => [bot.id, bot.name])));
-  let observer: IntersectionObserver | undefined;
+  let stopWatching: (() => void) | undefined;
   const watchEnd = (element: HTMLElement) => {
-    if (typeof IntersectionObserver === "undefined") return;
-    observer?.disconnect();
-    observer = new IntersectionObserver((seen) => {
-      if (seen.some((entry) => entry.isIntersecting)) setShown((count) => count + STEP);
-    });
-    observer.observe(element);
+    stopWatching?.();
+    stopWatching = watchSeen(element, () => setShown((count) => count + STEP));
   };
-  onCleanup(() => observer?.disconnect());
+  onCleanup(() => stopWatching?.());
 
   function exportCsv() {
     const header = [
