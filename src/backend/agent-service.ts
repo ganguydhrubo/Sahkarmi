@@ -192,7 +192,12 @@ import {
 } from "./browser-host";
 import { ownerLimitOver, WaitPieces, waitMinutes } from "./browser-host/page-wait";
 import { browserPageDesk } from "./browser-page-desk";
-import { CHANGED_LIMITS_NOTE, ChangedLimits, claimsOldLimit } from "./changed-limits";
+import {
+  CHANGED_LIMITS_NOTE,
+  ChangedLimits,
+  claimsOldLimit,
+  OWNERS_PLACES_RULE,
+} from "./changed-limits";
 import { ClaudeAgentClient, type ClaudePlanLimit } from "./claude-client";
 import {
   type AcpCliInfo,
@@ -11910,10 +11915,6 @@ const DECISION_RULE =
 /** F11: the same order of ways everywhere, and the owner's own files stay theirs. */
 const WAYS_RULE =
   "To work in another program take the first way that can do the step: 1 the program's own connection, 2 a connected app, 3 reading or writing the file, 4 the page's own parts, 5 what a screen reader sees, 6 a picture of the screen only when the step needs it, 7 mouse and keys last. A report is a new file, never written over the owner's file; change something inside their file only when they ask for that. While someone signs in, wait; never get round a sign-in.";
-
-/** R1: the same request had three answers, because two AIs refused before Sahkarmi was asked. */
-const OWNERS_PLACES_RULE =
-  "When the owner names a file or folder elsewhere on this computer (Documents, Desktop, another drive), work there: read it, or create and change what they asked for, at exactly that place. Never decide yourself that it is not allowed. Try it: Sahkarmi checks every step and allows it, asks the owner, or tells you no. Only after such a no say that it was not allowed, and why.";
 
 /** Google's own file tools refuse everything outside the coworker's folder without asking. */
 const OUTSIDE_BY_COMMAND_RULE =

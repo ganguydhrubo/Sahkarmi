@@ -1,4 +1,11 @@
 /**
+ * R1: the same request had three answers, because two AIs refused before Sahkarmi was asked. In the
+ * instructions for a new chat, and below for an older one: ChatGPT keeps those it began with.
+ */
+export const OWNERS_PLACES_RULE =
+  "When the owner names a file or folder elsewhere on this computer (Documents, Desktop, another drive), work there: read it, or create and change what they asked for, at exactly that place. Never decide yourself that it is not allowed. Try it: Sahkarmi checks every step and allows it, asks the owner, or tells you no. Only after such a no say that it was not allowed, and why.";
+
+/**
  * Limits that older versions had and this one has not. A coworker still reads of them in its own
  * earlier answers, in team memory and in notes, and plans around them (it asked the owner to pick
  * a large file by hand). Nothing of the owner's is changed; the coworker is told what holds now.
@@ -12,6 +19,11 @@ const GONE: Array<{ now: string; claim: RegExp }> = [
   {
     now: "A file for a colleague may be larger than 100 MB when it lies in the Shared folder.",
     claim: /\bexceeds the 100 MB limit\b/i,
+  },
+  {
+    now: OWNERS_PLACES_RULE,
+    claim:
+      /\b(?:can['’]?t|cannot|can not|not allowed to|unable to)\b[^\n.]{0,80}\boutside (?:of )?my (?:own |permitted |allowed )?(?:working )?(?:folders?|director(?:y|ies)|workspace)\b/i,
   },
 ];
 

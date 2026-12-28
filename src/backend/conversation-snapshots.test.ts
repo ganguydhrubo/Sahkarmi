@@ -570,6 +570,26 @@ describe("mergeConversationSnapshots", () => {
     expect(stored.messages.map((m) => m.id)).toEqual(["old", "same"]);
   });
 
+  it("shows an answer once that the stored chat keeps under another number", () => {
+    const answer = (id: string, text: string, more = {}) =>
+      msg(id, { turnId: "t", author: "assistant", text, ...more });
+    const ids = (stored: ConversationMessage[], live: ConversationMessage[]) =>
+      mergeConversationSnapshots(snap(stored), snap(live)).messages.map((m) => m.id);
+    expect(ids([answer("uuid", "Made it.")], [answer("t:assistant", "Made it.")])).toEqual([
+      "t:assistant",
+    ]);
+    // Still being written: the live one goes on.
+    const half = answer("t:assistant", "Made", { status: "streaming" });
+    expect(ids([answer("uuid", "Made it.")], [half])).toEqual(["t:assistant"]);
+    // The same words twice, in another turn, or another text: nothing is lost.
+    expect(ids([answer("u1", "Done."), answer("u2", "Done.")], [answer("l1", "Done.")])).toEqual([
+      "u2",
+      "l1",
+    ]);
+    expect(ids([answer("u1", "Done.", { turnId: "s" })], [answer("l1", "Done.")])).toHaveLength(2);
+    expect(ids([answer("u1", "First.")], [answer("l1", "Second.")])).toHaveLength(2);
+  });
+
   it("prefers the live thread id when it has one", () => {
     expect(
       mergeConversationSnapshots(snap([], { threadId: "a" }), snap([], { threadId: "b" })).threadId,

@@ -179,13 +179,29 @@ export function snapshotFromThread(
   return { botId, threadId: thread.id, activeTurnId: null, revision: 0, messages };
 }
 
+const isAnswerText = (message: ConversationMessage) =>
+  message.author === "assistant" && !message.tool && Boolean(message.text.trim());
+
+/** The same answer, whole in the stored chat and whole or still being written in the live one. */
+function isTwin(stored: ConversationMessage, live: ConversationMessage): boolean {
+  if (stored.id === live.id || !stored.turnId || stored.turnId !== live.turnId) return false;
+  const [whole, now] = [stored.text.trim(), live.text.trim()];
+  return whole === now || (live.status === "streaming" && whole.startsWith(now));
+}
+
 /** Joins a stored chat with the live one; live messages win on the same id. */
 export function mergeConversationSnapshots(
   stored: ConversationSnapshot,
   live: ConversationSnapshot,
 ): ConversationSnapshot {
   const byId = new Map<string, ConversationMessage>();
-  for (const message of stored.messages) byId.set(message.id, message);
+  // Claude keeps its answer under another number than the one it had while it was written.
+  const shown = live.messages.filter(isAnswerText);
+  for (const message of stored.messages) {
+    const twin = isAnswerText(message) ? shown.findIndex((other) => isTwin(message, other)) : -1;
+    if (twin === -1) byId.set(message.id, message);
+    else shown.splice(twin, 1);
+  }
   for (const message of live.messages) byId.set(message.id, message);
   const messages = [...byId.values()];
   sortConversationMessages(messages);
