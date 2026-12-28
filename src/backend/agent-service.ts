@@ -307,6 +307,7 @@ import {
   insideAny,
   outwardTool,
   type PermissionRequest,
+  placesInInput,
   wholeAction,
 } from "./permission-policy";
 import { DEFERRED_APPROVAL_REASON, type PermissionService } from "./permission-service";
@@ -6268,6 +6269,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       !command && (!kind || kind === "other") && isRecord(rawInput) && Object.keys(rawInput).length
         ? rawInput
         : null;
+    const places = command ? "" : placesInInput(rawInput);
     const sends = args && botId ? this.#acpSend(title, args) : null;
     const refusal = sends && botId ? this.#outside?.refusal(botId, sends, args) : null;
     if (refusal && botId) {
@@ -6277,7 +6279,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const verdict = await this.#authorize(
       client.provider,
       threadId,
-      { category, paths, action: command ?? title, ...(args ? { args } : {}) },
+      {
+        ...{ category, paths, action: command ?? title },
+        ...(places ? { detail: `${title}\n${places}` } : {}),
+        ...(args ? { args } : {}),
+      },
       { command: kind === "execute" },
     );
     // Written down with the yes: the program may send and Sahkarmi be closed before the step itself

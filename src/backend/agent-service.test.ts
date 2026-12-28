@@ -5230,6 +5230,41 @@ describe("AgentService team, authority and accounts", () => {
   });
 
   it.each([
+    ["search", "glob", (folder: string) => ({ pattern: join(folder, "*.csv") })],
+    ["search", "grep", (folder: string) => ({ pattern: "price", path: folder })],
+    ["read", "list", (folder: string) => ({ path: folder })],
+    ["read", "read", (folder: string) => ({ filePath: join(folder, "prices.csv") })],
+    ["edit", "write", (folder: string) => ({ filePath: join(folder, "prices.csv"), content: "x" })],
+  ])(
+    "the wall holds for a coworker on Gemini or the free AI: %s, %s (R2)",
+    async (kind, title, ask) => {
+      const { store, mailbox } = openStores();
+      await store.initialize();
+      const first = store.workspaces().activeWorkspaceId;
+      const second = (await store.createWorkspace("Bakery")).activeWorkspaceId;
+      process.env.SAHKARMI_FAKE_SERVER_REQUEST = JSON.stringify({
+        method: "sahkarmi/permission",
+        params: {
+          source: "acp",
+          kind,
+          title,
+          rawInput: ask(store.placeIn(first).shared),
+          paths: [],
+        },
+      });
+      const target = new AgentService(store, mailbox, quietBrowser());
+      service = target;
+      await target.initialize();
+      const bot = await target.createBot(second, "Baker");
+      await target.sendMessage({ botId: bot.id, text: "Look for prices" });
+      const reply = async () =>
+        (await codexTraffic()).find((message) => message.id === "agent-server-custom");
+      await eventually(async () => (await reply()) !== undefined);
+      expect((await reply())?.result).toMatchObject({ allowed: false });
+    },
+  );
+
+  it.each([
     ["Glob", { pattern: "**/*.csv" }],
     ["Glob", { pattern: "../Sales*" }],
     ["Grep", { pattern: "price|cost", glob: "*.{csv,md}" }],
@@ -5244,6 +5279,45 @@ describe("AgentService team, authority and accounts", () => {
       process.env.SAHKARMI_FAKE_SERVER_REQUEST = JSON.stringify({
         method: "sahkarmi/permission",
         params: { source: "claude", toolName, input },
+      });
+      const target = new AgentService(store, mailbox, quietBrowser());
+      service = target;
+      await target.initialize();
+      const bot = await target.createBot(second, "Baker");
+      await target.sendMessage({ botId: bot.id, text: "Look for prices" });
+      const reply = async () =>
+        (await codexTraffic()).find((message) => message.id === "agent-server-custom");
+      await eventually(async () => (await reply()) !== undefined);
+      expect((await reply())?.result).toMatchObject({ allowed: true });
+    },
+  );
+
+  it("lists only the coworker's own workspace, naming the CEO", async () => {
+    const { target, workspaceId, store } = await team({ tool: "list_agents", arguments: {} });
+    await target.setWorkspaceCeo(workspaceId, "mitra-lead");
+    await target.createWorkspace("Other company");
+    const outsider = await store.createBot(target.listWorkspaces().workspaces[1]?.id);
+    await target.sendMessage({ botId: "asha-accounts", text: "Who is here?" });
+    const answer = await toolAnswer();
+    expect(answer).toContain("mitra-lead");
+    expect(answer).toContain("CEO");
+    expect(answer).not.toContain(outsider.id);
+  });
+
+  it.each([
+    ["search", "glob", { pattern: "**/*.csv" }],
+    ["search", "grep", { pattern: "price|cost (a/b)", include: "*.{csv,md}" }],
+    ["read", "read", { filePath: "notes/today.md" }],
+    ["edit", "write", { filePath: "prices.csv", content: "a,1" }],
+  ])(
+    "a coworker on Gemini or the free AI works freely in its own folder: %s, %s (R2)",
+    async (kind, title, rawInput) => {
+      const { store, mailbox } = openStores();
+      await store.initialize();
+      const second = (await store.createWorkspace("Bakery")).activeWorkspaceId;
+      process.env.SAHKARMI_FAKE_SERVER_REQUEST = JSON.stringify({
+        method: "sahkarmi/permission",
+        params: { source: "acp", kind, title, rawInput, paths: [] },
       });
       const target = new AgentService(store, mailbox, quietBrowser());
       service = target;

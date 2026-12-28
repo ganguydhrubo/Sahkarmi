@@ -570,6 +570,26 @@ function outwardTitle(title: string): PermissionCategory | null {
 }
 
 /** ACP tool-call kinds (OpenCode, Google Antigravity) → category. */
+const PLACE_FIELD = /(?:path|file|folder|dir|directory|pattern|cwd|root|glob|include)s?$/i;
+
+/**
+ * The places a step names in its own input, as words for the wall check. A program should list
+ * them beside the step as well; not every one does for a search (fault 89).
+ */
+export function placesInInput(input: unknown): string {
+  if (typeof input !== "object" || input === null || Array.isArray(input)) return "";
+  const fields = Object.entries(input).filter(([field]) => PLACE_FIELD.test(field));
+  const named = fields
+    .flatMap(([, value]) => (Array.isArray(value) ? value : [value]))
+    .filter((value): value is string => typeof value === "string" && value !== "");
+  const base = fields.find(([field, value]) => /path|cwd|dir/i.test(field) && value)?.[1];
+  const joined =
+    typeof base === "string"
+      ? named.filter((value) => value !== base).map((value) => resolve(base, value))
+      : [];
+  return [...new Set([...named, ...joined])].map((value) => `"${value}"`).join(" ");
+}
+
 export function classifyAcpTool(
   kind: string | null,
   title: string,
