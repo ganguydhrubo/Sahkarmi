@@ -103,7 +103,7 @@ Desko is a free AI desktop pet, by the same founder as Sahkarmi. It puts a small
 
 ## Comparisons
 
-Checked on 5 December 2026 against each product's own pages. Licence note for these pages: Sahkarmi is open source under the Apache License 2.0 and free for everyone.
+Checked against each product's own pages; each page shows the date. Licence note for these pages: Sahkarmi is open source under the Apache License 2.0 and free for everyone.
 
 - [Compare](https://sahkarmi.site/compare/): all comparison pages and a short "which one for whom" table
 - [Manus alternative](https://sahkarmi.site/compare/manus-alternative.html): Manus (cloud sandbox, credits) and Sahkarmi (own computer, no credits) side by side
@@ -115,6 +115,16 @@ Checked on 5 December 2026 against each product's own pages. Licence note for th
 - [Meta Muse alternative](https://sahkarmi.site/compare/meta-muse-alternative.html): Muse (phone-first personal agent on Meta's cloud) and Sahkarmi (desk work on your own computer)
 - [Hermes Agent alternative](https://sahkarmi.site/compare/hermes-agent-alternative.html): Hermes Agent (MIT, self-improving, laptops and servers) and Sahkarmi (ready-made office coworkers)
 - [Devin alternative](https://sahkarmi.site/compare/devin-alternative.html): Devin is for software engineering; Sahkarmi is for office work, not a replacement for it
+- [OpenAI Skydive alternative](https://sahkarmi.site/compare/openai-skydive-alternative.html): Live voice control of your screen on a paid plan, and a free team you hand jobs to.
+- [Open-Source Claude Cowork Alternatives Compared](https://sahkarmi.site/compare/open-source-cowork-alternatives.html): OpenWork, Eigent, OpenWorker, AionUi, CoWork OS, Goose and Sahkarmi in one table.
+- [ChatGPT Work alternative](https://sahkarmi.site/compare/chatgpt-work-alternative.html): OpenAI's agent for long jobs in the cloud, and a free team on your own computer.
+- [Copilot Cowork alternative](https://sahkarmi.site/compare/copilot-cowork-alternative.html): An agent for Microsoft 365 companies, billed by use, and a free app for any PC or Mac.
+- [Gemini Spark alternative](https://sahkarmi.site/compare/gemini-spark-alternative.html): Google's free personal agent, now called Tasks in Gemini, and a team on your own computer.
+- [DeepSeek Harness alternative](https://sahkarmi.site/compare/deepseek-harness-alternative.html): An MIT harness for technical people, and ready-made office coworkers with a free model.
+- [Perplexity Computer alternative](https://sahkarmi.site/compare/perplexity-computer-alternative.html): A paid cloud agent and a free AI browser, and a free team that works on your computer.
+- [Open Interpreter alternative](https://sahkarmi.site/compare/open-interpreter-alternative.html): A coding agent and a desktop app, both open source, and a ready-made office team.
+- [UI-TARS Desktop alternative](https://sahkarmi.site/compare/ui-tars-desktop-alternative.html): An archived screen-reading agent, and a desktop app that still gets releases.
+- [browser-use alternative](https://sahkarmi.site/compare/browser-use-alternative.html): Open-source browser agents for developers and Chrome users, and a desktop team that needs no code.
 
 ## Guides
 
@@ -126,6 +136,7 @@ Checked on 5 December 2026 against each product's own pages. Licence note for th
 - [Run coworkers on Gemini with Google Antigravity](https://sahkarmi.site/guides/gemini-plan-ai-coworkers.html): connecting Google Antigravity, what happens at the usage limit, what Google decides
 - [What is an AI agent?](https://sahkarmi.site/guides/what-is-an-ai-agent.html): the difference between a chatbot and an agent with an office example, kinds of agents, honest limits
 - [Ollama and LM Studio](https://sahkarmi.site/guides/ollama-lm-studio-ai-agent.html): running coworkers on a local model, what stays on the computer, honest limits of small models
+- [Use your own AI key](https://sahkarmi.site/guides/use-your-own-ai-key.html): adding and testing an API key, where it is kept, what it can cost, and how to start with no key
 
 ## Contact
 

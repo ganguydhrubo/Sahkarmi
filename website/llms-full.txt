@@ -103,7 +103,7 @@ Desko is a free AI desktop pet, by the same founder as Sahkarmi. It puts a small
 
 ## Comparisons
 
-Checked on 5 December 2026 against each product's own pages. Licence note for these pages: Sahkarmi is open source under the Apache License 2.0 and free for everyone.
+Checked against each product's own pages; each page shows the date. Licence note for these pages: Sahkarmi is open source under the Apache License 2.0 and free for everyone.
 
 - [Compare](https://sahkarmi.site/compare/): all comparison pages and a short "which one for whom" table
 - [Manus alternative](https://sahkarmi.site/compare/manus-alternative.html): Manus (cloud sandbox, credits) and Sahkarmi (own computer, no credits) side by side
@@ -115,6 +115,16 @@ Checked on 5 December 2026 against each product's own pages. Licence note for th
 - [Meta Muse alternative](https://sahkarmi.site/compare/meta-muse-alternative.html): Muse (phone-first personal agent on Meta's cloud) and Sahkarmi (desk work on your own computer)
 - [Hermes Agent alternative](https://sahkarmi.site/compare/hermes-agent-alternative.html): Hermes Agent (MIT, self-improving, laptops and servers) and Sahkarmi (ready-made office coworkers)
 - [Devin alternative](https://sahkarmi.site/compare/devin-alternative.html): Devin is for software engineering; Sahkarmi is for office work, not a replacement for it
+- [OpenAI Skydive alternative](https://sahkarmi.site/compare/openai-skydive-alternative.html): Live voice control of your screen on a paid plan, and a free team you hand jobs to.
+- [Open-Source Claude Cowork Alternatives Compared](https://sahkarmi.site/compare/open-source-cowork-alternatives.html): OpenWork, Eigent, OpenWorker, AionUi, CoWork OS, Goose and Sahkarmi in one table.
+- [ChatGPT Work alternative](https://sahkarmi.site/compare/chatgpt-work-alternative.html): OpenAI's agent for long jobs in the cloud, and a free team on your own computer.
+- [Copilot Cowork alternative](https://sahkarmi.site/compare/copilot-cowork-alternative.html): An agent for Microsoft 365 companies, billed by use, and a free app for any PC or Mac.
+- [Gemini Spark alternative](https://sahkarmi.site/compare/gemini-spark-alternative.html): Google's free personal agent, now called Tasks in Gemini, and a team on your own computer.
+- [DeepSeek Harness alternative](https://sahkarmi.site/compare/deepseek-harness-alternative.html): An MIT harness for technical people, and ready-made office coworkers with a free model.
+- [Perplexity Computer alternative](https://sahkarmi.site/compare/perplexity-computer-alternative.html): A paid cloud agent and a free AI browser, and a free team that works on your computer.
+- [Open Interpreter alternative](https://sahkarmi.site/compare/open-interpreter-alternative.html): A coding agent and a desktop app, both open source, and a ready-made office team.
+- [UI-TARS Desktop alternative](https://sahkarmi.site/compare/ui-tars-desktop-alternative.html): An archived screen-reading agent, and a desktop app that still gets releases.
+- [browser-use alternative](https://sahkarmi.site/compare/browser-use-alternative.html): Open-source browser agents for developers and Chrome users, and a desktop team that needs no code.
 
 ## Guides
 
@@ -126,6 +136,7 @@ Checked on 5 December 2026 against each product's own pages. Licence note for th
 - [Run coworkers on Gemini with Google Antigravity](https://sahkarmi.site/guides/gemini-plan-ai-coworkers.html): connecting Google Antigravity, what happens at the usage limit, what Google decides
 - [What is an AI agent?](https://sahkarmi.site/guides/what-is-an-ai-agent.html): the difference between a chatbot and an agent with an office example, kinds of agents, honest limits
 - [Ollama and LM Studio](https://sahkarmi.site/guides/ollama-lm-studio-ai-agent.html): running coworkers on a local model, what stays on the computer, honest limits of small models
+- [Use your own AI key](https://sahkarmi.site/guides/use-your-own-ai-key.html): adding and testing an API key, where it is kept, what it can cost, and how to start with no key
 
 ## Contact
 
@@ -174,10 +185,6 @@ Release notes for every version of the Sahkarmi desktop app: new features, chang
 ### [Privacy policy](https://sahkarmi.site/privacy.html)
 
 How the Sahkarmi Windows app and the sahkarmi.site website handle your data: what is stored on your computer, what goes to AI providers, and how to delete it.
-
-### [Sorry to see you go](https://sahkarmi.site/goodbye.html)
-
-Sahkarmi was removed from this PC. One tap tells the team why, as a reason code only: no name, no cookie, no visitor ID, no other tracking.
 
 ### [Terms of use](https://sahkarmi.site/terms.html)
 
@@ -275,6 +282,46 @@ Sahkarmi is a Hermes Agent alternative for people who want ready-made office cow
 
 Sahkarmi is a desktop alternative for mixed office work, while Devin focuses on software engineering tasks. If you need a tested code change, compare developer workflows directly, and if you need a report built from files and websites, try an office coworker first. Be clear about this first: if you want an AI to write, test and ship software, Devin is built for that and Sahkarmi is not a replacement for it. This page is for the other group who search for a Devin alternative: people who liked the idea of an autonomous worker and want one for accounts, follow-ups, research and reports. For that work, Sahkarmi is a free desktop app worth trying.
 
+### [A free, open-source OpenAI Skydive alternative](https://sahkarmi.site/compare/openai-skydive-alternative.html)
+
+Sahkarmi is a free, open-source desktop app for people comparing OpenAI Skydive on Windows or Mac. Its AI coworkers use websites, files and Windows desktop apps, and wait for your approval before they pay or message anyone. Skydive is the better choice if you have a ChatGPT Pro or Business Premium plan and want to talk to your computer and watch it work live. Sahkarmi is the better choice if you want to pay nothing, hand over a written job, and have several coworkers with a schedule and a model you choose.
+
+### [Open-source Claude Cowork alternatives, compared](https://sahkarmi.site/compare/open-source-cowork-alternatives.html)
+
+These are the open-source alternatives to Claude Cowork that you can install as a desktop app: OpenWork, Eigent, OpenWorker, AionUi, CoWork OS, Goose and Sahkarmi. Sahkarmi is ours, so we show what the others do better too. In short: Goose for model choice, CoWork OS for chat apps, Eigent for many agents on one job, OpenWork for teams, OpenWorker for strict approvals, AionUi if you already use command-line agents, and Sahkarmi for office work that starts free with no key.
+
+### [A free, open-source ChatGPT Work alternative](https://sahkarmi.site/compare/chatgpt-work-alternative.html)
+
+Sahkarmi is a free, open-source desktop app for people comparing ChatGPT Work with an agent on their own computer. It runs on Windows and Mac, needs no account, and gives each AI coworker its own folder, browser and task queue. Stay with ChatGPT Work if you already pay for ChatGPT and want jobs that carry on in the cloud and on your phone. Try Sahkarmi if you want several coworkers, a choice of AI companies, and work that stays on your own computer.
+
+### [A free, open-source Copilot Cowork alternative](https://sahkarmi.site/compare/copilot-cowork-alternative.html)
+
+Sahkarmi is a free, open-source desktop app for people comparing Microsoft Copilot Cowork with AI coworkers on their own computer. It runs on Windows and Mac without a Microsoft 365 licence and can work with files stored on that computer. Copilot Cowork is the better choice if your company lives in Outlook, Teams and SharePoint and has an administrator who can set it up. Sahkarmi is the better choice for one person or a small office that wants to start free, with local files and a model of their choice.
+
+### [A Gemini Spark alternative that works on your own computer](https://sahkarmi.site/compare/gemini-spark-alternative.html)
+
+Sahkarmi is a free, open-source desktop app for people comparing Gemini Spark, which Google now calls Tasks in Gemini. It runs a team of AI coworkers on Windows and Mac, with local folders and a choice of AI models. Google's agent is free too, so price is not the difference. Choose it if your life is in Gmail, Calendar and Drive and you want it on your phone. Choose Sahkarmi if you are in a country Google leaves out, want a work account, want to choose the model, or want open-source software with separate coworkers.
+
+### [A DeepSeek Harness alternative with ready-made coworkers](https://sahkarmi.site/compare/deepseek-harness-alternative.html)
+
+Sahkarmi is a free, open-source desktop app for people comparing DeepSeek Harness with ready-made AI coworkers. It runs on Windows and Mac and starts with a free built-in model, so you can try a job without an API key. Both are open source and both run on your own computer. DeepSeek Harness is the better choice for technical people who want plugins, Linux and full control. Sahkarmi is the better choice if you want office coworkers that are already set up.
+
+### [A free alternative to Perplexity Computer and Comet](https://sahkarmi.site/compare/perplexity-computer-alternative.html)
+
+Sahkarmi is a free, open-source desktop app for people comparing Perplexity Computer or the Comet browser. Its AI coworkers run on Windows and Mac, each with a built-in browser, a folder and a task queue. Perplexity Computer is the better choice for long research that should run in the cloud while your computer is off. Comet is the better choice if you only want help inside a browser. Sahkarmi is the better choice if you want to pay nothing and have the work done on your own computer.
+
+### [An Open Interpreter alternative for office work](https://sahkarmi.site/compare/open-interpreter-alternative.html)
+
+Sahkarmi is a free, open-source desktop app for people comparing Open Interpreter on Windows or Mac. It offers ready-made AI coworkers and a free built-in model, so there is no key to find before the first job. Open Interpreter has changed a lot. The name now covers a coding agent for the terminal and a desktop app called Interpreter. Both are open source and good. Choose them for code, for Linux or for control of apps on a Mac; choose Sahkarmi for a team of office coworkers that starts free.
+
+### [A UI-TARS Desktop alternative that is still being developed](https://sahkarmi.site/compare/ui-tars-desktop-alternative.html)
+
+Sahkarmi is a free, open-source desktop app for people looking for a UI-TARS Desktop alternative on Windows or Mac. ByteDance's repository for UI-TARS Desktop and Agent TARS is archived, while Sahkarmi still gets new releases. UI-TARS Desktop is still worth a look for research, or if you want to run ByteDance's own screen-reading model. For daily work, choose something that still gets fixes.
+
+### [An open-source browser-use alternative that needs no code](https://sahkarmi.site/compare/browser-use-alternative.html)
+
+Sahkarmi is a free, open-source desktop app for people who want what browser-use does without writing Python. Each AI coworker has a built-in browser on your Windows PC or Mac, and can also work with your files. browser-use is the better choice for developers who build browser automation into their own software. Nanobrowser is the simplest if you want a helper inside Chrome. Sahkarmi is the better choice if the browser is only part of the job.
+
 ### [Sahkarmi guides](https://sahkarmi.site/guides/)
 
 Plain guides to Sahkarmi: the licence, the free built-in models, and how to run AI coworkers on your Claude or ChatGPT plan or a local model.
@@ -298,6 +345,10 @@ Sahkarmi includes free AI options through OpenCode so you can try an office cowo
 ### [Run AI coworkers on Ollama or LM Studio, on your own computer](https://sahkarmi.site/guides/ollama-lm-studio-ai-agent.html)
 
 You can run a Sahkarmi coworker with a local model served by Ollama or LM Studio on your computer. Start the model server, select that provider in Sahkarmi and test a sample file before relying on it for work that requires tools. If you already run a model with Ollama or LM Studio, Sahkarmi can use it. The app finds either one on the same computer by itself, shows your model first in the model list marked as yours, and runs a coworker on it. The AI step then happens on your machine. This is the most private way to use Sahkarmi, and also the most demanding on your hardware.
+
+### [Use your own AI key, or start with none](https://sahkarmi.site/guides/use-your-own-ai-key.html)
+
+You can run Sahkarmi's AI coworkers with your own API key from any OpenAI-compatible service, on Windows or Mac. You can also start with no key at all, because free models are built in. This page shows where the key goes, how to test it, what it may cost, and when a plan you already pay for or a local model is the better choice.
 
 ### [Run AI coworkers on Gemini, through Google Antigravity](https://sahkarmi.site/guides/gemini-plan-ai-coworkers.html)
 

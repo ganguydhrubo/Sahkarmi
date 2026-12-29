@@ -163,6 +163,16 @@ Also: [ChatGPT Dots](https://sahkarmi.site/compare/chatgpt-dots-alternative.html
 [Grok Bot](https://sahkarmi.site/compare/grok-bot-alternative.html) ·
 [Meta Muse](https://sahkarmi.site/compare/meta-muse-alternative.html) ·
 [Hermes Agent](https://sahkarmi.site/compare/hermes-agent-alternative.html) ·
+[OpenAI Skydive](https://sahkarmi.site/compare/openai-skydive-alternative.html) ·
+[Open-source Cowork alternatives](https://sahkarmi.site/compare/open-source-cowork-alternatives.html) ·
+[ChatGPT Work](https://sahkarmi.site/compare/chatgpt-work-alternative.html) ·
+[Copilot Cowork](https://sahkarmi.site/compare/copilot-cowork-alternative.html) ·
+[Gemini Spark](https://sahkarmi.site/compare/gemini-spark-alternative.html) ·
+[DeepSeek Harness](https://sahkarmi.site/compare/deepseek-harness-alternative.html) ·
+[Perplexity Computer](https://sahkarmi.site/compare/perplexity-computer-alternative.html) ·
+[Open Interpreter](https://sahkarmi.site/compare/open-interpreter-alternative.html) ·
+[UI-TARS Desktop](https://sahkarmi.site/compare/ui-tars-desktop-alternative.html) ·
+[browser-use](https://sahkarmi.site/compare/browser-use-alternative.html) ·
 [all comparison pages](https://sahkarmi.site/compare/)
 
 ## 📚 Guides

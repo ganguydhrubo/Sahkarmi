@@ -5,6 +5,8 @@ export function releaseCopy(version) {
   const parts = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
   if (!parts) throw Error("Unexpected release version");
   const current = +parts[1] > 0 || +parts[2] >= 42;
+  // Open Dive was in 0.42 only: 0.43 took it out of the app (src/shared/open-dive.ts).
+  const openDive = +parts[1] === 0 && +parts[2] === 42;
   const facts = [
     ["Sahkarmi", "AI coworkers for files, websites and desktop apps."],
     [
@@ -25,7 +27,7 @@ export function releaseCopy(version) {
     ],
   ];
   if (current) {
-    facts[0][1] += " With Open Dive, talk to a coworker while it sees your screen.";
+    if (openDive) facts[0][1] += " With Open Dive, talk to a coworker while it sees your screen.";
     facts[2][1] += " You can connect Meta Muse.";
   }
   const block =
@@ -40,7 +42,7 @@ export function releaseCopy(version) {
     .replace(/ ([,.])/g, "$1")
     .trim();
   const answers = new Map(pages);
-  const dive = current
+  const dive = openDive
     ? "With Open Dive, talk to a coworker while it sees your screen."
     : "Give a coworker a task, then review its work before it sends or publishes anything.";
   const muse = current

@@ -29,10 +29,6 @@
     <lastmod>2026-11-25</lastmod>
   </url>
   <url>
-    <loc>https://sahkarmi.site/goodbye.html</loc>
-    <lastmod>2026-12-11</lastmod>
-  </url>
-  <url>
     <loc>https://sahkarmi.site/terms.html</loc>
     <lastmod>2026-10-26</lastmod>
   </url>
@@ -82,7 +78,7 @@
   </url>
   <url>
     <loc>https://sahkarmi.site/alternatives.html</loc>
-    <lastmod>2026-12-19</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://sahkarmi.site/aira</loc>
@@ -90,19 +86,19 @@
   </url>
   <url>
     <loc>https://sahkarmi.site/compare/</loc>
-    <lastmod>2026-12-19</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://sahkarmi.site/compare/manus-alternative.html</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://sahkarmi.site/compare/chatgpt-agent-alternative.html</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://sahkarmi.site/compare/claude-cowork-alternative.html</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://sahkarmi.site/compare/openclaw-alternative.html</loc>
@@ -110,11 +106,11 @@
   </url>
   <url>
     <loc>https://sahkarmi.site/compare/chatgpt-dots-alternative.html</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://sahkarmi.site/compare/grok-bot-alternative.html</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://sahkarmi.site/compare/meta-muse-alternative.html</loc>
@@ -129,8 +125,48 @@
     <lastmod>2026-12-05</lastmod>
   </url>
   <url>
+    <loc>https://sahkarmi.site/compare/openai-skydive-alternative.html</loc>
+    <lastmod>2026-12-29</lastmod>
+  </url>
+  <url>
+    <loc>https://sahkarmi.site/compare/open-source-cowork-alternatives.html</loc>
+    <lastmod>2026-12-29</lastmod>
+  </url>
+  <url>
+    <loc>https://sahkarmi.site/compare/chatgpt-work-alternative.html</loc>
+    <lastmod>2026-12-29</lastmod>
+  </url>
+  <url>
+    <loc>https://sahkarmi.site/compare/copilot-cowork-alternative.html</loc>
+    <lastmod>2026-12-29</lastmod>
+  </url>
+  <url>
+    <loc>https://sahkarmi.site/compare/gemini-spark-alternative.html</loc>
+    <lastmod>2026-12-29</lastmod>
+  </url>
+  <url>
+    <loc>https://sahkarmi.site/compare/deepseek-harness-alternative.html</loc>
+    <lastmod>2026-12-29</lastmod>
+  </url>
+  <url>
+    <loc>https://sahkarmi.site/compare/perplexity-computer-alternative.html</loc>
+    <lastmod>2026-12-29</lastmod>
+  </url>
+  <url>
+    <loc>https://sahkarmi.site/compare/open-interpreter-alternative.html</loc>
+    <lastmod>2026-12-29</lastmod>
+  </url>
+  <url>
+    <loc>https://sahkarmi.site/compare/ui-tars-desktop-alternative.html</loc>
+    <lastmod>2026-12-29</lastmod>
+  </url>
+  <url>
+    <loc>https://sahkarmi.site/compare/browser-use-alternative.html</loc>
+    <lastmod>2026-12-29</lastmod>
+  </url>
+  <url>
     <loc>https://sahkarmi.site/guides/</loc>
-    <lastmod>2026-12-19</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://sahkarmi.site/guides/is-sahkarmi-open-source.html</loc>
@@ -151,6 +187,10 @@
   <url>
     <loc>https://sahkarmi.site/guides/ollama-lm-studio-ai-agent.html</loc>
     <lastmod>2026-12-05</lastmod>
+  </url>
+  <url>
+    <loc>https://sahkarmi.site/guides/use-your-own-ai-key.html</loc>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://sahkarmi.site/guides/gemini-plan-ai-coworkers.html</loc>

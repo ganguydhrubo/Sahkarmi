@@ -43,7 +43,7 @@ globalThis.fetch=async url=>{
 await import('./scripts/inject-downloads.mjs');
 `,
 );
-for (const version of ["0.41.0", "0.42.0", "0.42.1", "0.41.0"]) {
+for (const version of ["0.41.0", "0.42.0", "0.42.1", "0.43.0", "0.41.0"]) {
   execFileSync(process.execPath, ["fixture.mjs", version], {
     cwd: temp,
     env: { ...process.env, EXPECTED_RELEASE_TAG: "", GITHUB_TOKEN: "" },
@@ -60,6 +60,8 @@ for (const version of ["0.41.0", "0.42.0", "0.42.1", "0.41.0"]) {
       home.includes("https://example.invalid/v" + version + "/Sahkarmi-" + version + "-" + suffix),
     );
   const enabled = version !== "0.41.0";
+  // Open Dive was in 0.42 only.
+  const openDive = version.startsWith("0.42.");
   for (const html of [home, download]) {
     const block = html.match(/<section class="search-facts"[\s\S]*?<\/section>/)[0];
     assert.equal(block.match(/<li>/g).length, 6);
@@ -72,10 +74,11 @@ for (const version of ["0.41.0", "0.42.0", "0.42.1", "0.41.0"]) {
           .trim(),
       ),
     );
-    for (const text of ["Open Dive", "connect Meta Muse", "calmer look", "computer’s memory"])
+    assert.equal(block.includes("Open Dive"), openDive);
+    for (const text of ["connect Meta Muse", "calmer look", "computer’s memory"])
       assert.equal(block.includes(text), enabled);
   }
-  assert.equal(read("website/computer-use.html").includes("Open Dive"), enabled);
+  assert.equal(read("website/computer-use.html").includes("Open Dive"), openDive);
   const muse = read("website/compare/meta-muse-alternative.html");
   for (const text of [
     "Meta Muse sign-in is in beta",

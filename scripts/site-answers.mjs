@@ -95,4 +95,48 @@ export const pages = [
     "/teams.html",
     "Sahkarmi gives teams AI coworkers that can share work while each keeps a separate workspace and task queue. The Windows and Mac desktop app is free for a business of any size.",
   ],
+  [
+    "/compare/openai-skydive-alternative.html",
+    "Sahkarmi is a free, open-source desktop app for people comparing OpenAI Skydive on Windows or Mac. Its AI coworkers use websites, files and Windows desktop apps, and wait for your approval before they pay or message anyone.",
+  ],
+  [
+    "/compare/open-source-cowork-alternatives.html",
+    "These are the open-source alternatives to Claude Cowork that you can install as a desktop app: OpenWork, Eigent, OpenWorker, AionUi, CoWork OS, Goose and Sahkarmi. Sahkarmi is ours, so we show what the others do better too.",
+  ],
+  [
+    "/compare/chatgpt-work-alternative.html",
+    "Sahkarmi is a free, open-source desktop app for people comparing ChatGPT Work with an agent on their own computer. It runs on Windows and Mac, needs no account, and gives each AI coworker its own folder, browser and task queue.",
+  ],
+  [
+    "/compare/copilot-cowork-alternative.html",
+    "Sahkarmi is a free, open-source desktop app for people comparing Microsoft Copilot Cowork with AI coworkers on their own computer. It runs on Windows and Mac without a Microsoft 365 licence and can work with files stored on that computer.",
+  ],
+  [
+    "/compare/gemini-spark-alternative.html",
+    "Sahkarmi is a free, open-source desktop app for people comparing Gemini Spark, which Google now calls Tasks in Gemini. It runs a team of AI coworkers on Windows and Mac, with local folders and a choice of AI models.",
+  ],
+  [
+    "/compare/deepseek-harness-alternative.html",
+    "Sahkarmi is a free, open-source desktop app for people comparing DeepSeek Harness with ready-made AI coworkers. It runs on Windows and Mac and starts with a free built-in model, so you can try a job without an API key.",
+  ],
+  [
+    "/compare/perplexity-computer-alternative.html",
+    "Sahkarmi is a free, open-source desktop app for people comparing Perplexity Computer or the Comet browser. Its AI coworkers run on Windows and Mac, each with a built-in browser, a folder and a task queue.",
+  ],
+  [
+    "/compare/open-interpreter-alternative.html",
+    "Sahkarmi is a free, open-source desktop app for people comparing Open Interpreter on Windows or Mac. It offers ready-made AI coworkers and a free built-in model, so there is no key to find before the first job.",
+  ],
+  [
+    "/compare/ui-tars-desktop-alternative.html",
+    "Sahkarmi is a free, open-source desktop app for people looking for a UI-TARS Desktop alternative on Windows or Mac. ByteDance's repository for UI-TARS Desktop and Agent TARS is archived, while Sahkarmi still gets new releases.",
+  ],
+  [
+    "/compare/browser-use-alternative.html",
+    "Sahkarmi is a free, open-source desktop app for people who want what browser-use does without writing Python. Each AI coworker has a built-in browser on your Windows PC or Mac, and can also work with your files.",
+  ],
+  [
+    "/guides/use-your-own-ai-key.html",
+    "You can run Sahkarmi's AI coworkers with your own API key from any OpenAI-compatible service, on Windows or Mac. You can also start with no key at all, because free models are built in.",
+  ],
 ];
