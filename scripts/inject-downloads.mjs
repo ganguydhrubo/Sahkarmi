@@ -8,7 +8,7 @@
 // GITHUB_TOKEN (no visitor-side API calls or rate limits). If GitHub cannot be reached the
 // page keeps its Releases-page fallback and the deploy continues.
 
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { releaseCopy } from "./site-release.mjs";
@@ -144,13 +144,18 @@ function applyWinget(html) {
 }
 
 // Every page: the home and install pages must carry the links (Windows always, Mac once its file is
-// in a release), other pages may (guides, use cases, and the generated coworker pages in coworkers/).
+// in a release), other pages may. Every folder that shares the footer is walked: compare/, guides/
+// and desko/ were once left out, and their "Download for Windows" stayed on an old version.
 const { render } = releaseCopy(version);
 const pages = [
-  "compare/meta-muse-alternative.html",
   ...readdirSync(dirname(file)),
-  ...readdirSync(join(dirname(file), "coworkers")).map((name) => `coworkers/${name}`),
-  ...readdirSync(join(dirname(file), "videos")).map((name) => `videos/${name}`),
+  ...["coworkers", "videos", "compare", "guides", "desko"].flatMap((folder) => {
+    const path = join(dirname(file), folder);
+    if (!existsSync(path)) return [];
+    return readdirSync(path, { recursive: true }).map(
+      (name) => `${folder}/${String(name).replaceAll("\\", "/")}`,
+    );
+  }),
 ].filter((name) => name.endsWith(".html") && name !== "404.html");
 for (const name of pages) {
   const target = join(dirname(file), name);

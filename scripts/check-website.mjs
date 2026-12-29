@@ -437,6 +437,32 @@ async function main() {
       check(`${page} JSON-LD parses`, parses);
     }
   }
+  // Every page hands out the installer the home page does (compare/, guides/ and desko/ once kept
+  // an old version, because the deploy script did not walk those folders).
+  const installers = (text) =>
+    [
+      ...text.matchAll(
+        /\/releases\/download\/[^"]*\/Sahkarmi-[\d.]+-(?:x64\.exe|(?:x64|arm64)\.dmg)/g,
+      ),
+    ].map((m) => m[0].split("/")[3]);
+  const homeVersion = installers(html)[0];
+  const pathsForInstallers = [
+    ...sitemapForPages.matchAll(/<loc>https:\/\/sahkarmi\.site([^<]*)<\/loc>/g),
+  ].map((m) => m[1]);
+  const oldInstallers = [];
+  for (let at = 0; at < pathsForInstallers.length; at += 10) {
+    await Promise.all(
+      pathsForInstallers.slice(at, at + 10).map(async (path) => {
+        const old = installers((await load(path)).text).find((tag) => tag !== homeVersion);
+        if (old) oldInstallers.push(`${path} (${old})`);
+      }),
+    );
+  }
+  check(
+    `every page links the same installer version as the home page (${homeVersion})`,
+    Boolean(homeVersion) && oldInstallers.length === 0,
+    oldInstallers.join(", "),
+  );
   // The Aira page (Android app by the same founder). Its canonical is the clean URL /aira.
   const aira = await load("/aira");
   const AIRA_URL = `${ORIGIN}/aira`;
